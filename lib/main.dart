@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 
-import 'screens/home_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/otp_screen.dart';
-import 'screens/profile_setup_screen.dart';
-import 'screens/splash_screen.dart';
-import 'state/app_state.dart';
-import 'state/login_state.dart';
+import 'core/state/app_state.dart';
+import 'features/auth/logic/auth_bloc.dart';
+import 'features/auth/logic/auth_event.dart';
+import 'features/auth/logic/auth_state.dart';
+import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/otp_screen.dart';
+import 'features/dashboard/presentation/home_screen.dart';
+import 'features/dashboard/presentation/splash_screen.dart';
+import 'features/profile/presentation/profile_setup_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -21,15 +24,12 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AppState()),
-        ChangeNotifierProvider(
-          create: (context) => LoginState(appState: context.read<AppState>()),
-        ),
+        BlocProvider(create: (_) => AuthBloc()..add(const AuthAppStarted())),
       ],
       child: MaterialApp(
         title: 'Prontow App',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          // A global font setting can be applied here if needed
           useMaterial3: true,
         ),
         home: const AppEntry(),
@@ -43,9 +43,9 @@ class AppEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AppState>(
-      builder: (context, appState, _) {
-        switch (appState.authStatus) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) {
+        switch (state.status) {
           case AuthStatus.initializing:
             return const SplashScreen();
           case AuthStatus.unauthenticated:

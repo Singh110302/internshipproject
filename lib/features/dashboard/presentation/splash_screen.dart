@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../state/app_state.dart';
+import '../../auth/logic/auth_bloc.dart';
+import '../../auth/logic/auth_event.dart';
 
 const Color _lightGreenYellow = Color(0xFFE5F2D9);
 const Color _tealAqua = Color(0xFF5EC9A6);
@@ -22,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen> {
     // Navigate from splash to login after a delay
     Future.delayed(const Duration(seconds: 3), () {
       if (!mounted) return;
-      context.read<AppState>().setAuthStatus(AuthStatus.unauthenticated);
+      context.read<AuthBloc>().add(const AuthSplashCompleted());
     });
   }
 
