@@ -1,0 +1,479 @@
+import 'dart:collection';
+
+import 'package:flutter/foundation.dart';
+
+enum CatalogCategory { books, stones }
+
+class CatalogItem {
+  const CatalogItem({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.mrp,
+    required this.rating,
+    required this.reviews,
+    required this.image,
+    this.discountLabel,
+  });
+
+  final int id;
+  final String name;
+  final double price;
+  final double mrp;
+  final double rating;
+  final int reviews;
+  final String image;
+  final String? discountLabel;
+}
+
+class CartItem {
+  const CartItem({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.mrp,
+    required this.rating,
+    required this.reviews,
+    required this.quantity,
+  });
+
+  final int id;
+  final String name;
+  final double price;
+  final double mrp;
+  final double rating;
+  final int reviews;
+  final int quantity;
+
+  double get lineTotal => price * quantity;
+
+  CartItem copyWith({
+    int? quantity,
+  }) {
+    return CartItem(
+      id: id,
+      name: name,
+      price: price,
+      mrp: mrp,
+      rating: rating,
+      reviews: reviews,
+      quantity: quantity ?? this.quantity,
+    );
+  }
+}
+
+class AppState extends ChangeNotifier {
+  AppState() {
+    _userProfile.addAll(_defaultUserProfile);
+    _seedWalletTransactions();
+  }
+
+  final List<CartItem> _cartItems = [
+    const CartItem(
+      id: 1,
+      name: 'Don Quixote By Sarah Gorge',
+      price: 465,
+      mrp: 500,
+      rating: 4.7,
+      reviews: 12,
+      quantity: 2,
+    ),
+    const CartItem(
+      id: 2,
+      name: 'The Stone Collector',
+      price: 325,
+      mrp: 410,
+      rating: 4.4,
+      reviews: 8,
+      quantity: 1,
+    ),
+  ];
+
+  final Map<String, String> _defaultUserProfile = const {
+    'firstName': 'Rohit Raj',
+    'address': 'A-45, sector 53, GK, New Delhi-110021',
+    'gender': 'Male',
+    'dob': '01/01/2025',
+    'phone': '+91 8596857485',
+  };
+
+  final Map<String, String> _userProfile = {};
+
+  final Map<CatalogCategory, List<CatalogItem>> _catalogItems = {
+    CatalogCategory.books: [
+      const CatalogItem(
+        id: 101,
+        name: 'Notebook Classic',
+        price: 220,
+        mrp: 260,
+        rating: 4.5,
+        reviews: 14,
+        image: 'assets/prontowlogo.png',
+        discountLabel: '15% off',
+      ),
+      const CatalogItem(
+        id: 102,
+        name: 'Daily Journal',
+        price: 180,
+        mrp: 220,
+        rating: 4.2,
+        reviews: 9,
+        image: 'assets/prontowlogo.png',
+        discountLabel: 'Save ₹40',
+      ),
+      const CatalogItem(
+        id: 103,
+        name: 'Sketchbook A4',
+        price: 250,
+        mrp: 310,
+        rating: 4.6,
+        reviews: 11,
+        image: 'assets/prontowlogo.png',
+        discountLabel: 'Limited',
+      ),
+      const CatalogItem(
+        id: 104,
+        name: 'Planner 2025',
+        price: 299,
+        mrp: 360,
+        rating: 4.8,
+        reviews: 17,
+        image: 'assets/prontowlogo.png',
+        discountLabel: 'Hot',
+      ),
+    ],
+    CatalogCategory.stones: [
+      const CatalogItem(
+        id: 201,
+        name: 'Paraiba Tourmaline',
+        price: 465,
+        mrp: 520,
+        rating: 4.9,
+        reviews: 21,
+        image: 'assets/prontowlogo.png',
+        discountLabel: '20% off',
+      ),
+      const CatalogItem(
+        id: 202,
+        name: 'Amethyst Crystal',
+        price: 420,
+        mrp: 510,
+        rating: 4.6,
+        reviews: 18,
+        image: 'assets/prontowlogo.png',
+        discountLabel: 'Best Seller',
+      ),
+      const CatalogItem(
+        id: 203,
+        name: 'Citrine Gem',
+        price: 390,
+        mrp: 470,
+        rating: 4.3,
+        reviews: 12,
+        image: 'assets/prontowlogo.png',
+        discountLabel: 'Hot Deal',
+      ),
+      const CatalogItem(
+        id: 204,
+        name: 'Ruby Royal',
+        price: 520,
+        mrp: 640,
+        rating: 4.7,
+        reviews: 25,
+        image: 'assets/prontowlogo.png',
+        discountLabel: 'Flat 15%',
+      ),
+    ],
+  };
+
+  final Map<CatalogCategory, List<String>> _catalogFilters = {
+    CatalogCategory.books: const [
+      'By Binding Type',
+      'By Size',
+      'By Page Style',
+      'By Purpose',
+      'By Brand',
+    ],
+    CatalogCategory.stones: const [
+      'Composition',
+      'By Color Family',
+      'By Zodiac Use',
+      'By Shape',
+      'By Purpose',
+      'By Origin',
+    ],
+  };
+
+  double _platformFee = 15;
+  double _deliveryCharge = 0;
+
+  double _walletBalance = 1855;
+  final List<WalletTransaction> _walletTransactions = [];
+
+  UnmodifiableListView<CartItem> get cartItems => UnmodifiableListView(_cartItems);
+  Map<String, String> get userProfile => Map.unmodifiable(_userProfile);
+
+  double get walletBalance => _walletBalance;
+  UnmodifiableListView<WalletTransaction> get walletTransactions =>
+      UnmodifiableListView(_walletTransactions);
+
+  UnmodifiableListView<CatalogItem> getCatalogItems(CatalogCategory category) {
+    return UnmodifiableListView(_catalogItems[category] ?? const []);
+  }
+
+  UnmodifiableListView<String> getCatalogFilters(CatalogCategory category) {
+    return UnmodifiableListView(_catalogFilters[category] ?? const []);
+  }
+
+  double get subtotal => _cartItems.fold(0, (total, item) => total + item.lineTotal);
+  double get mrpTotal => _cartItems.fold(0, (total, item) => total + (item.mrp * item.quantity));
+  double get discount => (mrpTotal - subtotal).clamp(0, double.infinity);
+  double get platformFee => _platformFee;
+  double get deliveryCharge => _deliveryCharge;
+  double get total => subtotal + platformFee + deliveryCharge;
+
+  bool get hasItems => _cartItems.isNotEmpty;
+
+  void addItemToCart(CartItem item) {
+    final index = _cartItems.indexWhere((element) => element.id == item.id);
+    if (index >= 0) {
+      final existing = _cartItems[index];
+      _cartItems[index] = existing.copyWith(
+        quantity: existing.quantity + item.quantity,
+      );
+    } else {
+      _cartItems.add(item);
+    }
+    notifyListeners();
+  }
+
+  void addCatalogItemToCart(CatalogItem item) {
+    addItemToCart(
+      CartItem(
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        mrp: item.mrp,
+        rating: item.rating,
+        reviews: item.reviews,
+        quantity: 1,
+      ),
+    );
+  }
+
+  void updateCartQuantity(int itemId, int quantity) {
+    final index = _cartItems.indexWhere((element) => element.id == itemId);
+    if (index == -1) {
+      return;
+    }
+
+    if (quantity <= 0) {
+      _cartItems.removeAt(index);
+    } else {
+      _cartItems[index] = _cartItems[index].copyWith(quantity: quantity);
+    }
+    notifyListeners();
+  }
+
+  void removeItemFromCart(int itemId) {
+    _cartItems.removeWhere((element) => element.id == itemId);
+    notifyListeners();
+  }
+
+  void placeOrder() {
+    if (_cartItems.isEmpty) {
+      return;
+    }
+    _cartItems.clear();
+    notifyListeners();
+  }
+
+  void updateUserProfile({
+    String? firstName,
+    String? address,
+    String? gender,
+    String? dob,
+    String? phone,
+  }) {
+    if (firstName != null) {
+      _userProfile['firstName'] = firstName;
+    }
+    if (address != null) {
+      _userProfile['address'] = address;
+    }
+    if (gender != null) {
+      _userProfile['gender'] = gender;
+    }
+    if (dob != null) {
+      _userProfile['dob'] = dob;
+    }
+    if (phone != null) {
+      _userProfile['phone'] = phone;
+    }
+    notifyListeners();
+  }
+
+  void resetUserProfile() {
+    _userProfile
+      ..clear()
+      ..addAll(_defaultUserProfile);
+    notifyListeners();
+  }
+
+  void setCharges({double? platformFee, double? deliveryCharge}) {
+    if (platformFee != null) {
+      _platformFee = platformFee;
+    }
+    if (deliveryCharge != null) {
+      _deliveryCharge = deliveryCharge;
+    }
+    notifyListeners();
+  }
+
+  void addWalletTopUp({
+    required double amount,
+    required String paymentMethod,
+    String status = 'Success',
+    String? promoCode,
+  }) {
+    if (amount <= 0) {
+      return;
+    }
+
+    final transaction = WalletTransaction(
+      id: _nextTransactionId(),
+      title: 'Added money',
+      amount: amount,
+      date: DateTime.now(),
+      type: WalletTransactionType.credit,
+      status: status,
+      paymentMethod: paymentMethod,
+      promoCode: promoCode,
+    );
+
+    _recordWalletTransaction(transaction);
+  }
+
+  void addWalletDebit({
+    required double amount,
+    String title = 'Purchase',
+    String status = 'Completed',
+    String? paymentMethod,
+  }) {
+    if (amount <= 0 || _walletBalance < amount) {
+      return;
+    }
+
+    final transaction = WalletTransaction(
+      id: _nextTransactionId(),
+      title: title,
+      amount: amount,
+      date: DateTime.now(),
+      type: WalletTransactionType.debit,
+      status: status,
+      paymentMethod: paymentMethod ?? 'Wallet',
+    );
+
+    _recordWalletTransaction(transaction);
+  }
+
+  void removeWalletTransaction(String id) {
+    final index = _walletTransactions.indexWhere((tx) => tx.id == id);
+    if (index == -1) {
+      return;
+    }
+
+    final transaction = _walletTransactions.removeAt(index);
+    if (transaction.type == WalletTransactionType.credit) {
+      _walletBalance = (_walletBalance - transaction.amount).clamp(0, double.infinity);
+    } else {
+      _walletBalance += transaction.amount;
+    }
+
+    notifyListeners();
+  }
+
+  void _recordWalletTransaction(
+    WalletTransaction transaction, {
+    bool notify = true,
+  }) {
+    if (transaction.type == WalletTransactionType.credit) {
+      _walletBalance += transaction.amount;
+    } else {
+      _walletBalance = (_walletBalance - transaction.amount).clamp(0, double.infinity);
+    }
+
+    _walletTransactions.insert(0, transaction);
+    if (notify) {
+      notifyListeners();
+    }
+  }
+
+  String _nextTransactionId() {
+    return 'tx_${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  void _seedWalletTransactions() {
+    final seedTransactions = <WalletTransaction>[
+      WalletTransaction(
+        id: 'tx_1001',
+        title: 'Refund',
+        amount: 465,
+        date: DateTime(2025, 9, 20),
+        type: WalletTransactionType.credit,
+        status: 'Success',
+        paymentMethod: 'Support',
+      ),
+      WalletTransaction(
+        id: 'tx_1002',
+        title: 'Book purchase',
+        amount: 320,
+        date: DateTime(2025, 9, 26),
+        type: WalletTransactionType.debit,
+        status: 'Completed',
+        paymentMethod: 'Wallet',
+      ),
+      WalletTransaction(
+        id: 'tx_1003',
+        title: 'Added money',
+        amount: 500,
+        date: DateTime(2025, 9, 28),
+        type: WalletTransactionType.credit,
+        status: 'Success',
+        paymentMethod: 'UPI',
+      ),
+    ];
+
+    for (final transaction in seedTransactions) {
+      _recordWalletTransaction(transaction, notify: false);
+    }
+
+    notifyListeners();
+  }
+}
+
+enum WalletTransactionType { credit, debit }
+
+class WalletTransaction {
+  WalletTransaction({
+    required this.id,
+    required this.title,
+    required this.amount,
+    required this.date,
+    required this.type,
+    required this.status,
+    this.paymentMethod,
+    this.promoCode,
+  });
+
+  final String id;
+  final String title;
+  final double amount;
+  final DateTime date;
+  final WalletTransactionType type;
+  final String status;
+  final String? paymentMethod;
+  final String? promoCode;
+
+  bool get isCredit => type == WalletTransactionType.credit;
+}
