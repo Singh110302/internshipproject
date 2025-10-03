@@ -24,7 +24,10 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AppState()),
-        BlocProvider(create: (_) => AuthBloc()..add(const AuthAppStarted())),
+        BlocProvider(
+          create: (context) => AuthBloc(context.read<AppState>())
+            ..add(const AuthAppStarted()),
+        ),
       ],
       child: MaterialApp(
         title: 'Prontow App',

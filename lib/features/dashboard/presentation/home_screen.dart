@@ -7,6 +7,8 @@ import '../../cart/presentation/cart_screen.dart';
 import '../../../screens/order_&_wishlist_screen.dart';
 import '../../../screens/product_detail_screen.dart'; // Ensure this file exists or remove the import if not needed.
 import '../../profile/presentation/profile_screen.dart';
+import '../../wallet/presentation/wallet_screen.dart';
+import '../../catalog/presentation/category_screen.dart';
 
 // Colors
 const Color _primaryDark = Color(0xFF1A5A0A); // Deep green for buttons/icons
@@ -134,8 +136,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                   child: Container(
-                    width: 40,
-                    height: 40,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.grey[200],
@@ -154,23 +156,36 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 10),
 
                 // 2. Location Info
-                Expanded(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.location_on, size: 20, color: Colors.black87),
-                      const SizedBox(width: 5),
-                      Text(
-                        'A-93, sector 125, Noida',
-                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
-                      ),
-                      const Icon(Icons.keyboard_arrow_down, size: 20, color: Colors.black54),
-                    ],
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Expanded(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.location_on, size: 20, color: Colors.black87),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Noida',
+                          style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
+                        ),
+                        const Icon(Icons.keyboard_arrow_down, size: 20, color: Colors.black54),
+                      ],
+                    ),
                   ),
                 ),
 
                 // 3. Right Side Icons (Wallet and Bell/Notification)
-                _buildCircleIcon(Icons.account_balance_wallet_outlined), // Wallet Icon
+                const SizedBox(width: 105),
+                _buildCircleIcon(
+                  Icons.account_balance_wallet_outlined,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const WalletScreen(),
+                      ),
+                    );
+                  },
+                ), // Wallet Icon
                 const SizedBox(width: 10),
                 _buildCircleIcon(Icons.notifications_none), // Notification Icon
               ],
@@ -236,14 +251,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildCategoryCard(
-                      'BOOKS',
-                      Icons.book_outlined,
-                      Colors.red[100]!,
+                      title: 'BOOKS',
+                      icon: Icons.book_outlined,
+                      color: Colors.red[100]!,
+                      category: CatalogCategory.books,
                     ),
                     _buildCategoryCard(
-                      'STONES',
-                      Icons.diamond_outlined,
-                      Colors.green[100]!,
+                      title: 'STONES',
+                      icon: Icons.diamond_outlined,
+                      color: Colors.green[100]!,
+                      category: CatalogCategory.stones,
                     ),
                   ],
                 ),
@@ -417,40 +434,59 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Helper for creating the circular icons (Wallet and Notification)
-  Widget _buildCircleIcon(IconData icon) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.grey.shade300, width: 1.5),
-        color: Colors.white,
+  Widget _buildCircleIcon(IconData icon, {VoidCallback? onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.grey.shade300, width: 1.5),
+          color: Colors.white,
+        ),
+        child: Icon(icon, color: Colors.black87, size: 24),
       ),
-      child: Icon(icon, color: Colors.black87, size: 24),
     );
   }
 
   // Helper for Category Card
-  Widget _buildCategoryCard(String title, IconData icon, Color color) {
-    return Container(
-      width:
-      (MediaQuery.of(context).size.width - 60) / 2, // 2 cards with padding
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            child: Icon(icon, color: _primaryDark, size: 30),
+  Widget _buildCategoryCard({
+    required String title,
+    required IconData icon,
+    required Color color,
+    required CatalogCategory category,
+  }) {
+    final cardWidth = (MediaQuery.of(context).size.width - 60) / 2;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CategoryScreen(category: category),
           ),
-          const SizedBox(height: 5),
-          Text(title, style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
-        ],
+        );
+      },
+      child: Container(
+        width: cardWidth,
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+              child: Icon(icon, color: _primaryDark, size: 30),
+            ),
+            const SizedBox(height: 5),
+            Text(title, style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+          ],
+        ),
       ),
     );
   }
