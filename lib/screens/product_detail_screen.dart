@@ -80,7 +80,7 @@ class ProductDetailScreen extends StatelessWidget {
                   product['discount'] as String,
                   style: textTheme.copyWith(
                     fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w500 ,
                     color: Colors.red,
                   ),
                 ),
@@ -257,13 +257,15 @@ class ProductDetailScreen extends StatelessWidget {
 
   Widget _buildProductPreview() {
     return Container(
+      height: 60,
+      width: 60,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 12,
+            blurRadius: 20,
             offset: const Offset(0, 6),
           ),
         ],

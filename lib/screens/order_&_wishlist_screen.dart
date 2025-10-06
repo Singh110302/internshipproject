@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../core/state/app_state.dart';
+import '../features/order/presentation/order_tracking_screen.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
 const Color _accentRed = Color(0xFFDC3545);
@@ -13,28 +14,7 @@ class OrderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // NOTE: This mock data should eventually be replaced by real data
-    // fetched from Firestore (or similar) as we discussed previously.
-    final orders = const [
-      _OrderSummary(
-        id: '#41526352',
-        title: 'Notebooks',
-        date: '02/01/2025',
-        status: 'Delivered',
-        price: 216,
-        rating: 4.7,
-        returnExpiresOn: 'On 4 Oct',
-      ),
-      _OrderSummary(
-        id: '#41526352',
-        title: 'Notebooks',
-        date: '02/01/2025',
-        status: 'Delivered',
-        price: 216,
-        rating: 4.7,
-        isRefunded: true,
-      ),
-    ];
+    final orders = context.watch<AppState>().orders;
 
     return Scaffold(
       appBar: AppBar(
@@ -43,19 +23,26 @@ class OrderScreen extends StatelessWidget {
       ),
       body: Container(
         color: _lightBackground,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: orders
-                .map(
-                  (order) => Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: _OrderCard(order: order),
+        child: orders.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Text(
+                    'You have not placed any orders yet.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600]),
+                  ),
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(20),
+                itemBuilder: (context, index) {
+                  final order = orders[index];
+                  return _OrderCard(order: order);
+                },
+                separatorBuilder: (_, __) => const SizedBox(height: 16),
+                itemCount: orders.length,
               ),
-            )
-                .toList(),
-          ),
-        ),
       ),
     );
   }
@@ -67,9 +54,9 @@ class WishlistScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    // NOTE: This mock data should eventually be replaced by real data
-    // fetched from Firestore (or similar) as we discussed previously.
-    final wishlistItems = [
+
+    // Demo data – replace with persisted wishlist entries when available.
+    final wishlistItems = const [
       _WishlistItem(
         id: 501,
         title: 'Notebooks',
@@ -93,85 +80,56 @@ class WishlistScreen extends StatelessWidget {
         title: Text('Wishlist', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: wishlistItems
-              .map(
-                (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _WishlistCard(
-                item: item,
-                onAddToCart: () {
-                  // NOTE: Assuming CartItem and addItemToCart exist in AppState
-                  // This code is commented out as the actual models were not provided,
-                  // but kept the logic structure intact for when you add them back.
-                  /*
-                      appState.addItemToCart(
-                        CartItem(
-                          id: item.id,
-                          name: item.title,
-                          price: item.price,
-                          mrp: item.mrp,
-                          rating: item.rating,
-                          reviews: item.reviews,
-                          quantity: 1,
-                        ),
-                      );
-                      */
+      body: Container(
+        color: _lightBackground,
+        child: ListView.separated(
+          padding: const EdgeInsets.all(20),
+          itemBuilder: (context, index) {
+            final item = wishlistItems[index];
+            return _WishlistCard(
+              item: item,
+              onAddToCart: () {
+                appState.addItemToCart(
+                  CartItem(
+                    id: item.id,
+                    name: item.title,
+                    price: item.price,
+                    mrp: item.mrp,
+                    rating: item.rating,
+                    reviews: item.reviews,
+                    quantity: 1,
+                  ),
+                );
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${item.title} added to cart'),
-                      duration: const Duration(seconds: 1),
-                    ),
-                  );
-                },
-              ),
-            ),
-          )
-              .toList(),
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${item.title} added to cart'),
+                    duration: const Duration(seconds: 1),
+                  ),
+                );
+              },
+            );
+          },
+          separatorBuilder: (_, __) => const SizedBox(height: 16),
+          itemCount: wishlistItems.length,
         ),
       ),
     );
   }
 }
 
-// NOTE: Assuming CartItem is defined elsewhere or will be defined later
-// class CartItem { ... }
-
-
-class _OrderSummary {
-  const _OrderSummary({
-    required this.id,
-    required this.title,
-    required this.date,
-    required this.status,
-    required this.price,
-    required this.rating,
-    this.returnExpiresOn,
-    this.isRefunded = false,
-  });
-
-  final String id;
-  final String title;
-  final String date;
-  final String status;
-  final double price;
-  final double rating;
-  final String? returnExpiresOn;
-  final bool isRefunded;
-}
-
 class _OrderCard extends StatelessWidget {
   const _OrderCard({required this.order});
 
-  final _OrderSummary order;
+  final Order order;
 
   @override
   Widget build(BuildContext context) {
-    final actionLabel = order.isRefunded ? 'Refunded' : 'Exchange';
-    final isReturnable = !order.isRefunded && order.returnExpiresOn != null;
+    final firstItem = order.items.isNotEmpty ? order.items.first : null;
+    final displayTitle = firstItem?.name ?? 'Order';
+    final rating = firstItem?.rating ?? 0;
+    final statusLabel = _stageLabel(order.currentStage);
+    final isDelivered = order.currentStage == OrderStage.delivered;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -211,7 +169,7 @@ class _OrderCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      order.title,
+                      displayTitle,
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                     Row(
@@ -219,7 +177,7 @@ class _OrderCard extends StatelessWidget {
                         const Icon(Icons.star, size: 16, color: Colors.amber),
                         const SizedBox(width: 4),
                         Text(
-                          order.rating.toStringAsFixed(1),
+                          rating.toStringAsFixed(1),
                           style: GoogleFonts.poppins(fontSize: 12, color: Colors.black87),
                         ),
                       ],
@@ -232,47 +190,46 @@ class _OrderCard extends StatelessWidget {
                   style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[700]),
                 ),
                 Text(
-                  'Order Date : ${order.date}',
+                  'Order Date : ${_formatDate(order.createdAt)}',
                   style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[700]),
                 ),
                 Text(
-                  'Status : ${order.status}',
+                  'Status : $statusLabel',
                   style: GoogleFonts.poppins(fontSize: 12, color: _primaryDark, fontWeight: FontWeight.w600),
                 ),
                 Text(
-                  'Total Amount : ₹${order.price.toStringAsFixed(0)}',
+                  'Total Amount : ₹${order.total.toStringAsFixed(0)}',
                   style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    if (isReturnable)
-                    // FIX: Wrap the Text widget in Expanded to prevent overflow
-                      Expanded(
-                        child: Text(
-                          'Return Expire ${order.returnExpiresOn}',
-                          style: GoogleFonts.poppins(fontSize: 11, color: _accentRed),
-                          overflow: TextOverflow.ellipsis, // Added to handle extremely long text gracefully
-                        ),
+                    if (isDelivered)
+                      Text(
+                        'Return Expire\nOn ${_formatReturnDate(order.createdAt)}',
+                        style: GoogleFonts.poppins(fontSize: 11, color: _accentRed),
                       )
                     else
                       const SizedBox(width: 1),
-
-                    // The OutlinedButton will now take its natural size,
-                    // and the Expanded Text will fill the rest of the available space.
                     OutlinedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => OrderTrackingScreen(orderId: order.id),
+                          ),
+                        );
+                      },
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: order.isRefunded ? Colors.grey.shade400 : _primaryDark),
-                        backgroundColor: order.isRefunded ? Colors.grey.shade100 : _primaryDark,
+                        side: const BorderSide(color: _primaryDark),
+                        backgroundColor: _primaryDark,
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       ),
                       child: Text(
-                        actionLabel,
+                        isDelivered ? 'Exchange' : 'Track',
                         style: GoogleFonts.poppins(
-                          color: order.isRefunded ? Colors.black87 : Colors.white,
+                          color: Colors.white,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -286,6 +243,32 @@ class _OrderCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _stageLabel(OrderStage stage) {
+    switch (stage) {
+      case OrderStage.placed:
+        return 'Placed';
+      case OrderStage.packed:
+        return 'Packed';
+      case OrderStage.shipped:
+        return 'Shipped';
+      case OrderStage.delivered:
+        return 'Delivered';
+    }
+  }
+
+  static String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  static String _formatReturnDate(DateTime date) {
+    final expireDate = date.add(const Duration(days: 7));
+    const monthNames = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${expireDate.day} ${monthNames[expireDate.month - 1]}';
   }
 }
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/state/app_state.dart';
+import '../../../core/state/app_state.dart'; // Source of CartItem and CatalogCategory
 import '../../cart/presentation/cart_screen.dart';
 import '../../../screens/order_&_wishlist_screen.dart';
 import '../../../screens/product_detail_screen.dart'; // Ensure this file exists or remove the import if not needed.
@@ -49,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'reviews': 12,
       'image': 'assets/prontowlogo.png',
       'description':
-      'It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using content here, making it look like readable English. Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.',
+          'It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using content here, making it look like readable English. Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.',
     },
     {
       'id': 2,
@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'reviews': 9,
       'image': 'assets/prontowlogo.png',
       'description':
-      'Discover rare stones and their histories in this beautifully illustrated collector’s guide. Perfect for enthusiasts starting their journey or seasoned experts.',
+          'Discover rare stones and their histories in this beautifully illustrated collector’s guide. Perfect for enthusiasts starting their journey or seasoned experts.',
     },
     {
       'id': 3,
@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'reviews': 7,
       'image': 'assets/prontowlogo.png',
       'description':
-      'Bring your home garden to life with easy-to-follow tips, seasonal planting guides, and DIY hacks for balconies or backyards.',
+          'Bring your home garden to life with easy-to-follow tips, seasonal planting guides, and DIY hacks for balconies or backyards.',
     },
     {
       'id': 4,
@@ -88,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'reviews': 15,
       'image': 'assets/prontowlogo.png',
       'description':
-      'A gripping mystery that follows an unlikely detective uncovering the secrets hidden within the walls of an ancient manor.',
+          'A gripping mystery that follows an unlikely detective uncovering the secrets hidden within the walls of an ancient manor.',
     },
     {
       'id': 5,
@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
       'reviews': 6,
       'image': 'assets/prontowlogo.png',
       'description':
-      'Learn practical techniques to cultivate mindfulness, reduce stress, and create lasting daily routines that support your wellbeing.',
+          'Learn practical techniques to cultivate mindfulness, reduce stress, and create lasting daily routines that support your wellbeing.',
     },
   ];
 
@@ -123,16 +123,19 @@ class _HomeScreenState extends State<HomeScreen> {
           // NEW/UPDATED: Top Header Bar (Profile, Location, Icons)
           // ------------------------------------------------------------------
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 30, 20, 10), // Increased top padding for status bar
+            padding: const EdgeInsets.fromLTRB(
+              20,
+              30,
+              20,
+              10,
+            ), // Increased top padding for status bar
             child: Row(
               children: [
                 // 1. Profile Picture Placeholder
                 GestureDetector(
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ProfileScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
                     );
                   },
                   child: Container(
@@ -142,7 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       shape: BoxShape.circle,
                       color: Colors.grey[200],
                       image: const DecorationImage(
-                        image: AssetImage('assets/profile.png'), // Replace with actual asset path
+                        image: AssetImage(
+                          'assets/profile.png',
+                        ), // Replace with actual asset path
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -156,33 +161,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 10),
 
                 // 2. Location Info
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Expanded(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.location_on, size: 20, color: Colors.black87),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Noida',
-                          style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w500),
-                        ),
-                        const Icon(Icons.keyboard_arrow_down, size: 20, color: Colors.black54),
-                      ],
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on,
+                      size: 20,
+                      color: Colors.black87,
                     ),
-                  ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Noida',
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 20,
+                      color: Colors.black54,
+                    ),
+                  ],
                 ),
 
-                // 3. Right Side Icons (Wallet and Bell/Notification)
-                const SizedBox(width: 105),
+                // 3. Spacer to push the right side icons to the edge
+                const Spacer(),
+
+                // 4. Right Side Icons (Wallet and Bell/Notification)
                 _buildCircleIcon(
                   Icons.account_balance_wallet_outlined,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const WalletScreen(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const WalletScreen()),
                     );
                   },
                 ), // Wallet Icon
@@ -191,12 +202,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-            const SizedBox(height: 20),
+          const SizedBox(height: 20),
           // ------------------------------------------------------------------
           // Search Bar
           // ------------------------------------------------------------------
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 20.0,
+              vertical: 10.0,
+            ),
             child: TextField(
               decoration: InputDecoration(
                 hintText: 'Search "Books, Stones"',
@@ -212,7 +226,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 filled: true,
                 fillColor: Colors.grey[100], // Light grey background
-                contentPadding: const EdgeInsets.symmetric(vertical: 15), // Adjust padding
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 15,
+                ), // Adjust padding
               ),
             ),
           ),
@@ -252,14 +268,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     _buildCategoryCard(
                       title: 'BOOKS',
-                      icon: Icons.book_outlined,
-                      color: Colors.red[100]!,
+                      imageAsset: 'assets/books.png',
+                      backgroundColor: Colors.transparent,
+                      // Now using the CatalogCategory type from the import
                       category: CatalogCategory.books,
                     ),
                     _buildCategoryCard(
                       title: 'STONES',
-                      icon: Icons.diamond_outlined,
-                      color: Colors.green[100]!,
+                      imageAsset: 'assets/gemstones.png',
+                      backgroundColor: Colors.transparent,
+                      // Now using the CatalogCategory type from the import
                       category: CatalogCategory.stones,
                     ),
                   ],
@@ -272,34 +290,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // 50% Off Banner
           Container(
-            height: 140,
-
-            margin: const EdgeInsets.symmetric(horizontal: 25,vertical: 10),
-            padding: const EdgeInsets.all(0),
+            height: 160,
             decoration: BoxDecoration(
               color: const Color(0xFF67B799), // Adjusted green background
-              borderRadius: BorderRadius.circular(15),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(10.0),
+              padding: const EdgeInsets.all(15.0),
               child: Row(
                 children: [
                   Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(
                         '50% OFF on',
                         style: GoogleFonts.poppins(
-                          fontSize: 16,
+                          fontSize: 26,
                           color: Colors.white,
                         ),
                       ),
                       Text(
                         'STONES',
                         style: GoogleFonts.poppins(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
                           color: Colors.white,
                         ),
                       ),
@@ -308,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPressed: () {},
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _primaryDark,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                         ),
                         child: Text(
                           'Shops STONES',
@@ -321,80 +334,92 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const Spacer(),
-                  // Placeholder for the diamond/gem image
-                  const Icon(Icons.diamond, size: 60, color: Colors.white),
+                  // REPLACED ICON WITH ASSET IMAGE
+                  Image.asset(
+                    'assets/icons/diamonds.png', // Using the gemstone asset here
+                    height: 130, // Set an appropriate height
+                    width: 150, // Set an appropriate width
+                    fit: BoxFit.contain,
+                    // Fallback to Icon if image asset is not found
+                    errorBuilder: (_, __, ___) {
+                      return const Icon(
+                        Icons.diamond,
+                        size: 60,
+                        color: Colors.white,
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 40),
 
           // Top 10 Items (Placeholder for horizontal list)
           _buildItemSection('Top 10 Items', _products),
 
+          const SizedBox(height: 30),
+
           // Recently Viewed (Placeholder for horizontal list)
           _buildItemSection('Recently Viewed', _products.reversed.toList()),
 
+          const SizedBox(height: 30),
           // Spin the Wheel Banner (Yellow section)
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Container(
-              height: 160,
-              margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              padding: const EdgeInsets.all(15),
-              decoration: BoxDecoration(
-                color: const Color(
-                  0xFFE5B865,
-                ), // Adjusted yellow/brown background
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Row(
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Spine the',
+          Container(
+            height: 160,
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: const Color(
+                0xFFE5B865,
+              ), // Adjusted yellow/brown background
+            ),
+            child: Row(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Spine the',
+                      style: GoogleFonts.poppins(
+                        fontSize: 28,
+                        color: _primaryDark,
+                      ),
+                    ),
+                    Text(
+                      'wheel',
+                      style: GoogleFonts.poppins(
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        color: _primaryDark,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    ElevatedButton(
+                      onPressed: () {},
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryDark,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      child: Text(
+                        'Spine now',
                         style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          color: _primaryDark,
+                          color: Colors.white,
+                          fontSize: 12,
                         ),
                       ),
-                      Text(
-                        'wheel',
-                        style: GoogleFonts.poppins(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: _primaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      ElevatedButton(
-                        onPressed: () {},
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryDark,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                        ),
-                        child: Text(
-                          'Spine now',
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  // Placeholder for the spin wheel image
-                  const Icon(Icons.casino, size: 60, color: _primaryDark),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                // Placeholder for the spin wheel image
+                const Icon(Icons.casino, size: 60, color: _primaryDark),
+              ],
             ),
           ),
 
+          const SizedBox(height: 30),
           // Search by Genre (Horizontal scroll with circular images)
           Padding(
             padding: const EdgeInsets.only(left: 20.0, bottom: 10),
@@ -454,18 +479,17 @@ class _HomeScreenState extends State<HomeScreen> {
   // Helper for Category Card
   Widget _buildCategoryCard({
     required String title,
-    required IconData icon,
-    required Color color,
-    required CatalogCategory category,
+    required String imageAsset,
+    required Color backgroundColor,
+    required CatalogCategory
+    category, // Uses CatalogCategory from app_state.dart
   }) {
     final cardWidth = (MediaQuery.of(context).size.width - 60) / 2;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () {
         Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => CategoryScreen(category: category),
-          ),
+          MaterialPageRoute(builder: (_) => CategoryScreen(category: category)),
         );
       },
       child: Container(
@@ -479,12 +503,31 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-              child: Icon(icon, color: _primaryDark, size: 30),
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset(
+                  imageAsset,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) {
+                    return const Icon(Icons.broken_image);
+                  },
+                ),
+              ),
             ),
-            const SizedBox(height: 5),
-            Text(title, style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+            ),
           ],
         ),
       ),
@@ -499,33 +542,58 @@ class _HomeScreenState extends State<HomeScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20.0),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF123462),
                 ),
               ),
-              Text(
-                'View all',
-                style: GoogleFonts.poppins(fontSize: 14, color: Colors.blue),
+              const Spacer(),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {},
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6.0,
+                    vertical: 4.0,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'View all',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF1A73E8),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: Color(0xFF1A73E8),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 24),
         SizedBox(
-          height: 250, // Height for horizontal list items
+          height: 330, // Height for horizontal list items
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
             itemBuilder: (context, index) {
               return Padding(
                 padding: EdgeInsets.only(
-                  left: index == 0 ? 20 : 10,
-                  right: index == products.length - 1 ? 20 : 0,
+                  left: index == 0 ? 20 : 16,
+                  right: index == products.length - 1 ? 20 : 16,
                 ),
                 child: _buildProductCard(context, products[index]),
               );
@@ -538,144 +606,235 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Helper for a single Product Card
   Widget _buildProductCard(BuildContext context, Map<String, dynamic> product) {
-    return InkWell(
-      onTap: () {
-        // Ensure ProductDetailScreen is defined or remove this block
-        try {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ProductDetailScreen(
-                product: product,
-                relatedProducts: _products,
-              ),
-            ),
-          );
-        } catch (e) {
-          debugPrint('Error navigating: ProductDetailScreen might be missing.');
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double cardHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 300;
+        double clampValue(double value, double min, double max) {
+          if (value < min) return min;
+          if (value > max) return max;
+          return value;
         }
-      },
-      child: Container(
-        width: 150, // Fixed width for horizontal scroll
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: [BoxShadow(color: Colors.grey.shade200, blurRadius: 4)],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                Container(
-                  height: 100,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(8),
-                    image: DecorationImage(
-                      image: AssetImage(product['image'] as String),
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 5,
-                  right: 5,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Text(
-                      product['discountLabel'] as String,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Text(
-              product['title'] as String,
-              style: GoogleFonts.poppins(fontSize: 12),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 5),
-            Row(
-              children: [
-                Text(
-                  '₹${product['price']}',
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.bold,
-                    color: _primaryDark,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  '₹${product['mrp']}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: Colors.grey,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  product['discount'] as String,
-                  style: GoogleFonts.poppins(fontSize: 10, color: Colors.red),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Align(
-              alignment: Alignment.centerRight,
-              child: ElevatedButton(
-                onPressed: () {
-                  context.read<AppState>().addItemToCart(
-                        CartItem(
-                          id: product['id'] as int,
-                          name: product['title'] as String,
-                          price: (product['price'] as num).toDouble(),
-                          mrp: (product['mrp'] as num).toDouble(),
-                          rating: (product['rating'] as num).toDouble(),
-                          reviews: (product['reviews'] as int?) ?? 0,
-                          quantity: 1,
-                        ),
-                      );
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${product['title']} added to cart'),
-                      duration: const Duration(seconds: 1),
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryDark,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+        final double imageHeight = clampValue(
+          cardHeight * 0.44,
+          cardHeight * 0.3,
+          cardHeight * 0.55,
+        );
+        final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
+        final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
+        final double titleSpacing = clampValue(cardHeight * 0.015, 2, 10);
+        final double discountSpacing = clampValue(cardHeight * 0.01, 1, 8);
+        final double ratingSpacing = clampValue(cardHeight * 0.01, 1, 8);
+        final double buttonBottomPadding = clampValue(
+          cardHeight * 0.025,
+          4,
+          16,
+        );
+        final double buttonVerticalPadding = clampValue(
+          cardHeight * 0.02,
+          4,
+          10,
+        );
+        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
+        final double spacingScale = clampValue(cardHeight / 300, 0.5, 1.0);
+        final double buttonFontSize = clampValue(14 * textScale, 11, 14);
+
+        return InkWell(
+          onTap: () {
+            try {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ProductDetailScreen(
+                    product: product,
+                    relatedProducts: _products,
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  minimumSize: const Size(0, 25),
                 ),
-                child: Text(
-                  'Add to cart',
-                  style: GoogleFonts.poppins(fontSize: 10, color: Colors.white),
+              );
+            } catch (e) {
+              debugPrint(
+                'Error navigating: ProductDetailScreen might be missing.',
+              );
+            }
+          },
+          child: Container(
+            width: 180,
+            height: cardHeight,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 18,
+                  offset: const Offset(0, 10),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: imageHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(26),
+                        ),
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(color: Colors.grey[200]),
+                          child: Image.asset(
+                            product['image'] as String,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: Colors.grey[200],
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: badgeOffset,
+                        left: 16,
+                        right: 16,
+                        child: _DiscountBadge(
+                          label: product['discountLabel'] as String,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(18, contentTopPadding, 18, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          product['title'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 14 * textScale,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF1C1C1C),
+                          ),
+                        ),
+                        SizedBox(height: titleSpacing),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${product['price']}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 18 * textScale,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF111111),
+                              ),
+                            ),
+                            SizedBox(width: 6 * spacingScale),
+                            Text(
+                              '₹${product['mrp']}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14 * textScale,
+                                color: const Color(0xFF8A8A8A),
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: discountSpacing),
+                        Text(
+                          product['discount'] as String,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13 * textScale,
+                            color: const Color(0xFF535353),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            const Spacer(),
+                            const Icon(
+                              Icons.star,
+                              color: Color(0xFFFFC107),
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              product['rating'].toString(),
+                              style: GoogleFonts.poppins(
+                                fontSize: 12 * textScale,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1C1C1C),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: ratingSpacing),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: ratingSpacing),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(18, 0, 18, buttonBottomPadding),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        context.read<AppState>().addItemToCart(
+                          CartItem(
+                            id: product['id'] as int,
+                            name: product['title'] as String,
+                            price: (product['price'] as num).toDouble(),
+                            mrp: (product['mrp'] as num).toDouble(),
+                            rating: (product['rating'] as num).toDouble(),
+                            reviews: (product['reviews'] as int?) ?? 0,
+                            quantity: 1,
+                          ),
+                        );
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${product['title']} added to cart'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
+
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF127432),
+                        foregroundColor: Colors.white,
+                        elevation: 6,
+                        padding: EdgeInsets.symmetric(
+                          vertical: buttonVerticalPadding,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        textStyle: GoogleFonts.poppins(
+                          fontSize: buttonFontSize,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('Add to cart'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -703,7 +862,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Light background for the overall app
+      backgroundColor: Colors.white,
       // Use a SafeArea to ensure content starts below the status bar
       body: SafeArea(
         child: _selectedIndex == 0
@@ -713,6 +872,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       // Custom Floating Bottom Navigation Bar
       bottomNavigationBar: BottomAppBar(
+        shadowColor: Colors.grey,
         shape: const CircularNotchedRectangle(),
         notchMargin: 8.0,
         color: Colors.white,
@@ -767,12 +927,93 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _DiscountBadge extends StatelessWidget {
+  const _DiscountBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipPath(
+      clipper: _BadgeClipper(),
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF6FC191), Color(0xFF4CAF78)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BadgeClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    const double radius = 14;
+    const double notchHeight = 10;
+    const double notchWidth = 36;
+    final Path path = Path();
+
+    path.moveTo(0, radius);
+    path.quadraticBezierTo(0, 0, radius, 0);
+    path.lineTo(size.width - radius, 0);
+    path.quadraticBezierTo(size.width, 0, size.width, radius);
+    path.lineTo(size.width, size.height - notchHeight - radius);
+    path.quadraticBezierTo(
+      size.width,
+      size.height - notchHeight,
+      size.width - radius,
+      size.height - notchHeight,
+    );
+    path.lineTo(size.width / 2 + notchWidth / 2, size.height - notchHeight);
+    path.quadraticBezierTo(
+      size.width / 2,
+      size.height,
+      size.width / 2 - notchWidth / 2,
+      size.height - notchHeight,
+    );
+    path.lineTo(radius, size.height - notchHeight);
+    path.quadraticBezierTo(
+      0,
+      size.height - notchHeight,
+      0,
+      size.height - notchHeight - radius,
+    );
+    path.close();
+
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
 // Placeholder for the Home Tab widget content
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Note: Calling _HomeScreenState().getHomeTabContent() like this is generally an anti-pattern
+    // but works here because getHomeTabContent doesn't rely on mutable state properties of _HomeScreenState.
+    // If you need stateful logic inside the HomeTab, consider making HomeTab a StatefulWidget
+    // or passing the necessary state/logic via arguments or providers.
     return _HomeScreenState().getHomeTabContent();
   }
 }

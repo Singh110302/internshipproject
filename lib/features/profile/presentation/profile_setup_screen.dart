@@ -140,11 +140,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.grey[300],
-                            image: const DecorationImage(
-                              image: AssetImage(
-                                'assets/profile_placeholder.png',
-                              ), // Placeholder for user image
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/profile.png',
                               fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.person,
+                                size: 40,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),

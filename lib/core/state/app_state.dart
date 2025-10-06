@@ -209,6 +209,7 @@ class AppState extends ChangeNotifier {
 
   double _walletBalance = 1855;
   final List<WalletTransaction> _walletTransactions = [];
+  final List<Order> _orders = [];
 
   UnmodifiableListView<CartItem> get cartItems => UnmodifiableListView(_cartItems);
   Map<String, String> get userProfile => Map.unmodifiable(_userProfile);
@@ -216,6 +217,7 @@ class AppState extends ChangeNotifier {
   double get walletBalance => _walletBalance;
   UnmodifiableListView<WalletTransaction> get walletTransactions =>
       UnmodifiableListView(_walletTransactions);
+  UnmodifiableListView<Order> get orders => UnmodifiableListView(_orders);
 
   UnmodifiableListView<CatalogItem> getCatalogItems(CatalogCategory category) {
     return UnmodifiableListView(_catalogItems[category] ?? const []);
@@ -284,7 +286,96 @@ class AppState extends ChangeNotifier {
     if (_cartItems.isEmpty) {
       return;
     }
+    final now = DateTime.now();
+    final orderId = 'ORD${now.millisecondsSinceEpoch}';
+    final capturedPlatformFee = _platformFee;
+    final capturedDeliveryCharge = _deliveryCharge;
+    final orderTotal = total;
+
+    final orderItems = _cartItems
+        .map(
+          (item) => CartItem(
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            mrp: item.mrp,
+            rating: item.rating,
+            reviews: item.reviews,
+            quantity: item.quantity,
+          ),
+        )
+        .toList();
+
+    final order = Order(
+      id: orderId,
+      createdAt: now,
+      items: orderItems,
+      total: orderTotal,
+      platformFee: capturedPlatformFee,
+      deliveryCharge: capturedDeliveryCharge,
+      timeline: [
+        OrderMilestone(stage: OrderStage.placed, completedAt: now),
+        OrderMilestone(stage: OrderStage.packed),
+        OrderMilestone(stage: OrderStage.shipped),
+        OrderMilestone(stage: OrderStage.delivered),
+      ],
+    );
+
+    _orders.insert(0, order);
     _cartItems.clear();
+    notifyListeners();
+  }
+
+  Order? getOrderById(String orderId) {
+    for (final order in _orders) {
+      if (order.id == orderId) {
+        return order;
+      }
+    }
+    return null;
+  }
+
+  void advanceOrderStage(String orderId) {
+    final order = getOrderById(orderId);
+    if (order == null) {
+      return;
+    }
+
+    OrderMilestone? next;
+    for (final milestone in order.timeline) {
+      if (!milestone.isCompleted) {
+        next = milestone;
+        break;
+      }
+    }
+
+    if (next == null) {
+      return;
+    }
+
+    next.completedAt = DateTime.now();
+    notifyListeners();
+  }
+
+  void updateOrderStage(String orderId, OrderStage stage, {DateTime? completedAt}) {
+    final order = getOrderById(orderId);
+    if (order == null) {
+      return;
+    }
+
+    OrderMilestone? milestone;
+    for (final entry in order.timeline) {
+      if (entry.stage == stage) {
+        milestone = entry;
+        break;
+      }
+    }
+
+    if (milestone == null) {
+      return;
+    }
+
+    milestone.completedAt = completedAt ?? DateTime.now();
     notifyListeners();
   }
 
@@ -476,4 +567,67 @@ class WalletTransaction {
   final String? promoCode;
 
   bool get isCredit => type == WalletTransactionType.credit;
+}
+
+enum OrderStage { placed, packed, shipped, delivered }
+
+class OrderMilestone {
+  OrderMilestone({required this.stage, this.completedAt});
+
+  final OrderStage stage;
+  DateTime? completedAt;
+
+  bool get isCompleted => completedAt != null;
+}
+
+class Order {
+  Order({
+    required this.id,
+    required this.createdAt,
+    required this.items,
+    required this.total,
+    required this.platformFee,
+    required this.deliveryCharge,
+    required this.timeline,
+  });
+
+  final String id;
+  final DateTime createdAt;
+  final List<CartItem> items;
+  final double total;
+  final double platformFee;
+  final double deliveryCharge;
+  final List<OrderMilestone> timeline;
+
+  int get totalItems => items.fold<int>(0, (sum, item) => sum + item.quantity);
+
+  OrderStage get currentStage {
+    OrderMilestone? lastCompleted;
+    for (final milestone in timeline) {
+      if (milestone.isCompleted) {
+        lastCompleted = milestone;
+      } else {
+        break;
+      }
+    }
+    return lastCompleted?.stage ?? timeline.first.stage;
+  }
+
+  void markStageCompleted(OrderStage stage, {DateTime? timestamp}) {
+    for (final milestone in timeline) {
+      if (milestone.stage == stage) {
+        milestone.completedAt = timestamp ?? DateTime.now();
+        break;
+      }
+    }
+  }
+
+  void advanceToNextStage() {
+    for (final milestone in timeline) {
+      if (!milestone.isCompleted) {
+        milestone.completedAt = DateTime.now();
+        break;
+      }
+    }
+  }
 }
