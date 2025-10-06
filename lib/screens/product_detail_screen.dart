@@ -46,7 +46,7 @@ class ProductDetailScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildProductPreview(),
-            const SizedBox(height: 18),
+            const SizedBox(height: 38),
             Text(
               product['title'] as String,
               style: textTheme.copyWith(
@@ -257,11 +257,11 @@ class ProductDetailScreen extends StatelessWidget {
 
   Widget _buildProductPreview() {
     return Container(
-      height: 60,
-      width: 60,
+      height: 280,
+      width: double.infinity, // makes it responsive
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -270,16 +270,14 @@ class ProductDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.all(20),
-      child: AspectRatio(
-        aspectRatio: 3 / 4,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.asset(product['image'] as String, fit: BoxFit.contain),
-        ),
+      clipBehavior: Clip.antiAlias, // important: clip corners properly
+      child: Image.asset(
+        'assets/notebook.png',
+        fit: BoxFit.cover, // fills container fully, no blank edges
       ),
     );
   }
+
 }
 
 class _SuggestionCard extends StatelessWidget {

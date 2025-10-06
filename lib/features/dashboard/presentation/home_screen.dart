@@ -169,7 +169,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       size: 20,
                       color: Colors.black87,
                     ),
-                    const SizedBox(width: 5),
                     Text(
                       'Noida',
                       style: GoogleFonts.poppins(
@@ -202,7 +201,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 20),
           // ------------------------------------------------------------------
           // Search Bar
           // ------------------------------------------------------------------
@@ -233,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 10),
 
           // ------------------------------------------------------------------
           // Categories Section (BOOKS | STONES) - Remaining Content
@@ -246,28 +244,53 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    // Left side: Category text
                     Text(
                       'Category',
                       style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    Text(
-                      'View all',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        color: Colors.blue,
-                      ),
+
+                    Row(
+                      children: [
+                        Text(
+                          'View all',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.blue,
+                          ),
+                        ),
+                        const SizedBox(width: 1), // 👈 reduces space between text & icon
+                        Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF1A73E8),
+                            border: Border.all(
+                              color: const Color(0xFF1A73E8),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.chevron_right,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+
+                SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildCategoryCard(
-                      title: 'BOOKS',
+                      title: 'NOTEBOOKS',
                       imageAsset: 'assets/books.png',
                       backgroundColor: Colors.transparent,
                       // Now using the CatalogCategory type from the import
@@ -353,15 +376,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 40),
+          const SizedBox(height: 20),
 
           // Top 10 Items (Placeholder for horizontal list)
           _buildItemSection('Top 10 Items', _products),
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
 
           // Recently Viewed (Placeholder for horizontal list)
           _buildItemSection('Recently Viewed', _products.reversed.toList()),
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
 
 
           /// Spin the Wheel Banner (Yellow section)
@@ -418,11 +441,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          const SizedBox(height: 30),
+          const SizedBox(height: 20),
           // Trending Items (Placeholder for horizontal list)
           _buildItemSection('Trending Items', _products),
 
-          const SizedBox(height: 80), // Ensure space above bottom nav
+          const SizedBox(height: 40), // Ensure space above bottom nav
         ],
       ),
     );
@@ -516,8 +539,8 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
                   color: Colors.black,
                 ),
               ),
@@ -525,29 +548,35 @@ class _HomeScreenState extends State<HomeScreen> {
               InkWell(
                 borderRadius: BorderRadius.circular(20),
                 onTap: () {},
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6.0,
-                    vertical: 4.0,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        'View all',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
+                child: Row(
+                  children: [
+                    Text(
+                      'View all',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xFF1A73E8),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Container(
+                      width: 15,
+                      height: 15,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF1A73E8),
+                        border: Border.all(
                           color: const Color(0xFF1A73E8),
+                          width: 1.3,
                         ),
                       ),
-                      const SizedBox(width: 2),
-                      const Icon(
+                      child: const Icon(
                         Icons.chevron_right,
-                        size: 16,
-                        color: Color(0xFF1A73E8),
+                        size: 13,
+                        color: Colors.white,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -562,8 +591,8 @@ class _HomeScreenState extends State<HomeScreen> {
             itemBuilder: (context, index) {
               return Padding(
                 padding: EdgeInsets.only(
-                  left: index == 0 ? 20 : 16,
-                  right: index == products.length - 1 ? 20 : 16,
+                  left: index == 0 ? 16 : 8,
+                  right: index == products.length - 1 ? 16 : 8,
                 ),
                 child: _buildProductCard(context, products[index]),
               );
@@ -581,71 +610,51 @@ class _HomeScreenState extends State<HomeScreen> {
         final double cardHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight
             : 300;
+
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
           if (value > max) return max;
           return value;
         }
 
-        final double imageHeight = clampValue(
-          cardHeight * 0.44,
-          cardHeight * 0.3,
-          cardHeight * 0.55,
-        );
+        final double imageHeight = clampValue(cardHeight * 0.44, cardHeight * 0.3, cardHeight * 0.55);
         final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
         final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
         final double titleSpacing = clampValue(cardHeight * 0.015, 2, 10);
-        final double discountSpacing = clampValue(cardHeight * 0.01, 1, 8);
-        final double ratingSpacing = clampValue(cardHeight * 0.01, 1, 8);
-        final double buttonBottomPadding = clampValue(
-          cardHeight * 0.025,
-          4,
-          16,
-        );
-        final double buttonVerticalPadding = clampValue(
-          cardHeight * 0.02,
-          4,
-          10,
-        );
-        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
         final double spacingScale = clampValue(cardHeight / 300, 0.5, 1.0);
-        final double buttonFontSize = clampValue(14 * textScale, 11, 14);
+        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
+        final double buttonBottomPadding = clampValue(cardHeight * 0.025, 4, 16);
+        final double buttonVerticalPadding = clampValue(cardHeight * 0.02, 4, 10);
 
         return InkWell(
           onTap: () {
-            try {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ProductDetailScreen(
-                    product: product,
-                    relatedProducts: _products,
-                  ),
-                ),
-              );
-            } catch (e) {
-              debugPrint(
-                'Error navigating: ProductDetailScreen might be missing.',
-              );
-            }
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ProductDetailScreen(product: {}, relatedProducts: [],),
+              ),
+            );
           },
           child: Container(
-            width: 180,
-            height: cardHeight,
+            width: 160, // reduced width for tighter layout
+            height: 190,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: const Color(0xFFBDBDBD),
+                width: .5,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
-                  blurRadius: 18,
-                  offset: const Offset(0, 10),
+                  blurRadius: 10,
                 ),
               ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 🖼️ Image Section
                 SizedBox(
                   height: imageHeight,
                   child: Stack(
@@ -653,64 +662,67 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       ClipRRect(
                         borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(26),
+                          top: Radius.circular(22),
                         ),
                         child: Container(
                           width: double.infinity,
-                          decoration: BoxDecoration(color: Colors.grey[200]),
+                          color: Colors.grey[200],
                           child: Image.asset(
                             'assets/notebook.png',
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: Colors.grey[200],
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.image_not_supported_outlined,
-                              ),
-                            ),
                           ),
                         ),
                       ),
+
+                      // 🟩 Decorative Corner Tag (bottom-right)
                       Positioned(
-                        top: 2,
-                        right: 4,
+                        bottom: 0,
+                        right: 0,
                         child: Container(
-                          padding:
-                          const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2E7D32),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            product['discountLabel'] ?? 'Flat 15% OFF',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
+                          width: 40,
+                          height: 18,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: const ShapeDecoration(
+                            color: Color(0xFFC7FFC9),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(6),
+                              ),
                             ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.star,
+                                color: Color(0xFFFFC107),
+                                size: 14,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                product['rating'].toString(),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11 * textScale,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ],
                   ),
-                  ),
+                ),
+
+                // 🧾 Product Info Section
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(18, contentTopPadding, 18, 0),
+                    padding: EdgeInsets.fromLTRB(12, contentTopPadding, 12, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          product['title'] as String,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13 * textScale,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1C1C1C),
-                          ),
-                        ),
-                        SizedBox(height: titleSpacing),
+                        const SizedBox(height: 4),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
@@ -731,7 +743,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
-                            SizedBox(width: 11 * spacingScale),
+                            SizedBox(width: 24 * spacingScale),
                             Text(
                               product['discount'] as String,
                               style: GoogleFonts.poppins(
@@ -742,33 +754,25 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Spacer(),
-                            const Icon(
-                              Icons.star,
-                              color: Color(0xFFFFC107),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              product['rating'].toString(),
-                              style: GoogleFonts.poppins(
-                                fontSize: 12 * textScale,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF1C1C1C),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 6),
+                        Text(
+                          product['title'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13 * textScale,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF1C1C1C),
+                          ),
                         ),
-                        SizedBox(height: 1),
                       ],
                     ),
                   ),
                 ),
+
+                // 🛒 Add to Cart Button
                 Padding(
-                  padding: EdgeInsets.fromLTRB(18, 0, 18, buttonBottomPadding),
+                  padding: EdgeInsets.fromLTRB(12, 0, 12, buttonBottomPadding),
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -792,16 +796,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         );
                       },
-
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF127432),
                         foregroundColor: Colors.white,
-                        elevation: 6,
-                        padding: EdgeInsets.symmetric(
-                          vertical: buttonVerticalPadding,
-                        ),
+                        elevation: 5,
+                        padding: EdgeInsets.symmetric(vertical: buttonVerticalPadding),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(20),
                         ),
                         textStyle: GoogleFonts.poppins(
                           fontSize: 12,
@@ -815,6 +816,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+
+
         );
       },
     );
