@@ -288,9 +288,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const SizedBox(height: 20),
 
-          // 50% Off Banner
+          /// 50% Off Banner(green section)
           Container(
-            height: 160,
+            height: 170,
             decoration: BoxDecoration(
               color: const Color(0xFF67B799), // Adjusted green background
             ),
@@ -353,21 +353,20 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-
           const SizedBox(height: 40),
 
           // Top 10 Items (Placeholder for horizontal list)
           _buildItemSection('Top 10 Items', _products),
-
           const SizedBox(height: 30),
 
           // Recently Viewed (Placeholder for horizontal list)
           _buildItemSection('Recently Viewed', _products.reversed.toList()),
-
           const SizedBox(height: 30),
-          // Spin the Wheel Banner (Yellow section)
+
+
+          /// Spin the Wheel Banner (Yellow section)
           Container(
-            height: 160,
+            height: 170,
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               color: const Color(
@@ -420,35 +419,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           const SizedBox(height: 30),
-          // Search by Genre (Horizontal scroll with circular images)
-          Padding(
-            padding: const EdgeInsets.only(left: 20.0, bottom: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Search by Genre',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildGenreCircle('Fiction', Colors.purple[100]!),
-                      _buildGenreCircle('Horror', Colors.green[100]!),
-                      _buildGenreCircle('Romantic', Colors.red[100]!),
-                      _buildGenreCircle('Thriller', Colors.grey[100]!),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
           // Trending Items (Placeholder for horizontal list)
           _buildItemSection('Trending Items', _products),
 
@@ -546,9 +516,9 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 title,
                 style: GoogleFonts.poppins(
-                  fontSize: 22,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF123462),
+                  color: Colors.black,
                 ),
               ),
               const Spacer(),
@@ -565,15 +535,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         'View all',
                         style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
                           color: const Color(0xFF1A73E8),
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 2),
                       const Icon(
                         Icons.chevron_right,
-                        size: 18,
+                        size: 16,
                         color: Color(0xFF1A73E8),
                       ),
                     ],
@@ -585,7 +555,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 24),
         SizedBox(
-          height: 330, // Height for horizontal list items
+          height: 260, // Height for horizontal list items
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
@@ -664,6 +634,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
@@ -688,7 +659,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: double.infinity,
                           decoration: BoxDecoration(color: Colors.grey[200]),
                           child: Image.asset(
-                            product['image'] as String,
+                            'assets/notebook.png',
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => Container(
                               color: Colors.grey[200],
@@ -701,16 +672,28 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       Positioned(
-                        top: badgeOffset,
-                        left: 16,
-                        right: 16,
-                        child: _DiscountBadge(
-                          label: product['discountLabel'] as String,
+                        top: 2,
+                        right: 4,
+                        child: Container(
+                          padding:
+                          const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2E7D32),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            product['discountLabel'] ?? 'Flat 15% OFF',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
+                  ),
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(18, contentTopPadding, 18, 0),
@@ -722,7 +705,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.poppins(
-                            fontSize: 14 * textScale,
+                            fontSize: 13 * textScale,
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFF1C1C1C),
                           ),
@@ -734,7 +717,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               '₹${product['price']}',
                               style: GoogleFonts.poppins(
-                                fontSize: 18 * textScale,
+                                fontSize: 14 * textScale,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF111111),
                               ),
@@ -743,23 +726,23 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               '₹${product['mrp']}',
                               style: GoogleFonts.poppins(
-                                fontSize: 14 * textScale,
+                                fontSize: 13 * textScale,
                                 color: const Color(0xFF8A8A8A),
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
+                            SizedBox(width: 11 * spacingScale),
+                            Text(
+                              product['discount'] as String,
+                              style: GoogleFonts.poppins(
+                                fontSize: 13 * textScale,
+                                color: const Color(0xFF535353),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ],
                         ),
-                        SizedBox(height: discountSpacing),
-                        Text(
-                          product['discount'] as String,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13 * textScale,
-                            color: const Color(0xFF535353),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Spacer(),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             const Spacer(),
@@ -779,12 +762,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ],
                         ),
-                        SizedBox(height: ratingSpacing),
+                        SizedBox(height: 1),
                       ],
                     ),
                   ),
                 ),
-                SizedBox(height: ratingSpacing),
                 Padding(
                   padding: EdgeInsets.fromLTRB(18, 0, 18, buttonBottomPadding),
                   child: SizedBox(
@@ -822,7 +804,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           borderRadius: BorderRadius.circular(22),
                         ),
                         textStyle: GoogleFonts.poppins(
-                          fontSize: buttonFontSize,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -934,69 +916,67 @@ class _DiscountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipPath(
-      clipper: _BadgeClipper(),
-      child: Container(
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF6FC191), Color(0xFF4CAF78)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          height: 38,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF59C08C), Color(0xFF3AAD6B)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            borderRadius: BorderRadius.only(
+              topRight: Radius.circular(28),
+              bottomRight: Radius.circular(28),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.centerRight,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF0D3F23),
+            ),
           ),
         ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: Colors.white,
+        Positioned(
+          left: -18,
+          top: 0,
+          bottom: 0,
+          child: ClipPath(
+            clipper: _BadgeNotchClipper(),
+            child: Container(
+              width: 56,
+              decoration: const BoxDecoration(color: Colors.white),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _BadgeClipper extends CustomClipper<Path> {
+class _BadgeNotchClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
-    const double radius = 14;
-    const double notchHeight = 10;
-    const double notchWidth = 36;
-    final Path path = Path();
-
-    path.moveTo(0, radius);
-    path.quadraticBezierTo(0, 0, radius, 0);
-    path.lineTo(size.width - radius, 0);
-    path.quadraticBezierTo(size.width, 0, size.width, radius);
-    path.lineTo(size.width, size.height - notchHeight - radius);
-    path.quadraticBezierTo(
-      size.width,
-      size.height - notchHeight,
-      size.width - radius,
-      size.height - notchHeight,
-    );
-    path.lineTo(size.width / 2 + notchWidth / 2, size.height - notchHeight);
-    path.quadraticBezierTo(
-      size.width / 2,
-      size.height,
-      size.width / 2 - notchWidth / 2,
-      size.height - notchHeight,
-    );
-    path.lineTo(radius, size.height - notchHeight);
-    path.quadraticBezierTo(
-      0,
-      size.height - notchHeight,
-      0,
-      size.height - notchHeight - radius,
-    );
-    path.close();
-
+    final Path path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width - 20, 0)
+      ..quadraticBezierTo(
+        size.width,
+        size.height / 2,
+        size.width - 20,
+        size.height,
+      )
+      ..lineTo(0, size.height)
+      ..quadraticBezierTo(20, size.height / 2, 0, 0)
+      ..close();
     return path;
   }
 
