@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../core/state/app_state.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({
@@ -54,7 +57,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -70,14 +73,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(height: 22),
             _buildPrimaryActions(textTheme),
             const SizedBox(height: 28),
-            Divider(color: Colors.grey,),
+            const Divider(
+              color: Colors.grey,
+              thickness: 1,
+              indent: 0,
+              endIndent: 0,
+            ),
             _buildConfidenceSection(textTheme),
             if (suggestions.isNotEmpty) ...[
               const SizedBox(height: 28),
               Divider(color: Colors.grey,),
+              const SizedBox(height: 8),
               Text(
                 'You might also like',
-                style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87),
+                style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -97,7 +106,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildHeroGallery(TextStyle textTheme) {
-    final radius = BorderRadius.circular(26);
+    final radius = const BorderRadius.only(
+      topLeft: Radius.circular(20),
+      topRight: Radius.circular(20),
+      bottomLeft: Radius.circular(0),
+      bottomRight: Radius.circular(0),
+    );
+
     return Stack(
       children: [
         ClipRRect(
@@ -132,10 +147,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               height: 44,
               width: 44,
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: Colors.transparent,
                 shape: BoxShape.circle,
                 boxShadow: [
-                  BoxShadow(color: Color(0x22000000), blurRadius: 10),
+                  BoxShadow(color: Color(0x22000000), blurRadius: 20),
                 ],
               ),
               child: Icon(
@@ -154,13 +169,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 _gallery.length,
-                (index) => AnimatedContainer(
+                    (index) => AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: index == _currentPage ? 12 : 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: index == _currentPage ? const Color(0xFF1A5A0A) : Colors.white70,
+                    color: index == _currentPage
+                        ? const Color(0xFF1A5A0A)
+                        : Colors.white70,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -170,6 +187,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ],
     );
   }
+
+
 
   Widget _buildTitleSection(TextStyle textTheme) {
     final price = widget.product['price'];
@@ -183,14 +202,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       children: [
         Text(
           widget.product['title'] as String,
-          style: textTheme.copyWith(fontSize: 20, fontWeight: FontWeight.w600, color: Colors.black87),
+          style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
             Text(
               '₹$price',
-              style: textTheme.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.black),
+              style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black),
             ),
             const SizedBox(width: 8),
             Text(
@@ -204,19 +223,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 8),
             Text(
               discount as String,
-              style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w500, color: const Color(0xFF1A5A0A)),
+              style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black),
             ),
             const Spacer(),
             Text(
               '($reviews reviews)',
-              style: textTheme.copyWith(fontSize: 13, color: Colors.black54),
+              style: textTheme.copyWith(fontSize: 12, color: Colors.black54),
             ),
             const SizedBox(width: 6),
             const Icon(Icons.star, color: Color(0xFFFFC107), size: 18),
             const SizedBox(width: 4),
             Text(
               rating,
-              style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+              style: textTheme.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -242,47 +261,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Widget _buildExchangeBanner(TextStyle textTheme) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Color(0x11000000), blurRadius: 12, offset: Offset(0, 6)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            height: 48,
-            width: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F8ED),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.refresh, color: Color(0xFF1A5A0A)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '7 Days Easy Exchange',
-                  style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Enjoy easy exchange or replacement within 7 days of delivery.',
-                  style: textTheme.copyWith(fontSize: 13, color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Text(
+        '7 Days Easy Exchange',
+        style: textTheme.copyWith(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: Colors.black87,
+        ),
       ),
     );
   }
+
+
 
   Widget _buildQuantityPicker(TextStyle textTheme) {
     return Column(
@@ -374,12 +366,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       children: [
         Text(
           'Shop with confidence',
-          style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black87),
+          style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 9),
         Wrap(
-          runSpacing: 8,
-          spacing: 30,
+          runSpacing: 4,
+          spacing: 25,
           children: items
               .map(
                 (item) => _ConfidenceTile(item: item),
@@ -406,7 +398,7 @@ class _ConfidenceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 140,
+      width: 150,
       child: Row(
         children: [
           Container(
@@ -418,7 +410,6 @@ class _ConfidenceTile extends StatelessWidget {
             ),
             child: Icon(item.icon, size: 20, color: Colors.black),
           ),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
               item.label,
@@ -432,101 +423,245 @@ class _ConfidenceTile extends StatelessWidget {
 }
 
 class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({required this.item});
-
   final Map<String, dynamic> item;
+
+  const _SuggestionCard({required this.item});
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = GoogleFonts.poppins();
-    return Container(
-      width: 160,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE5E5E5), width: 1.1),
-        boxShadow: const [
-          BoxShadow(color: Color(0x11000000), blurRadius: 12, offset: Offset(0, 6)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            child: AspectRatio(
-              aspectRatio: 0.9,
-              child: Image.asset(
-                item['image'] as String,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey.shade200,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.image_not_supported_outlined),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double cardHeight =
+        constraints.maxHeight.isFinite ? constraints.maxHeight : 300;
+
+        double clampValue(double value, double min, double max) {
+          if (value < min) return min;
+          if (value > max) return max;
+          return value;
+        }
+
+        final double imageHeight = clampValue(
+            cardHeight * 0.44, cardHeight * 0.3, cardHeight * 0.55);
+        final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
+        final double contentTopPadding =
+        clampValue(cardHeight * 0.02, 4, 18);
+        final double spacingScale =
+        clampValue(cardHeight / 300, 0.5, 1.0);
+        final double textScale =
+        clampValue(cardHeight / 300, 0.65, 1.0);
+        final double buttonBottomPadding =
+        clampValue(cardHeight * 0.025, 4, 16);
+        final double buttonVerticalPadding =
+        clampValue(cardHeight * 0.02, 4, 10);
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ProductDetailScreen(
+                  product: item,
+                  relatedProducts: const [], // optional
                 ),
               ),
+            );
+          },
+          child: Container(
+            width: 160,
+            height: 190,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: const Color(0xFFBDBDBD),
+                width: 0.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                ),
+              ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  item['title'] as String,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
-                      '₹${item['price']}',
-                      style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '₹${item['mrp']}',
-                      style: textTheme.copyWith(
-                        fontSize: 12,
-                        color: Colors.grey,
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.star, size: 16, color: Color(0xFFFFC107)),
-                    const SizedBox(width: 4),
-                    Text(
-                      (item['rating'] as num).toStringAsFixed(1),
-                      style: textTheme.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                // 🖼️ Image Section
                 SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF136422),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: const StadiumBorder(),
+                  height: imageHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(22)),
+                        child: Container(
+                          width: double.infinity,
+                          color: Colors.grey[200],
+                          child: Image.asset(
+                            item['image'] as String,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: Colors.grey[200],
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                color: Colors.black45,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // ⭐ Rating Badge
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          width: 40,
+                          height: 18,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: const ShapeDecoration(
+                            color: Color(0xFFC7FFC9),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(6),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.star,
+                                color: Color(0xFFFFC107),
+                                size: 14,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                item['rating'].toString(),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11 * textScale,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 🧾 Info Section
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(12, contentTopPadding, 12, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${item['price']}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14 * textScale,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF111111),
+                              ),
+                            ),
+                            SizedBox(width: 6 * spacingScale),
+                            Text(
+                              '₹${item['mrp']}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13 * textScale,
+                                color: const Color(0xFF8A8A8A),
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                            SizedBox(width: 24 * spacingScale),
+                            if (item['discount'] != null)
+                              Text(
+                                item['discount'] as String,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13 * textScale,
+                                  color: const Color(0xFF535353),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item['title'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13 * textScale,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF1C1C1C),
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Text('Add to cart', style: textTheme.copyWith(fontSize: 12, fontWeight: FontWeight.w500)),
+                  ),
+                ),
+
+                // 🛒 Add to Cart Button
+                Padding(
+                  padding: EdgeInsets.fromLTRB(12, 0, 12, buttonBottomPadding),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        context.read<AppState>().addItemToCart(
+                          CartItem(
+                            id: item['id'] as int,
+                            name: item['title'] as String,
+                            price: (item['price'] as num).toDouble(),
+                            mrp: (item['mrp'] as num).toDouble(),
+                            rating: (item['rating'] as num).toDouble(),
+                            reviews: (item['reviews'] as int?) ?? 0,
+                            quantity: 1,
+                          ),
+                        );
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content:
+                            Text('${item['title']} added to cart'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF127432),
+                        foregroundColor: Colors.white,
+                        elevation: 5,
+                        padding: EdgeInsets.symmetric(
+                            vertical: buttonVerticalPadding),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        textStyle: GoogleFonts.poppins(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('Add to cart'),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
+
+
