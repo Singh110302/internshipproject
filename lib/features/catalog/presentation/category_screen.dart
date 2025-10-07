@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
 import '../../../core/state/app_state.dart';
+import '../../../screens/product_detail_screen.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key, required this.category});
@@ -14,366 +14,629 @@ class CategoryScreen extends StatefulWidget {
 }
 
 class _CategoryScreenState extends State<CategoryScreen> {
+  static const List<String> _filters = <String>[
+    'Size',
+    'Paper Type',
+    'Binding Style',
+    'Usage / Purpose',
+    'Cover Type',
+  ];
+
   late String _selectedFilter;
 
   @override
   void initState() {
     super.initState();
-    final filters = context.read<AppState>().getCatalogFilters(widget.category);
-    _selectedFilter = filters.isNotEmpty ? filters.first : '';
+    _selectedFilter = _filters.first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, List<_Subcategory>> options =
+    _subcategoryOptions(widget.category);
+    final List<_Subcategory> subcategories =
+        options[_selectedFilter] ?? const <_Subcategory>[];
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: _CategoryAppBar(title: _titleFor(widget.category)),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _FilterRail(
+            filters: _filters,
+            selected: _selectedFilter,
+            onSelected: (value) {
+              setState(() {
+                _selectedFilter = value;
+              });
+            },
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(10.0),
+              child: GridView.builder(
+                itemCount: subcategories.length,
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220, // auto responsive
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.75,
+                ),
+                itemBuilder: (context, index) {
+                  final subcategory = subcategories[index];
+                  return _SubcategoryCard(
+                    subcategory: subcategory,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => CategoryListingScreen(
+                            category: widget.category,
+                            filter: _selectedFilter,
+                            subcategory: subcategory.title,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _titleFor(CatalogCategory category) {
+    switch (category) {
+      case CatalogCategory.books:
+        return 'Notebooks';
+      case CatalogCategory.stones:
+        return 'Gemstones';
+    }
+  }
+
+  Map<String, List<_Subcategory>> _subcategoryOptions(
+      CatalogCategory category) {
+    if (category == CatalogCategory.books) {
+      return <String, List<_Subcategory>>{
+        'Size': const <_Subcategory>[
+          _Subcategory(title: 'A4 Notebooks', image: 'assets/books.png'),
+          _Subcategory(title: 'A5 Notebooks', image: 'assets/books.png'),
+          _Subcategory(title: 'B5 Notebooks', image: 'assets/books.png'),
+          _Subcategory(title: 'Pocket Size', image: 'assets/books.png'),
+        ],
+        'Paper Type': const <_Subcategory>[
+          _Subcategory(title: 'Ruled', image: 'assets/books.png'),
+          _Subcategory(title: 'Plain', image: 'assets/books.png'),
+          _Subcategory(title: 'Dotted', image: 'assets/books.png'),
+        ],
+        'Binding Style': const <_Subcategory>[
+          _Subcategory(title: 'Spiral', image: 'assets/books.png'),
+          _Subcategory(title: 'Hardbound', image: 'assets/books.png'),
+          _Subcategory(title: 'Softbound', image: 'assets/books.png'),
+        ],
+        'Usage / Purpose': const <_Subcategory>[
+          _Subcategory(title: 'School', image: 'assets/books.png'),
+          _Subcategory(title: 'Office', image: 'assets/books.png'),
+          _Subcategory(title: 'Personal', image: 'assets/books.png'),
+        ],
+        'Cover Type': const <_Subcategory>[
+          _Subcategory(title: 'Hard Cover', image: 'assets/books.png'),
+          _Subcategory(title: 'Soft Cover', image: 'assets/books.png'),
+        ],
+      };
+    }
+
+    return <String, List<_Subcategory>>{
+      'Size': const <_Subcategory>[
+        _Subcategory(title: 'Small Gems', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Medium Gems', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Large Gems', image: 'assets/gemstones.png'),
+      ],
+      'Paper Type': const <_Subcategory>[
+        _Subcategory(title: 'Ruby', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Emerald', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Sapphire', image: 'assets/gemstones.png'),
+      ],
+      'Binding Style': const <_Subcategory>[
+        _Subcategory(title: 'Cabochon Cut', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Faceted Cut', image: 'assets/gemstones.png'),
+      ],
+      'Usage / Purpose': const <_Subcategory>[
+        _Subcategory(title: 'Jewellery', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Healing', image: 'assets/gemstones.png'),
+      ],
+      'Cover Type': const <_Subcategory>[
+        _Subcategory(title: 'Premium', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Everyday', image: 'assets/gemstones.png'),
+      ],
+    };
+  }
+}
+
+class CategoryListingScreen extends StatefulWidget {
+  const CategoryListingScreen({
+    super.key,
+    required this.category,
+    required this.filter,
+    required this.subcategory,
+  });
+
+  final CatalogCategory category;
+  final String filter;
+  final String subcategory;
+
+  @override
+  State<CategoryListingScreen> createState() => _CategoryListingScreenState();
+}
+
+class _CategoryListingScreenState extends State<CategoryListingScreen> {
+  static const List<String> _filters = _CategoryScreenState._filters;
+  static const List<_ChipAction> _chipActions = <_ChipAction>[
+    _ChipAction(label: 'Filters', icon: Icons.tune_rounded),
+    _ChipAction(label: 'Sorted', icon: Icons.sort_rounded),
+    _ChipAction(label: 'Brands'),
+    _ChipAction(label: 'Price'),
+  ];
+
+  late String _selectedFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedFilter = widget.filter;
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final items = appState.getCatalogItems(widget.category);
-    final filters = appState.getCatalogFilters(widget.category);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          _pageTitle,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () {},
+      backgroundColor: Colors.white,
+      appBar: _CategoryAppBar(title: widget.subcategory),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _FilterRail(
+            filters: _filters,
+            selected: _selectedFilter,
+            onSelected: (value) {
+              setState(() {
+                _selectedFilter = value;
+              });
+            },
           ),
-          IconButton(
-            icon: const Icon(Icons.shopping_cart_outlined),
-            onPressed: () {},
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildBanner(),
-            const SizedBox(height: 24),
-            Text(
-              _sectionTitle,
-              style: GoogleFonts.poppins(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: _chipActions
+                        .map((action) => _ActionChipPill(action: action))
+                        .toList(),
+                  ),
+                  const SizedBox(height: 20),
+                  Expanded(
+                    child: GridView.builder(
+                      itemCount: items.length,
+                      gridDelegate:
+                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 230, // responsive
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 0.60,
+                      ),
+                      itemBuilder: (context, index) {
+                        final item = items[index];
+                        return _ListingProductCard(item: item);
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildFilters(filters),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: GridView.builder(
-                    itemCount: items.length,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: 0.68,
-                    ),
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return _ProductCard(item: item);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBanner() {
-    final colors = widget.category == CatalogCategory.stones
-        ? const [Color(0xFF0F172A), Color(0xFF1E293B)]
-        : const [Color(0xFF3B82F6), Color(0xFF2563EB)];
-
-    final title = widget.category == CatalogCategory.stones
-        ? 'Gem Stones on best prices with 100% Guaranteed!!'
-        : 'Get the best deals on notebooks with unbeatable prices and guaranteed satisfaction.';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _sectionTitle,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white.withOpacity(0.85),
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          Icon(
-            widget.category == CatalogCategory.stones
-                ? Icons.diamond
-                : Icons.menu_book_outlined,
-            size: 48,
-            color: Colors.white,
           ),
         ],
       ),
     );
   }
-
-  Widget _buildFilters(List<String> filters) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 80),
-      child: Column(
-        children: filters
-            .map(
-              (filter) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _FilterTile(
-              title: filter,
-              icon: _filterIcon(filter),
-              isSelected: _selectedFilter == filter,
-              onTap: () {
-                setState(() {
-                  _selectedFilter = filter;
-                });
-              },
-            ),
-          ),
-        )
-            .toList(),
-      ),
-    );
-  }
-
-  IconData _filterIcon(String filter) {
-    switch (filter) {
-      case 'Composition':
-        return Icons.auto_awesome;
-      case 'By Color Family':
-        return Icons.palette_outlined;
-      case 'By Zodiac Use':
-        return Icons.star_outline;
-      case 'By Shape':
-        return Icons.category_outlined;
-      case 'By Purpose':
-        return Icons.track_changes_outlined;
-      case 'By Origin':
-        return Icons.public_outlined;
-      case 'By Binding Type':
-        return Icons.library_books_outlined;
-      case 'By Size':
-        return Icons.crop_5_4_outlined;
-      case 'By Page Style':
-        return Icons.layers_outlined;
-      case 'By Brand':
-        return Icons.label_outline;
-      default:
-        return Icons.tune_outlined;
-    }
-  }
-
-  String get _pageTitle {
-    switch (widget.category) {
-      case CatalogCategory.books:
-        return 'Notebooks';
-      case CatalogCategory.stones:
-        return 'Stones';
-    }
-  }
-
-  String get _sectionTitle {
-    switch (widget.category) {
-      case CatalogCategory.books:
-        return 'Notebooks';
-      case CatalogCategory.stones:
-        return 'All Gem Stones';
-    }
-  }
 }
 
-class _FilterTile extends StatelessWidget {
-  const _FilterTile({
-    required this.title,
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String title;
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: isSelected ? const Color(0xFF1A5A0A).withOpacity(0.08) : Colors.white,
-          border: Border.all(
-            color: isSelected ? const Color(0xFF1A5A0A) : Colors.grey.shade300,
-            width: isSelected ? 1.4 : 1.0,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: const Color(0xFF1A5A0A)),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-//Product card
-class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.item});
+/// PRODUCT CARD
+class _ListingProductCard extends StatelessWidget {
+  const _ListingProductCard({required this.item});
 
   final CatalogItem item;
 
   @override
   Widget build(BuildContext context) {
     final appState = context.read<AppState>();
-
-    return Card(
-      elevation: 10,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(10),
-                  image: DecorationImage(
-                    image: AssetImage(item.image),
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              item.name,
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.star, size: 10, color: Colors.amber),
-                const SizedBox(width: 4),
-                Text(
-                  '${item.rating.toStringAsFixed(1)} (${item.reviews} reviews)',
-                  style: GoogleFonts.poppins(fontSize: 8, color: Colors.grey[600]),
-                ),
-              ],
-            ),
-            // Reduced spacing from 8 to 6 to save 2 pixels
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Text(
-                  '₹${item.price.toStringAsFixed(0)}',
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1A5A0A),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '₹${item.mrp.toStringAsFixed(0)}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: Colors.grey,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-              ],
-            ),
-            // Reduced spacing from 10 to 8 to save 2 pixels
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  appState.addCatalogItemToCart(item);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${item.name} added to cart'),
-                      duration: const Duration(seconds: 1),
-                    ),
-                  );
+    return Material(
+      color: Colors.white,
+      elevation: 0,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ProductDetailScreen(
+                product: {
+                  'id': item.id,
+                  'title': item.name,
+                  'price': item.price,
+                  'mrp': item.mrp,
+                  'rating': item.rating,
+                  'reviews': item.reviews,
+                  'discount': item.discountLabel ?? '20% off',
+                  'image': item.image,
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1A5A0A),
-                  padding: EdgeInsets.symmetric(vertical: 8,horizontal: 1),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: Text(
-                  'Add to cart',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+                relatedProducts: const [],
+              ),
+            ),
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE5E5E5), width: 1),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0F000000),
+                blurRadius: 16,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 1,
+                child: ClipRRect(
+                  borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
+                  child: Image.asset(
+                    item.image,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey[200],
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.image_not_supported_outlined),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+              Padding(
+                padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '₹${item.price.toStringAsFixed(0)}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      item.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFF1C1C1C),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ElevatedButton(
+                      onPressed: () {
+                        appState.addCatalogItemToCart(item);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${item.name} added to cart'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF127432),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Text(
+                        'Add to cart',
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// SUBCATEGORY CARD
+class _SubcategoryCard extends StatelessWidget {
+  const _SubcategoryCard({required this.subcategory, required this.onTap});
+
+  final _Subcategory subcategory;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      elevation: 0,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(top: 22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: const Color(0xFFE3E3E3), width: 1),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x08000000),
+                blurRadius: 18,
+                offset: Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(22)),
+                  child: Image.asset(
+                    subcategory.image,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: Colors.grey[200],
+                      alignment: Alignment.center,
+                      child:
+                      const Icon(Icons.image_not_supported_outlined),
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius:
+                  BorderRadius.vertical(bottom: Radius.circular(22)),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  subcategory.title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF1C1C1C),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// FILTER RAIL
+class _FilterRail extends StatelessWidget {
+  const _FilterRail({
+    required this.filters,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<String> filters;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      elevation: 6,
+      shadowColor: Colors.black,
+      color: Colors.white,
+      child: Container(
+        width: 110,
+        padding: const EdgeInsets.symmetric(vertical: 30),
+        child: ListView(
+          children: filters
+              .map(
+                (filter) => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: _FilterTile(
+                title: filter,
+                isSelected: selected == filter,
+                onTap: () => onSelected(filter),
+              ),
+            ),
+          )
+              .toList(),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterTile extends StatelessWidget {
+  const _FilterTile({
+    required this.title,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? const LinearGradient(
+            colors: [Color(0xFFCFF5D9), Color(0xFFEFFAF2)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
+              : null,
+          color: isSelected ? null : Colors.transparent,
+          borderRadius: isSelected
+              ? BorderRadius.zero
+              : const BorderRadius.horizontal(right: Radius.circular(16)),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            title,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+              color: const Color(0xFF1F2933),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// APPBAR
+class _CategoryAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const _CategoryAppBar({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            offset: const Offset(0, 2),
+            blurRadius: 6,
+          ),
+        ],
+      ),
+      child: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.black87),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        centerTitle: true,
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF111827),
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search_rounded,
+                color: Colors.black87),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.shopping_cart_outlined,
+                color: Colors.black87),
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+class _ActionChipPill extends StatelessWidget {
+  const _ActionChipPill({required this.action});
+
+  final _ChipAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFF0F9F57)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (action.icon != null) ...[
+            Icon(action.icon, size: 18, color: const Color(0xFF0F9F57)),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            action.label,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: const Color(0xFF0F9F57),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Subcategory {
+  const _Subcategory({required this.title, required this.image});
+
+  final String title;
+  final String image;
+}
+
+class _ChipAction {
+  const _ChipAction({required this.label, this.icon});
+
+  final String label;
+  final IconData? icon;
 }

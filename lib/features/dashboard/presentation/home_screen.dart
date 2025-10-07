@@ -125,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               20,
-              30,
+              20,
               20,
               10,
             ), // Increased top padding for status bar
@@ -627,10 +627,14 @@ class _HomeScreenState extends State<HomeScreen> {
         final double buttonVerticalPadding = clampValue(cardHeight * 0.02, 4, 10);
 
         return InkWell(
+          borderRadius: BorderRadius.circular(22),
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => ProductDetailScreen(product: {}, relatedProducts: [],),
+                builder: (_) => ProductDetailScreen(
+                  product: product,
+                  relatedProducts: _products,
+                ),
               ),
             );
           },
@@ -668,8 +672,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: double.infinity,
                           color: Colors.grey[200],
                           child: Image.asset(
-                            'assets/notebook.png',
+                            'assets/books.png',
                             fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: Colors.grey[200],
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                color: Colors.black45,
+                              ),
+                            ),
                           ),
                         ),
                       ),
