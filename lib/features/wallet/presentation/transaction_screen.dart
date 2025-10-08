@@ -40,7 +40,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
       appBar: AppBar(
         title: Text(
           'Transaction',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600,fontSize: 18),
         ),
         centerTitle: true,
         leading: IconButton(
@@ -55,46 +55,62 @@ class _TransactionScreenState extends State<TransactionScreen> {
           children: [
             Text(
               'Enter Amount',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w500,fontSize: 16),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _amountController,
-              enabled: !_hasCompleted,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                prefixText: '₹ ',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 14),
+            ///Input Amount
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: TextField(
+                controller: _amountController,
+                enabled: !_hasCompleted,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  prefix: Text(
+                    '  ₹  ',
+                    style: TextStyle(
+                      fontSize: 20,          // Increase size
+                      fontWeight: FontWeight.w700, // Make bold
+                    ),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
+
             const SizedBox(height: 20),
             Text(
               'Select',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+              style: GoogleFonts.poppins(fontWeight: FontWeight.w500,fontSize: 16),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
+            ///Choice Oo Payment
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center, // Evenly space chips
               children: ['Card', 'UPI', 'Bank'].map((method) {
                 final isSelected = _selectedMethod == method;
-                return ChoiceChip(
-                  label: Text(
-                    method,
-                    style: GoogleFonts.poppins(
-                      color: isSelected ? Colors.white : Colors.black,
-                      fontWeight: FontWeight.w500,
+                return SizedBox(
+                  width: 110,
+                  child: ChoiceChip(
+                    label: Text(
+                      method,
+                      style: GoogleFonts.poppins(
+                        color: isSelected ? Colors.white : Colors.black,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
+                    selected: isSelected,
+                    selectedColor: const Color(0xFF1A5A0A),
+                    onSelected: _hasCompleted
+                        ? null
+                        : (_) => setState(() => _selectedMethod = method),
                   ),
-                  selected: isSelected,
-                  selectedColor: const Color(0xFF1A5A0A),
-                  onSelected: _hasCompleted
-                      ? null
-                      : (_) => setState(() => _selectedMethod = method),
                 );
               }).toList(),
             ),
+
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -102,7 +118,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
                 onPressed: _hasCompleted ? null : _onConfirm,
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: const Color(0xFF1A5A0A),
+                  backgroundColor: Color(0xFFF7F9F6),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -110,7 +126,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
                 child: Text(
                   'Confirm & Proceed',
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

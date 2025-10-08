@@ -15,7 +15,7 @@ class CheckoutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Payment', style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+        title: Text('Payment', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
         centerTitle: true,
       ),
       body: Stack(
@@ -29,10 +29,10 @@ class CheckoutScreen extends StatelessWidget {
                 const SizedBox(height: 10),
 
                 // List of Payment Options
-                _buildPaymentOption('Google Pay', 'assets/gpay_logo.png'),
-                _buildPaymentOption('Paytm', 'assets/paytm_logo.png'),
-                _buildPaymentOption('Credit/Debit Card', 'assets/mastercard_logo.png'),
-                _buildPaymentOption('PayPal', 'assets/paypal_logo.png'),
+                _buildPaymentOption('Google Pay', 'assets/icons/gpay_logo.png'),
+                _buildPaymentOption('Paytm', 'assets/icons/paytm_logo.png'),
+                _buildPaymentOption('Credit/Debit Card', 'assets/icons/mastercard_logo.png'),
+                _buildPaymentOption('PayPal', 'assets/icons/paypal_logo.png'),
                 _buildPaymentOption('UPI ID', Icons.account_balance_wallet_outlined),
                 _buildPaymentOption('Cash on delivery', Icons.money),
 

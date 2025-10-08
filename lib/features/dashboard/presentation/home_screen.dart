@@ -4,11 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart'; // Source of CartItem and CatalogCategory
 import '../../cart/presentation/cart_screen.dart';
-import '../../../screens/order_&_wishlist_screen.dart';
+import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../../screens/product_detail_screen.dart'; // Ensure this file exists or remove the import if not needed.
 import '../../profile/presentation/profile_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 
 // Colors
 const Color _primaryDark = Color(0xFF1A5A0A); // Deep green for buttons/icons
@@ -197,7 +198,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ), // Wallet Icon
                 const SizedBox(width: 10),
-                _buildCircleIcon(Icons.notifications_none), // Notification Icon
+                Consumer<AppState>(
+                  builder: (context, appState, _) {
+                    return _buildCircleIcon(
+                      Icons.notifications_none,
+                      badgeCount: appState.unreadNotificationCount,
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const NotificationsScreen(),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -263,16 +278,16 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: Colors.blue,
                           ),
                         ),
-                        const SizedBox(width: 1), // 👈 reduces space between text & icon
+                        const SizedBox(
+                          width: 1,
+                        ), // 👈 reduces space between text & icon
                         Container(
                           width: 14,
                           height: 14,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: const Color(0xFF1A73E8),
-                            border: Border.all(
-                              color: const Color(0xFF1A73E8),
-                            ),
+                            border: Border.all(color: const Color(0xFF1A73E8)),
                           ),
                           child: const Icon(
                             Icons.chevron_right,
@@ -386,7 +401,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildItemSection('Recently Viewed', _products.reversed.toList()),
           const SizedBox(height: 20),
 
-
           /// Spin the Wheel Banner (Yellow section)
           Container(
             height: 170,
@@ -452,19 +466,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Helper for creating the circular icons (Wallet and Notification)
-  Widget _buildCircleIcon(IconData icon, {VoidCallback? onTap}) {
+  Widget _buildCircleIcon(
+    IconData icon, {
+    VoidCallback? onTap,
+    int badgeCount = 0,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.grey.shade300, width: 1.5),
-          color: Colors.white,
-        ),
-        child: Icon(icon, color: Colors.black87, size: 24),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.grey.shade300, width: 1.5),
+              color: Colors.white,
+            ),
+            child: Icon(icon, color: Colors.black87, size: 24),
+          ),
+          if (badgeCount > 0)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEB4D8A),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white, width: 1),
+                ),
+                child: Text(
+                  badgeCount > 9 ? '9+' : badgeCount.toString(),
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -617,14 +661,26 @@ class _HomeScreenState extends State<HomeScreen> {
           return value;
         }
 
-        final double imageHeight = clampValue(cardHeight * 0.44, cardHeight * 0.3, cardHeight * 0.55);
+        final double imageHeight = clampValue(
+          cardHeight * 0.44,
+          cardHeight * 0.3,
+          cardHeight * 0.55,
+        );
         final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
         final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
         final double titleSpacing = clampValue(cardHeight * 0.015, 2, 10);
         final double spacingScale = clampValue(cardHeight / 300, 0.5, 1.0);
         final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
-        final double buttonBottomPadding = clampValue(cardHeight * 0.025, 4, 16);
-        final double buttonVerticalPadding = clampValue(cardHeight * 0.02, 4, 10);
+        final double buttonBottomPadding = clampValue(
+          cardHeight * 0.025,
+          4,
+          16,
+        );
+        final double buttonVerticalPadding = clampValue(
+          cardHeight * 0.02,
+          4,
+          10,
+        );
 
         return InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -644,10 +700,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: const Color(0xFFBDBDBD),
-                width: .5,
-              ),
+              border: Border.all(color: const Color(0xFFBDBDBD), width: .5),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
@@ -812,7 +865,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         backgroundColor: const Color(0xFF127432),
                         foregroundColor: Colors.white,
                         elevation: 5,
-                        padding: EdgeInsets.symmetric(vertical: buttonVerticalPadding),
+                        padding: EdgeInsets.symmetric(
+                          vertical: buttonVerticalPadding,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -828,8 +883,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-
-
         );
       },
     );

@@ -47,9 +47,7 @@ class CartItem {
 
   double get lineTotal => price * quantity;
 
-  CartItem copyWith({
-    int? quantity,
-  }) {
+  CartItem copyWith({int? quantity}) {
     return CartItem(
       id: id,
       name: name,
@@ -62,12 +60,51 @@ class CartItem {
   }
 }
 
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.timestamp,
+    this.isRead = false,
+  });
+
+  final String id;
+  final String title;
+  final String message;
+  final DateTime timestamp;
+  final bool isRead;
+
+  AppNotification copyWith({bool? isRead}) {
+    return AppNotification(
+      id: id,
+      title: title,
+      message: message,
+      timestamp: timestamp,
+      isRead: isRead ?? this.isRead,
+    );
+  }
+}
+
 class AppState extends ChangeNotifier {
   AppState() {
     _userProfile.addAll(_defaultUserProfile);
     _seedWalletTransactions();
+    _seedNotifications();
+  }
+  String currentScreen = 'home';
+
+  void goTo(String screen) {
+    currentScreen = screen;
+    notifyListeners();
   }
 
+  void goBack() {
+    // Example: If you maintain navigation stack in future
+    // For now, just set to home or last known
+    currentScreen = 'home';
+    notifyListeners();
+  }
   final List<CartItem> _cartItems = [
     const CartItem(
       id: 1,
@@ -210,14 +247,20 @@ class AppState extends ChangeNotifier {
   double _walletBalance = 1855;
   final List<WalletTransaction> _walletTransactions = [];
   final List<Order> _orders = [];
+  final List<AppNotification> _notifications = [];
 
-  UnmodifiableListView<CartItem> get cartItems => UnmodifiableListView(_cartItems);
+  UnmodifiableListView<CartItem> get cartItems =>
+      UnmodifiableListView(_cartItems);
   Map<String, String> get userProfile => Map.unmodifiable(_userProfile);
 
   double get walletBalance => _walletBalance;
   UnmodifiableListView<WalletTransaction> get walletTransactions =>
       UnmodifiableListView(_walletTransactions);
   UnmodifiableListView<Order> get orders => UnmodifiableListView(_orders);
+  UnmodifiableListView<AppNotification> get notifications =>
+      UnmodifiableListView(_notifications);
+  int get unreadNotificationCount =>
+      _notifications.where((notification) => !notification.isRead).length;
 
   UnmodifiableListView<CatalogItem> getCatalogItems(CatalogCategory category) {
     return UnmodifiableListView(_catalogItems[category] ?? const []);
@@ -227,8 +270,10 @@ class AppState extends ChangeNotifier {
     return UnmodifiableListView(_catalogFilters[category] ?? const []);
   }
 
-  double get subtotal => _cartItems.fold(0, (total, item) => total + item.lineTotal);
-  double get mrpTotal => _cartItems.fold(0, (total, item) => total + (item.mrp * item.quantity));
+  double get subtotal =>
+      _cartItems.fold(0, (total, item) => total + item.lineTotal);
+  double get mrpTotal =>
+      _cartItems.fold(0, (total, item) => total + (item.mrp * item.quantity));
   double get discount => (mrpTotal - subtotal).clamp(0, double.infinity);
   double get platformFee => _platformFee;
   double get deliveryCharge => _deliveryCharge;
@@ -262,6 +307,38 @@ class AppState extends ChangeNotifier {
       ),
     );
   }
+
+  void addNotification(AppNotification notification) {
+    _notifications.insert(0, notification);
+    notifyListeners();
+  }
+
+  void markNotificationRead(String id) {
+    final index = _notifications.indexWhere((element) => element.id == id);
+    if (index == -1 || _notifications[index].isRead) {
+      return;
+    }
+    _notifications[index] = _notifications[index].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllNotificationsRead() {
+    bool updated = false;
+    for (var i = 0; i < _notifications.length; i++) {
+      if (!_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        updated = true;
+      }
+    }
+    if (updated) {
+      notifyListeners();
+    }
+  }
+  void clearAllNotifications() {
+    notifications.clear();
+    notifyListeners();
+  }
+
 
   void updateCartQuantity(int itemId, int quantity) {
     final index = _cartItems.indexWhere((element) => element.id == itemId);
@@ -357,7 +434,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateOrderStage(String orderId, OrderStage stage, {DateTime? completedAt}) {
+  void updateOrderStage(
+    String orderId,
+    OrderStage stage, {
+    DateTime? completedAt,
+  }) {
     final order = getOrderById(orderId);
     if (order == null) {
       return;
@@ -476,7 +557,10 @@ class AppState extends ChangeNotifier {
 
     final transaction = _walletTransactions.removeAt(index);
     if (transaction.type == WalletTransactionType.credit) {
-      _walletBalance = (_walletBalance - transaction.amount).clamp(0, double.infinity);
+      _walletBalance = (_walletBalance - transaction.amount).clamp(
+        0,
+        double.infinity,
+      );
     } else {
       _walletBalance += transaction.amount;
     }
@@ -491,7 +575,10 @@ class AppState extends ChangeNotifier {
     if (transaction.type == WalletTransactionType.credit) {
       _walletBalance += transaction.amount;
     } else {
-      _walletBalance = (_walletBalance - transaction.amount).clamp(0, double.infinity);
+      _walletBalance = (_walletBalance - transaction.amount).clamp(
+        0,
+        double.infinity,
+      );
     }
 
     _walletTransactions.insert(0, transaction);
@@ -540,6 +627,35 @@ class AppState extends ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  void _seedNotifications() {
+    _notifications
+      ..clear()
+      ..addAll([
+        AppNotification(
+          id: 'notif-1',
+          title: 'Flash Sale: 50% off notebooks',
+          message:
+              'Grab your favourite notebooks with a flat 50% discount today only.',
+          timestamp: DateTime.now().subtract(const Duration(minutes: 12)),
+        ),
+        AppNotification(
+          id: 'notif-2',
+          title: 'Order update',
+          message:
+              'Order #ORD123456 has been packed and will be shipped shortly.',
+          timestamp: DateTime.now().subtract(const Duration(hours: 3)),
+        ),
+        AppNotification(
+          id: 'notif-3',
+          title: 'New gemstones in store',
+          message:
+              'Explore the latest additions to our premium gemstone collection.',
+          timestamp: DateTime.now().subtract(const Duration(days: 1, hours: 2)),
+          isRead: true,
+        ),
+      ]);
   }
 }
 

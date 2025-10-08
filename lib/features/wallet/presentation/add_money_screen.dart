@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 import 'transaction_screen.dart';
 
 class AddMoneyScreen extends StatefulWidget {
@@ -35,119 +34,165 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF6F7FB),
       appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: Colors.black,
         title: Text(
           'Wallet',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600,fontSize: 18),
         ),
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildAmountInput(),
-            const SizedBox(height: 20),
-            _buildPromoInput(),
-            const SizedBox(height: 20),
-            Text(
-              'Add Promo Code / Referral Code get 5% extra bonus',
-              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 20),
-            _buildQuickAmountGrid(),
-            const SizedBox(height: 30),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _onSubmit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3B6AF6),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Submit',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildAmountInput(),
+              const SizedBox(height: 18),
+              _buildPromoInput(),
+              const SizedBox(height: 12),
+              Text(
+                'Add Promo Code / Referral Code get 5% extra bonus',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: Colors.grey[600],
                 ),
               ),
-            ),
-            const SizedBox(height: 20),
-            _buildKeypadHint(),
-          ],
+              const SizedBox(height: 24),
+              _buildQuickAmountGrid(),
+              const SizedBox(height: 28),
+              _buildSubmitButton(),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildAmountInput() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.currency_rupee, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              'Enter your Amount',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-            ),
-            const Spacer(),
-            Text(
-              'optional',
-              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+    return Center(
+      child: Container(
+        width: 220, // 🔹 Reduced overall width
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            hintText: '0',
-            prefixText: '₹ ',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), // tighter padding
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // 🔹 Custom rupee icon from assets
+            Container(
+              width: 30,
+              height: 54,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                color: const Color(0xFFF0F2F8),
+              ),
+              child: Center(
+                child: Image.asset(
+                  'assets/icons/ruppee_icon.png', // 👈 your custom rupee icon path
+                  width: 20,
+                  height: 16,
+                  fit: BoxFit.contain,
+                ),
+              ),
             ),
-            filled: true,
-            fillColor: Colors.white,
-          ),
-          onTap: () => setState(() => _selectedQuickAmount = null),
-        ),
-      ],
-    );
-  }
 
-  Widget _buildPromoInput() {
-    return TextField(
-      controller: _promoController,
-      decoration: InputDecoration(
-        hintText: 'Type your Promo Code / Referral Code',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+            const SizedBox(width: 25),
+
+            /// 🔹 Reduce TextField width even more
+            SizedBox(
+              width: 140, // reduced width
+              child: TextField(
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 16,
+                ),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  hintText: 'Enter Amount',
+                  hintStyle: GoogleFonts.poppins(
+                    color: Colors.black,
+                    fontSize: 18,
+                  ),
+                  contentPadding:
+                  const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
+                ),
+                onTap: () => setState(() => _selectedQuickAmount = null),
+              ),
+            ),
+          ],
         ),
-        filled: true,
-        fillColor: Colors.white,
       ),
     );
   }
 
+
+
+  Widget _buildPromoInput() {
+    return Container(
+        decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+         border: Border.all(
+           color: Colors.grey.shade400, // ✅ light grey border
+        width: 1,                    // ✅ thickness 1
+    ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 2),
+      child: TextField(
+        controller: _promoController,
+        decoration: InputDecoration(
+          hintText: 'Type your Promo Code / Referral Code',
+          border: InputBorder.none,
+          hintStyle: GoogleFonts.poppins(color: Colors.black,
+          fontSize: 12),
+        ),
+      ),
+    );
+  }
+
+/// Builds a grid of quick amount options that can be selected by the user.
+///
+/// This widget creates a responsive grid of amount options using Wrap widget.
+/// Each option is displayed in a styled container with rounded corners and shadow effects.
+/// When an option is selected, it updates the selected amount and the amount controller text.
+///
+/// @return A Widget representing the grid of quick amount options.
   Widget _buildQuickAmountGrid() {
     return Wrap(
-      spacing: 12,
-      runSpacing: 12,
+      spacing: 18, // Horizontal space between amount containers
+      runSpacing: 18, // Vertical space between amount containers
       children: _quickAmounts.map((option) {
         final isSelected = _selectedQuickAmount == option.value;
+
         return GestureDetector(
           onTap: () {
             setState(() {
@@ -156,44 +201,58 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
             });
           },
           child: Container(
-            width: 90,
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+            width: 102,
+            height: 70,
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF1A5A0A) : Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: isSelected ? const Color(0xFF1A5A0A) : Colors.grey.shade300,
-                width: 1.2,
+                color: isSelected
+                    ? const Color(0xFF1A5A0A)
+                    : Colors.grey.shade300,
+                width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 6,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center, // ✅ Center amount vertically
               children: [
                 Text(
-                  '₹${option.value.toStringAsFixed(0)}',
+                  option.value.toStringAsFixed(0),
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : Colors.black,
+                    fontSize: 16,
+                    color: Colors.black,
                   ),
                 ),
-                if (option.label != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    option.label!,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      color: isSelected ? Colors.white : const Color(0xFF1A5A0A),
-                      fontWeight: FontWeight.w500,
+                if (option.label != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    margin: const EdgeInsets.only(top: 16),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF0F5B11),
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(10),
+                        bottomRight: Radius.circular(10),
+                      ),
+                    ),
+                    child: Text(
+                      option.label!,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
-                ],
               ],
             ),
           ),
@@ -202,23 +261,31 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
     );
   }
 
-  Widget _buildKeypadHint() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(
-            'Use the keypad to enter a custom amount',
-            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+
+
+  Widget _buildSubmitButton() {
+    return Center(
+      child: SizedBox(
+        width: 200,
+        child: ElevatedButton(
+          onPressed: _onSubmit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF4C63FF),
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(38),
+            ),
+            elevation: 4,
           ),
-          const SizedBox(height: 8),
-          const Icon(Icons.keyboard_alt_outlined, color: Colors.grey),
-        ],
+          child: Text(
+            'Submit',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
+              fontSize: 18,
+            ),
+          ),
+        ),
       ),
     );
   }

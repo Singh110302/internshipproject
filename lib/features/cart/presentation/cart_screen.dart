@@ -9,30 +9,73 @@ const Color _primaryGreen = Color(0xFF1A5A0A);
 const Color _dangerRed = Color(0xFFDC3545);
 const Color _lightBackground = Color(0xFFF5F7FA);
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  final ScrollController _scrollController = ScrollController();
+  bool _showPlaceOrderButton = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+    final isAtBottom = position.pixels >= (position.maxScrollExtent - 50);
+
+    if (isAtBottom != _showPlaceOrderButton) {
+      setState(() => _showPlaceOrderButton = isAtBottom);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_handleScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final cartItems = appState.cartItems;
-    final totalItems = cartItems.fold<int>(0, (count, item) => count + item.quantity);
+    final totalItems =
+    cartItems.fold<int>(0, (count, item) => count + item.quantity);
 
     return Scaffold(
       backgroundColor: _lightBackground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87),
+          onPressed: () {
+            final appState = context.read<AppState>();
+            appState.goTo('home'); // or the screen you want to return to
+          },
+        ),
         title: Text(
           'Cart',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: Colors.black87),
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
         centerTitle: true,
       ),
       body: Stack(
         children: [
           SingleChildScrollView(
+            controller: _scrollController,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,49 +94,51 @@ class CartScreen extends StatelessWidget {
                   const _CouponCard(),
                   const SizedBox(height: 16),
                   _SummaryCard(appState: appState, totalItems: totalItems),
+                  const SizedBox(height: 20),
+                  // 🛒 Place Order button (now at bottom of scroll)
+                  AnimatedOpacity(
+                    opacity: _showPlaceOrderButton ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 300),
+                    child: _showPlaceOrderButton
+                        ? ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const CheckoutScreen(),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryGreen,
+                        padding:
+                        const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(32),
+                        ),
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: Text(
+                        'Place Order',
+                        style: GoogleFonts.poppins(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               ],
             ),
           ),
-          if (cartItems.isNotEmpty)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                color: Colors.transparent,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const CheckoutScreen(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryGreen,
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    minimumSize: const Size.fromHeight(56),
-                  ),
-                  child: Text(
-                    'Place Order',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
+///Address Card
 class _AddressCard extends StatelessWidget {
   const _AddressCard({required this.appState});
 
@@ -105,37 +150,43 @@ class _AddressCard extends StatelessWidget {
     final address = profile['address'] ?? 'Update your address from profile';
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: Colors.grey.shade400, width: 1), // Grey border
+        borderRadius: BorderRadius.circular(12), // Rounded corners
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               address,
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black87),
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                color: Colors.black87,
+              ),
             ),
           ),
           const SizedBox(width: 12),
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _primaryGreen,
+          GestureDetector(
+            onTap: () {
+              // Handle address change here
+            },
+            child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: Text(
-              'Change address',
-              style: GoogleFonts.poppins(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+              decoration: BoxDecoration(
+                color: Color(0xFF09580C),
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: Colors.grey.shade400),
+              ),
+              child: Text(
+                'Change address',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
             ),
           ),
         ],
@@ -143,6 +194,8 @@ class _AddressCard extends StatelessWidget {
     );
   }
 }
+
+
 
 class _CartItemTile extends StatelessWidget {
   const _CartItemTile({required this.item});
@@ -157,147 +210,187 @@ class _CartItemTile extends StatelessWidget {
     final discountText = _buildDiscountLabel(item);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: Colors.grey, width: .5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 4,
+            offset: const Offset(0, 1.5),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade200,
-                  borderRadius: BorderRadius.circular(12),
-                  image: const DecorationImage(
-                    image: AssetImage('assets/prontowlogo.png'),
-                    fit: BoxFit.contain,
-                  ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 🖼 Product Image
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: 95,
+                height: 45,
+                color: Colors.grey.shade200,
+                child: Image.asset(
+                  'assets/notebook.png',
+                  fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            const SizedBox(width: 12),
+
+            // 🧾 Product Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center, // 🔹 Center all vertically
+                children: [
+                  // 🧾 Name + Delete (aligned perfectly in one row)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center, // 🔹 Align text & icon symmetrically
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: const Icon(Icons.delete_outline,
+                            color: Colors.redAccent, size: 16),
+                        onPressed: () => appState.removeItemFromCart(item.id),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 2), // 🔹 Reduced vertical spacing
+
+                  // ⭐ Rating + Reviews
+                  Row(
+                    children: [
+                      const Icon(Icons.star, size: 13, color: Colors.amber),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${item.rating.toStringAsFixed(1)} ${_formatReviewCount(item.reviews)}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 2),
+
+                  // 🛒 Quantity
+                  Text(
+                    'Quantity : ${item.quantity}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      color: Colors.black87,
+                    ),
+                  ),
+
+                  const SizedBox(height: 2),
+
+                  // 💰 Price Row
+                  Row(
+                    children: [
+                      Text(
+                        '₹${item.price.toStringAsFixed(0)}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '₹${item.mrp.toStringAsFixed(0)}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          color: Colors.grey,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      if (_buildDiscountLabel(item) != null) ...[
+                        const SizedBox(width: 5),
+                        Text(
+                          _buildDiscountLabel(item)!,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: Colors.grey[700],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                  // ➕➖ Quantity Control Buttons
+                      SizedBox(width: 30),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Color(0xFF09580C),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Color(0xFF09580C),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
+                        _QuantityButton(
+                          icon: Icons.remove,
+                          onTap: item.quantity > 1
+                              ? () => appState.updateCartQuantity(item.id, item.quantity - 1)
+                              : null,
+                          size: 14,
+                          padding: 2,
+                          // Reduced icon size
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                           child: Text(
-                            item.name,
+                            item.quantity.toString(),
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                              fontSize: 10,
+                              color: Colors.black,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => appState.removeItemFromCart(item.id),
-                          icon: const Icon(Icons.delete_outline, color: _dangerRed, size: 20),
+                        _QuantityButton(
+                          icon: Icons.add,
+                          onTap: () => appState.updateCartQuantity(item.id, item.quantity + 1),
+                          size: 14,
+                          padding: 2,// Reduced icon size
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(Icons.star, size: 16, color: Colors.amber),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${item.rating.toStringAsFixed(1)} ${_formatReviewCount(item.reviews)}',
-                          style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[700]),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Quantity : ${item.quantity}',
-                      style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[700]),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Text(
-                          priceText,
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w700,
-                            color: _primaryGreen,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          mrpText,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: Colors.grey,
-                            decoration: TextDecoration.lineThrough,
-                          ),
-                        ),
-                        if (discountText != null) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            discountText,
-                            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[700]),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: _primaryGreen.withOpacity(0.2)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _QuantityButton(
-                    icon: Icons.remove,
-                    onTap: item.quantity > 1
-                        ? () => appState.updateCartQuantity(item.id, item.quantity - 1)
-                        : null,
+
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Text(
-                      item.quantity.toString(),
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  _QuantityButton(
-                    icon: Icons.add,
-                    onTap: () => appState.updateCartQuantity(item.id, item.quantity + 1),
+                    ],
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+
+
   }
 
   static String _formatReviewCount(int reviews) {
@@ -308,43 +401,42 @@ class _CartItemTile extends StatelessWidget {
   }
 
   String? _buildDiscountLabel(CartItem item) {
-    if (item.mrp <= 0) {
-      return null;
-    }
+    if (item.mrp <= 0) return null;
     final discountPercentage = 100 - ((item.price / item.mrp) * 100);
-    if (discountPercentage <= 0) {
-      return null;
-    }
-    return '${discountPercentage.round()}% off';
+    return discountPercentage > 0 ? '${discountPercentage.round()}% off' : null;
   }
 }
 
 class _QuantityButton extends StatelessWidget {
-  const _QuantityButton({required this.icon, required this.onTap});
-
   final IconData icon;
   final VoidCallback? onTap;
+  final double size;
+  final double padding;
+
+  const _QuantityButton({required this.icon, this.onTap,this.size = 8,this.padding = 4,});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(30),
       child: Container(
-        decoration: BoxDecoration(
-          color: onTap == null ? Colors.grey.shade300 : _primaryGreen,
-          borderRadius: BorderRadius.circular(24),
-        ),
         padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: onTap == null ? Colors.grey.shade200 : const Color(0xFF09580C),
+          borderRadius: BorderRadius.circular(30),
+        ),
         child: Icon(
           icon,
           size: 16,
-          color: onTap == null ? Colors.white : Colors.white,
+          color: onTap == null ? Colors.grey : Colors.white,
         ),
       ),
     );
   }
 }
+
+
 
 class _CouponCard extends StatelessWidget {
   const _CouponCard();
@@ -372,25 +464,49 @@ class _CouponCard extends StatelessWidget {
                 child: TextField(
                   decoration: InputDecoration(
                     hintText: 'Type your coupon code here....',
-                    hintStyle: GoogleFonts.poppins(fontSize: 13, color: Colors.grey[500]),
+                    hintStyle: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
+                    // --- Key Styling for TextField ---
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: const BorderRadius.only(
+                        // Rounded left corner
+                        topLeft: Radius.circular(12),
+                        bottomLeft: Radius.circular(10),
+                        // Squared right corner to meet the button
+                        topRight: Radius.circular(0),
+                        bottomRight: Radius.circular(0),
+                      ),
+                      borderSide: BorderSide.none, // Hide the default border line
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    filled: true,
+                    fillColor: Colors.grey[100], // Light background for the input area
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              // No SizedBox here to ensure the elements are flush
               ElevatedButton(
                 onPressed: () {},
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  // Adjust padding to visually align the height with the text field
+                  minimumSize: const Size(0, 47),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.only(
+                      // Squared left corner to meet the text field
+                      topLeft: Radius.circular(0),
+                      bottomLeft: Radius.circular(0),
+                      // Rounded right corner
+                      topRight: Radius.circular(8),
+                      bottomRight: Radius.circular(8),
+                    ),
+                  ),
+                  elevation: 0, // Remove shadow for integrated look
                 ),
                 child: Text(
                   'Apply',
-                  style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.poppins(
+                      color: Colors.white, fontWeight: FontWeight.w500, fontSize: 12),
                 ),
               ),
             ],
@@ -425,14 +541,7 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: Colors.grey),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,6 +671,8 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
+
+///While Cart Is Empty
 class _EmptyCartState extends StatelessWidget {
   const _EmptyCartState();
 

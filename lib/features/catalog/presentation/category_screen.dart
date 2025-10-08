@@ -252,127 +252,244 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
 /// PRODUCT CARD
 class _ListingProductCard extends StatelessWidget {
   const _ListingProductCard({required this.item});
-
   final CatalogItem item;
 
   @override
   Widget build(BuildContext context) {
     final appState = context.read<AppState>();
-    return Material(
-      color: Colors.white,
-      elevation: 0,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => ProductDetailScreen(
-                product: {
-                  'id': item.id,
-                  'title': item.name,
-                  'price': item.price,
-                  'mrp': item.mrp,
-                  'rating': item.rating,
-                  'reviews': item.reviews,
-                  'discount': item.discountLabel ?? '20% off',
-                  'image': item.image,
-                },
-                relatedProducts: const [],
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double cardHeight =
+        constraints.maxHeight.isFinite ? constraints.maxHeight : 300;
+
+        double clampValue(double value, double min, double max) {
+          if (value < min) return min;
+          if (value > max) return max;
+          return value;
+        }
+
+        final double imageHeight =
+        clampValue(cardHeight * 0.44, cardHeight * 0.3, cardHeight * 0.55);
+        final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
+        final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
+        final double spacingScale = clampValue(cardHeight / 300, 0.6, 1.0);
+        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
+        final double buttonBottomPadding =
+        clampValue(cardHeight * 0.025, 4, 16);
+        final double buttonVerticalPadding =
+        clampValue(cardHeight * 0.02, 4, 10);
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ProductDetailScreen(
+                  product: {
+                    'id': item.id,
+                    'title': item.name,
+                    'price': item.price,
+                    'mrp': item.mrp,
+                    'rating': item.rating,
+                    'reviews': item.reviews,
+                    'discount': item.discountLabel ?? '20% off',
+                    'image': item.image,
+                  },
+                  relatedProducts: const [],
+                ),
               ),
+            );
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+               color:  const Color(0xFFE0E0E0),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-          );
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE5E5E5), width: 1),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0F000000),
-                blurRadius: 16,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(
-                aspectRatio: 1,
-                child: ClipRRect(
-                  borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: Image.asset(
-                    item.image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: Colors.grey[200],
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.image_not_supported_outlined),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 🖼️ Image Section
+                SizedBox(
+                  height: imageHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(22),
+                        ),
+                        child: Container(
+                          width: double.infinity,
+                          color: Colors.grey[200],
+                          child: Image.asset(
+                            item.image,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: Colors.grey[200],
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.image_not_supported_outlined,
+                                color: Colors.black45,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // ⭐ Rating Badge (bottom-right)
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          width: 44,
+                          height: 18,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: const ShapeDecoration(
+                            color: Color(0xFFC7FFC9),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(6),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.star,
+                                color: Color(0xFFFFC107),
+                                size: 14,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                item.rating.toString(),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12 * textScale,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 🧾 Product Info Section
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        12, contentTopPadding, 12, buttonBottomPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '₹${item.price.toStringAsFixed(0)}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14 * textScale,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF111111),
+                              ),
+                            ),
+                            SizedBox(width: 6 * spacingScale),
+                            Text(
+                              '₹${item.mrp.toStringAsFixed(0)}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13 * textScale,
+                                color: const Color(0xFF8A8A8A),
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              item.discountLabel ?? '20% off',
+                              style: GoogleFonts.poppins(
+                                fontSize: 13 * textScale,
+                                color: const Color(0xFF535353),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.poppins(
+                            fontSize: 15 * textScale,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF1C1C1C),
+                          ),
+                        ),
+                        const Spacer(),
+
+                        // 🛒 Add to Cart Button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              appState.addCatalogItemToCart(item);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content:
+                                  Text('${item.name} added to cart'),
+                                  duration: const Duration(seconds: 1),
+                                ),
+                              );
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF127432),
+                              foregroundColor: Colors.white,
+                              elevation: 5,
+                              padding: EdgeInsets.symmetric(
+                                vertical: buttonVerticalPadding,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                            child: Text(
+                              'Add to cart',
+                              style: GoogleFonts.poppins(
+                                fontSize: 15 * textScale,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-              Padding(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '₹${item.price.toStringAsFixed(0)}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF1C1C1C),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    ElevatedButton(
-                      onPressed: () {
-                        appState.addCatalogItemToCart(item);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${item.name} added to cart'),
-                            duration: const Duration(seconds: 1),
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF127432),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Text(
-                        'Add to cart',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
+
+
+
 
 /// SUBCATEGORY CARD
 class _SubcategoryCard extends StatelessWidget {
