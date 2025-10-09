@@ -945,7 +945,11 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: () => _onItemTapped(2), // Index 2 is the 'Game' screen
         backgroundColor: _floatingButtonColor,
         shape: const CircleBorder(),
-        child: const Icon(Icons.gamepad, color: Colors.white, size: 30),
+        child: Image.asset(
+            'assets/g_logo.png',
+        height: 56,
+        width: 56,
+        ),
       ),
     );
   }
