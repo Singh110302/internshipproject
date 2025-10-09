@@ -10,6 +10,7 @@ import '../../profile/presentation/profile_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../../game/presentation/game_dashboard_screen.dart';
 
 // Colors
 const Color _primaryDark = Color(0xFF1A5A0A); // Deep green for buttons/icons
@@ -31,9 +32,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // List of widget pages for the tabs
   final List<Widget> _widgetOptions = <Widget>[
-    const HomeTab(), // Placeholder for the actual home screen content
+    const HomeTab(),
     const CartScreen(),
-    const Center(child: Text("Game Screen", style: TextStyle(fontSize: 30))),
+    const GameDashboardScreen(),
     const OrderScreen(),
     const WishlistScreen(),
   ];
@@ -725,7 +726,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: double.infinity,
                           color: Colors.grey[200],
                           child: Image.asset(
-                            'assets/books.png',
+                            'assets/notebook.png',
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => Container(
                               color: Colors.grey[200],

@@ -60,6 +60,140 @@ class CartItem {
   }
 }
 
+enum AddressType { home, work, others }
+
+class SavedAddress {
+  SavedAddress({
+    required this.id,
+    required this.type,
+    required this.floor,
+    required this.building,
+    required this.landmark,
+    required this.createdAt,
+    this.receiverName,
+    this.receiverPhone,
+  });
+
+  final String id;
+  final AddressType type;
+  final String floor;
+  final String building;
+  final String landmark;
+  final String? receiverName;
+  final String? receiverPhone;
+  final DateTime createdAt;
+
+  String get tagLabel {
+    switch (type) {
+      case AddressType.home:
+        return 'Home';
+      case AddressType.work:
+        return 'Work';
+      case AddressType.others:
+        return 'Others';
+    }
+  }
+
+  String get fullAddress {
+    return [
+      floor,
+      building,
+      landmark,
+    ].where((segment) => segment.trim().isNotEmpty).join(', ');
+  }
+
+  SavedAddress copyWith({
+    AddressType? type,
+    String? floor,
+    String? building,
+    String? landmark,
+    String? receiverName,
+    String? receiverPhone,
+  }) {
+    return SavedAddress(
+      id: id,
+      type: type ?? this.type,
+      floor: floor ?? this.floor,
+      building: building ?? this.building,
+      landmark: landmark ?? this.landmark,
+      receiverName: receiverName ?? this.receiverName,
+      receiverPhone: receiverPhone ?? this.receiverPhone,
+      createdAt: createdAt,
+    );
+  }
+}
+
+class GameEvent {
+  const GameEvent({
+    required this.id,
+    required this.match,
+    required this.question,
+    required this.traders,
+    required this.volume,
+    required this.startedAt,
+    required this.endsAt,
+    required this.priceYes,
+    required this.priceNo,
+    this.icon,
+  });
+
+  final String id;
+  final String match;
+  final String question;
+  final int traders;
+  final int volume;
+  final DateTime startedAt;
+  final DateTime endsAt;
+  final double priceYes;
+  final double priceNo;
+  final String? icon;
+}
+
+class GameOrderBookEntry {
+  const GameOrderBookEntry({required this.price, required this.quantity});
+
+  final double price;
+  final double quantity;
+}
+
+class GameTrade {
+  GameTrade({
+    required this.eventId,
+    required this.eventName,
+    required this.stake,
+    required this.direction,
+    required this.isOpen,
+    required this.createdAt,
+    this.currentValue,
+  });
+
+  final String eventId;
+  final String eventName;
+  final double stake;
+  final GameDirection direction;
+  final bool isOpen;
+  final DateTime createdAt;
+  final double? currentValue;
+}
+
+enum GameDirection { yes, no }
+
+class GameTransaction {
+  const GameTransaction({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.amount,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String type; // Account, Add Cash, Withdraw
+  final String status; // All, Success, Pending, Failed
+  final double amount;
+  final DateTime createdAt;
+}
+
 class AppNotification {
   const AppNotification({
     required this.id,
@@ -89,6 +223,8 @@ class AppNotification {
 class AppState extends ChangeNotifier {
   AppState() {
     _userProfile.addAll(_defaultUserProfile);
+    _seedAddresses();
+    _seedGameData();
     _seedWalletTransactions();
     _seedNotifications();
   }
@@ -105,6 +241,7 @@ class AppState extends ChangeNotifier {
     currentScreen = 'home';
     notifyListeners();
   }
+
   final List<CartItem> _cartItems = [
     const CartItem(
       id: 1,
@@ -132,9 +269,17 @@ class AppState extends ChangeNotifier {
     'gender': 'Male',
     'dob': '01/01/2025',
     'phone': '+91 8596857485',
+    'email': 'rohitsingh@gmail.com',
   };
 
   final Map<String, String> _userProfile = {};
+  final List<SavedAddress> _addresses = [];
+  final List<GameEvent> _gameEvents = [];
+  final Map<String, List<GameOrderBookEntry>> _gameOrderBookYes = {};
+  final Map<String, List<GameOrderBookEntry>> _gameOrderBookNo = {};
+  final List<GameTrade> _gameTrades = [];
+  final List<GameTransaction> _gameTransactions = [];
+  double _gameBalance = 239000.0;
 
   final Map<CatalogCategory, List<CatalogItem>> _catalogItems = {
     CatalogCategory.books: [
@@ -252,6 +397,27 @@ class AppState extends ChangeNotifier {
   UnmodifiableListView<CartItem> get cartItems =>
       UnmodifiableListView(_cartItems);
   Map<String, String> get userProfile => Map.unmodifiable(_userProfile);
+  UnmodifiableListView<SavedAddress> get addresses =>
+      UnmodifiableListView(_addresses);
+  UnmodifiableListView<GameEvent> get gameEvents =>
+      UnmodifiableListView(_gameEvents);
+  double get gameBalance => _gameBalance;
+
+  UnmodifiableListView<GameTrade> get activeGameTrades =>
+      UnmodifiableListView(_gameTrades.where((trade) => trade.isOpen).toList());
+  UnmodifiableListView<GameTrade> get closedGameTrades => UnmodifiableListView(
+    _gameTrades.where((trade) => !trade.isOpen).toList(),
+  );
+  UnmodifiableListView<GameTransaction> get gameTransactions =>
+      UnmodifiableListView(_gameTransactions);
+
+  UnmodifiableListView<GameOrderBookEntry> getOrderBookYes(String eventId) {
+    return UnmodifiableListView(_gameOrderBookYes[eventId] ?? const []);
+  }
+
+  UnmodifiableListView<GameOrderBookEntry> getOrderBookNo(String eventId) {
+    return UnmodifiableListView(_gameOrderBookNo[eventId] ?? const []);
+  }
 
   double get walletBalance => _walletBalance;
   UnmodifiableListView<WalletTransaction> get walletTransactions =>
@@ -334,11 +500,11 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
+
   void clearAllNotifications() {
     notifications.clear();
     notifyListeners();
   }
-
 
   void updateCartQuantity(int itemId, int quantity) {
     final index = _cartItems.indexWhere((element) => element.id == itemId);
@@ -485,6 +651,76 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  SavedAddress? getAddressById(String id) {
+    try {
+      return _addresses.firstWhere((address) => address.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  SavedAddress addOrUpdateAddress({
+    String? id,
+    required AddressType type,
+    required String floor,
+    required String building,
+    required String landmark,
+    String? receiverName,
+    String? receiverPhone,
+  }) {
+    final trimmedFloor = floor.trim();
+    final trimmedBuilding = building.trim();
+    final trimmedLandmark = landmark.trim();
+    final trimmedReceiverName = receiverName?.trim();
+    final trimmedReceiverPhone = receiverPhone?.trim();
+
+    final existingIndex = id == null
+        ? -1
+        : _addresses.indexWhere((address) => address.id == id);
+
+    final createdAt = existingIndex >= 0
+        ? _addresses[existingIndex].createdAt
+        : DateTime.now();
+
+    final address = SavedAddress(
+      id: id ?? _nextAddressId(),
+      type: type,
+      floor: trimmedFloor,
+      building: trimmedBuilding,
+      landmark: trimmedLandmark,
+      receiverName: (trimmedReceiverName?.isEmpty ?? true)
+          ? null
+          : trimmedReceiverName,
+      receiverPhone: (trimmedReceiverPhone?.isEmpty ?? true)
+          ? null
+          : trimmedReceiverPhone,
+      createdAt: createdAt,
+    );
+
+    if (existingIndex >= 0) {
+      _addresses[existingIndex] = address;
+    } else {
+      _addresses.insert(0, address);
+    }
+
+    _userProfile['address'] = address.fullAddress;
+    notifyListeners();
+    return address;
+  }
+
+  void deleteAddress(String id) {
+    final initialLength = _addresses.length;
+    _addresses.removeWhere((address) => address.id == id);
+    if (initialLength != _addresses.length) {
+      if (_addresses.isNotEmpty) {
+        _userProfile['address'] = _addresses.first.fullAddress;
+      } else {
+        _userProfile['address'] = _defaultUserProfile['address'] ?? '';
+      }
+      notifyListeners();
+    }
+  }
+
   void resetUserProfile() {
     _userProfile
       ..clear()
@@ -589,6 +825,139 @@ class AppState extends ChangeNotifier {
 
   String _nextTransactionId() {
     return 'tx_${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  String _nextAddressId() {
+    return 'addr_${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  void _seedAddresses() {
+    if (_addresses.isNotEmpty) {
+      return;
+    }
+
+    final initial = SavedAddress(
+      id: 'addr_1001',
+      type: AddressType.home,
+      floor: 'A-45',
+      building: 'Sector 53, GK',
+      landmark: 'New Delhi - 110021',
+      receiverName: _defaultUserProfile['firstName'],
+      receiverPhone: _defaultUserProfile['phone'],
+      createdAt: DateTime.now().subtract(const Duration(days: 5)),
+    );
+
+    _addresses.add(initial);
+    _userProfile['address'] = initial.fullAddress;
+  }
+
+  void _seedGameData() {
+    if (_gameEvents.isNotEmpty) {
+      return;
+    }
+
+    final now = DateTime.now();
+    final events = [
+      GameEvent(
+        id: 'game_evt_1',
+        match: 'DUR vs HAM',
+        question: 'Who Will Win The Toss',
+        traders: 2,
+        volume: 10,
+        startedAt: now.subtract(const Duration(hours: 2)),
+        endsAt: now.add(const Duration(hours: 5)),
+        priceYes: 0.5,
+        priceNo: 0.5,
+        icon: 'assets/icons/game_logo.png',
+      ),
+      GameEvent(
+        id: 'game_evt_2',
+        match: 'DUR vs HAM',
+        question: 'What Will Be Target Runs For 2nd Innings Teams',
+        traders: 2,
+        volume: 12,
+        startedAt: now.subtract(const Duration(hours: 1, minutes: 20)),
+        endsAt: now.add(const Duration(hours: 3)),
+        priceYes: 5,
+        priceNo: 5,
+        icon: 'assets/icons/game_logo.png',
+      ),
+      GameEvent(
+        id: 'game_evt_3',
+        match: 'DUR vs HAM',
+        question: 'Which Team Will Win The Match',
+        traders: 2,
+        volume: 16,
+        startedAt: now.subtract(const Duration(minutes: 45)),
+        endsAt: now.add(const Duration(hours: 2, minutes: 30)),
+        priceYes: 0.5,
+        priceNo: 0.5,
+        icon: 'assets/icons/game_logo.png',
+      ),
+    ];
+
+    _gameEvents.addAll(events);
+
+    for (final event in events) {
+      _gameOrderBookYes[event.id] = [
+        const GameOrderBookEntry(price: 7.5, quantity: 0),
+        const GameOrderBookEntry(price: 8, quantity: 0),
+        const GameOrderBookEntry(price: 8.5, quantity: 0),
+        const GameOrderBookEntry(price: 9, quantity: 0),
+        const GameOrderBookEntry(price: 9.5, quantity: 0),
+      ];
+      _gameOrderBookNo[event.id] = [
+        const GameOrderBookEntry(price: 7.5, quantity: 0),
+        const GameOrderBookEntry(price: 8, quantity: 0),
+        const GameOrderBookEntry(price: 8.5, quantity: 0),
+        const GameOrderBookEntry(price: 9, quantity: 0),
+        const GameOrderBookEntry(price: 9.5, quantity: 0),
+      ];
+    }
+
+    _gameTrades
+      ..add(
+        GameTrade(
+          eventId: 'game_evt_1',
+          eventName: 'Who Will Win The Toss',
+          stake: 10,
+          direction: GameDirection.yes,
+          isOpen: true,
+          currentValue: 12,
+          createdAt: now.subtract(const Duration(minutes: 30)),
+        ),
+      )
+      ..add(
+        GameTrade(
+          eventId: 'game_evt_2',
+          eventName: 'Target Runs For 2nd Innings Team',
+          stake: 20,
+          direction: GameDirection.no,
+          isOpen: false,
+          currentValue: 18,
+          createdAt: now.subtract(const Duration(hours: 6)),
+        ),
+      );
+
+    _gameTransactions
+      ..add(
+        GameTransaction(
+          id: 'gtx_1',
+          type: 'Account',
+          status: 'Success',
+          amount: 1000,
+          createdAt: now.subtract(const Duration(days: 1)),
+        ),
+      )
+      ..add(
+        GameTransaction(
+          id: 'gtx_2',
+          type: 'Withdraw',
+          status: 'Pending',
+          amount: 500,
+          createdAt: now.subtract(const Duration(hours: 12)),
+        ),
+      );
   }
 
   void _seedWalletTransactions() {

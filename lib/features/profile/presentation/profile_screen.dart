@@ -6,12 +6,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/state/app_state.dart';
 import '../../auth/logic/auth_bloc.dart';
+import '../../order/presentation/order_&_wishlist_screen.dart';
+import '../../wallet/presentation/wallet_screen.dart';
+import 'address_list_screen.dart';
+import 'privacy_policy_screen.dart';
+import 'terms_conditions_screen.dart';
 
-// Define the colors for a modern look
-const Color _primaryColor = Color(0xFF143D69); // Deep Blue/Green (used for text/icons)
-const Color _accentColor = Color(0xFF4CAF50);  // Bright Green (used for edit button/highlights)
-const Color _backgroundColor = Color(0xFFF5F7FA); // Light subtle background
+const Color _backgroundColor = Color(0xFFF5F7FA);
 const Color _cardColor = Colors.white;
+const LinearGradient _profileGradient = LinearGradient(
+  colors: [Color(0xFF0EA74A), Color(0xFF0B5B29)],
+  begin: Alignment.centerLeft,
+  end: Alignment.centerRight,
+);
+const Color _softTileBackground = Color(0xFFE7EFFD);
+const Color _tileBorder = Color(0xFFDBE6FF);
+const Color _primaryText = Color(0xFF171928);
+const Color _mutedText = Color(0xFF5D6173);
+const Color _logoutRed = Color(0xFFFF3B30);
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -29,162 +41,138 @@ class ProfileScreen extends StatelessWidget {
         backgroundColor: _cardColor,
         elevation: 0,
         title: Text(
-          'My Profile',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w700, color: _primaryColor, fontSize: 20),
+          'Side Menu',
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+            color: _primaryText,
+            fontSize: 20,
+          ),
         ),
         centerTitle: true,
-        actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ProfileSetupScreen(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.edit_outlined, size: 20, color: _accentColor),
-            label: Text(
-              'Edit',
-              style: GoogleFonts.poppins(color: _accentColor, fontWeight: FontWeight.w600),
-            ),
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: Colors.black87,
           ),
-        ],
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 20),
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- Elevated Profile Header Section ---
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
-              decoration: const BoxDecoration(
-                color: _cardColor,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0xFFE0E5EB),
-                    blurRadius: 10,
-                    offset: Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _backgroundColor,
-                      border: Border.all(color: _primaryColor.withOpacity(0.2), width: 3),
-                    ),
-                    child: const Icon(Icons.person_rounded, size: 50, color: _primaryColor),
-                  ),
-                  const SizedBox(height: 15),
-                  Text(
-                    _fallback(profile['firstName']),
-                    style: GoogleFonts.poppins(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: _primaryColor,
-                    ),
-                  ),
-                ],
-              ),
+            _ProfileBanner(
+              name: _fallback(profile['firstName']),
+              email: _fallback(profile['email']),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
+                );
+              },
             ),
-
             const SizedBox(height: 20),
-
-            // --- Details Tiles Section ---
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Column(
-                children: [
-                  _buildInfoTile(Icons.person_outline, 'Full Name', profile['firstName']),
-                  _buildInfoTile(Icons.phone_android_outlined, 'Phone Number', profile['phone']),
-                  _buildInfoTile(Icons.male_outlined, 'Gender', profile['gender']),
-                  _buildInfoTile(Icons.cake_outlined, 'Date of Birth', profile['dob']),
-                  _buildInfoTile(
-                    Icons.location_on_outlined,
-                    'Address',
-                    profile['address'],
-                    isMultiline: true,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        await context.read<AuthBloc>().logOut();
-                        if (!context.mounted) return;
-                        Navigator.of(context).popUntil((route) => route.isFirst);
-                      },
-                      icon: const Icon(Icons.logout),
-                      label: Text(
-                        'Logout',
-                        style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                      ),
+            _QuickActionsRow(
+              onWalletTap: () {
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const WalletScreen()));
+              },
+              onSupportTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Support chat coming soon.',
+                      style: GoogleFonts.poppins(),
                     ),
                   ),
-                ],
+                );
+              },
+              onPaymentsTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Payment methods management coming soon.',
+                      style: GoogleFonts.poppins(),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+            _MenuSection(
+              items: [
+                _MenuItem(
+                  icon: Icons.shopping_bag_outlined,
+                  label: 'My orders',
+                  onTap: (context) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const OrderScreen()),
+                    );
+                  },
+                ),
+                _MenuItem(
+                  icon: Icons.location_pin,
+                  label: 'My Address',
+                  onTap: (context) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const AddressListScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _MenuItem(
+                  icon: Icons.privacy_tip_outlined,
+                  label: 'Privacy & Policy',
+                  onTap: (context) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PrivacyPolicyScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _MenuItem(
+                  icon: Icons.article_outlined,
+                  label: 'Terms & Conditions',
+                  isDividerAccent: true,
+                  onTap: (context) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const TermsConditionsScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: TextButton.icon(
+                onPressed: () async {
+                  await context.read<AuthBloc>().logOut();
+                  if (!context.mounted) return;
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                },
+                icon: const Icon(
+                  Icons.power_settings_new,
+                  color: _logoutRed,
+                  size: 22,
+                ),
+                label: Text(
+                  'Log out',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: _primaryText.withOpacity(0.85),
+                  ),
+                ),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildInfoTile(IconData icon, String label, String? value, {bool isMultiline = false}) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _cardColor,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: isMultiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-        children: [
-          // Icon on the left
-          Icon(icon, size: 24, color: _accentColor),
-          const SizedBox(width: 15),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _fallback(value),
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: _primaryColor,
-                    height: isMultiline ? 1.4 : 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -194,5 +182,244 @@ class ProfileScreen extends StatelessWidget {
       return fallback;
     }
     return value;
+  }
+}
+
+class _ProfileBanner extends StatelessWidget {
+  const _ProfileBanner({required this.name, required this.email, this.onTap});
+
+  final String name;
+  final String email;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: _profileGradient,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.3),
+                  width: 2,
+                ),
+                image: const DecorationImage(
+                  image: AssetImage('assets/profile.png'),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Hi, $name',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    email,
+                    style: GoogleFonts.poppins(
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              padding: const EdgeInsets.all(8),
+              child: const Icon(
+                Icons.chevron_right,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionsRow extends StatelessWidget {
+  const _QuickActionsRow({
+    required this.onWalletTap,
+    required this.onSupportTap,
+    required this.onPaymentsTap,
+  });
+
+  final VoidCallback onWalletTap;
+  final VoidCallback onSupportTap;
+  final VoidCallback onPaymentsTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _softTileBackground,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _tileBorder),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _QuickActionTile(
+            icon: Icons.account_balance_wallet_outlined,
+            label: 'Wallet',
+            onTap: onWalletTap,
+          ),
+          _QuickActionTile(
+            icon: Icons.support_agent_outlined,
+            label: 'Support',
+            onTap: onSupportTap,
+          ),
+          _QuickActionTile(
+            icon: Icons.credit_card_outlined,
+            label: 'Payments',
+            onTap: onPaymentsTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({required this.icon, required this.label, this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        children: [
+          Container(
+            height: 44,
+            width: 44,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: _primaryText, size: 22),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: _primaryText,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuSection extends StatelessWidget {
+  const _MenuSection({required this.items});
+
+  final List<_MenuItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF0F0F5)),
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            _MenuTile(item: items[i]),
+            if (i != items.length - 1)
+              Divider(
+                height: 1,
+                thickness: items[i].isDividerAccent ? 2 : 1,
+                color: items[i].isDividerAccent
+                    ? const Color(0xFF1E64F0)
+                    : const Color(0xFFE6E8F1),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuItem {
+  const _MenuItem({
+    required this.icon,
+    required this.label,
+    this.isDividerAccent = false,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool isDividerAccent;
+  final void Function(BuildContext context)? onTap;
+}
+
+class _MenuTile extends StatelessWidget {
+  const _MenuTile({required this.item});
+
+  final _MenuItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        height: 42,
+        width: 42,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Icon(item.icon, color: _primaryText),
+      ),
+      title: Text(
+        item.label,
+        style: GoogleFonts.poppins(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _primaryText,
+        ),
+      ),
+      trailing: const Icon(Icons.chevron_right, color: _mutedText),
+      onTap: () => item.onTap?.call(context),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+    );
   }
 }
