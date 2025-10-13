@@ -10,6 +10,7 @@ import 'game_play_history_screen.dart';
 import 'game_portfolio_screen.dart';
 import 'game_tds_dashboard_screen.dart';
 import 'game_transactions_screen.dart';
+import 'game_wallet_screen.dart';
 
 const Color _dashboardGreen = Color(0xFF0B5B29);
 const Color _dashboardBackground = Color(0xFFF5F8F2);
@@ -291,12 +292,9 @@ class _GameDashboardAppBar extends StatelessWidget {
                 _IconCircleButton(
                   assetPath: 'assets/icons/UserCircle.png',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Notifications center coming soon.',
-                          style: GoogleFonts.poppins(),
-                        ),
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const GameLeaderboardScreen(),
                       ),
                     );
                   },
@@ -393,9 +391,7 @@ class _BalanceChip extends StatelessWidget {
           GestureDetector(
             onTap: () {
               Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const GameTransactionsScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const GameWalletScreen()),
               );
             },
             child: Container(
@@ -638,7 +634,10 @@ class _CategoryChips extends StatelessWidget {
               child: AnimatedContainer(
                 margin: EdgeInsets.symmetric(vertical: 8),
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: selected
                       ? const Color(0xFFDFFFE8)
@@ -699,8 +698,6 @@ class _CategoryChips extends StatelessWidget {
       ),
     );
   }
-
-
 }
 
 class _GameEventCard extends StatelessWidget {
@@ -722,7 +719,6 @@ class _GameEventCard extends StatelessWidget {
               builder: (_) => GameEventScreen(eventId: event.id),
             ),
           );
-
         },
         child: Container(
           padding: const EdgeInsets.all(20),
@@ -774,9 +770,11 @@ class _GameEventCard extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              child: Image.asset(height: 20,
-                              width: 20,
-                                  'assets/icons/Qestion.png',),
+                              child: Image.asset(
+                                height: 20,
+                                width: 20,
+                                'assets/icons/Qestion.png',
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -801,8 +799,9 @@ class _GameEventCard extends StatelessWidget {
                         children: [
                           Image.asset(
                             height: 15,
-                              width: 15,
-                              'assets/icons/Group.png'),
+                            width: 15,
+                            'assets/icons/Group.png',
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             '${event.traders} Traders',

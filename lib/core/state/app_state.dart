@@ -279,7 +279,10 @@ class AppState extends ChangeNotifier {
   final Map<String, List<GameOrderBookEntry>> _gameOrderBookNo = {};
   final List<GameTrade> _gameTrades = [];
   final List<GameTransaction> _gameTransactions = [];
-  double _gameBalance = 239000.0;
+  double _gameBalance = 239327.30;
+  double _gameWalletDepositBalance = 200850.43;
+  double _gameWalletWinningsBalance = 0;
+  double _gameWalletPromotionalBalance = 16580;
 
   final Map<CatalogCategory, List<CatalogItem>> _catalogItems = {
     CatalogCategory.books: [
@@ -402,6 +405,9 @@ class AppState extends ChangeNotifier {
   UnmodifiableListView<GameEvent> get gameEvents =>
       UnmodifiableListView(_gameEvents);
   double get gameBalance => _gameBalance;
+  double get gameWalletDepositBalance => _gameWalletDepositBalance;
+  double get gameWalletWinningsBalance => _gameWalletWinningsBalance;
+  double get gameWalletPromotionalBalance => _gameWalletPromotionalBalance;
 
   UnmodifiableListView<GameTrade> get activeGameTrades =>
       UnmodifiableListView(_gameTrades.where((trade) => trade.isOpen).toList());

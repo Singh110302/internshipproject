@@ -32,8 +32,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Map<String, List<_Subcategory>> options =
-    _subcategoryOptions(widget.category);
+    final Map<String, List<_Subcategory>> options = _subcategoryOptions(
+      widget.category,
+    );
     final List<_Subcategory> subcategories =
         options[_selectedFilter] ?? const <_Subcategory>[];
 
@@ -98,7 +99,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Map<String, List<_Subcategory>> _subcategoryOptions(
-      CatalogCategory category) {
+    CatalogCategory category,
+  ) {
     if (category == CatalogCategory.books) {
       return <String, List<_Subcategory>>{
         'Size': const <_Subcategory>[
@@ -227,12 +229,12 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                     child: GridView.builder(
                       itemCount: items.length,
                       gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 230, // responsive
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 0.60,
-                      ),
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 230, // responsive
+                            mainAxisSpacing: 12,
+                            crossAxisSpacing: 8,
+                            childAspectRatio: 0.60,
+                          ),
                       itemBuilder: (context, index) {
                         final item = items[index];
                         return _ListingProductCard(item: item);
@@ -260,8 +262,9 @@ class _ListingProductCard extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double cardHeight =
-        constraints.maxHeight.isFinite ? constraints.maxHeight : 300;
+        final double cardHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 300;
 
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
@@ -269,16 +272,25 @@ class _ListingProductCard extends StatelessWidget {
           return value;
         }
 
-        final double imageHeight =
-        clampValue(cardHeight * 0.44, cardHeight * 0.3, cardHeight * 0.55);
+        final double imageHeight = clampValue(
+          cardHeight * 0.44,
+          cardHeight * 0.3,
+          cardHeight * 0.55,
+        );
         final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
         final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
         final double spacingScale = clampValue(cardHeight / 300, 0.6, 1.0);
         final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
-        final double buttonBottomPadding =
-        clampValue(cardHeight * 0.025, 4, 16);
-        final double buttonVerticalPadding =
-        clampValue(cardHeight * 0.02, 4, 10);
+        final double buttonBottomPadding = clampValue(
+          cardHeight * 0.025,
+          4,
+          16,
+        );
+        final double buttonVerticalPadding = clampValue(
+          cardHeight * 0.02,
+          4,
+          10,
+        );
 
         return InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -305,10 +317,7 @@ class _ListingProductCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-               color:  const Color(0xFFE0E0E0),
-                width: 1,
-              ),
+              border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
@@ -393,7 +402,11 @@ class _ListingProductCard extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
-                        12, contentTopPadding, 12, buttonBottomPadding),
+                      12,
+                      contentTopPadding,
+                      12,
+                      buttonBottomPadding,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -417,13 +430,20 @@ class _ListingProductCard extends StatelessWidget {
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
-                            const Spacer(),
-                            Text(
-                              item.discountLabel ?? '20% off',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13 * textScale,
-                                color: const Color(0xFF535353),
-                                fontWeight: FontWeight.w500,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  item.discountLabel ?? '20% off',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13 * textScale,
+                                    color: const Color(0xFF535353),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -449,8 +469,7 @@ class _ListingProductCard extends StatelessWidget {
                               appState.addCatalogItemToCart(item);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content:
-                                  Text('${item.name} added to cart'),
+                                  content: Text('${item.name} added to cart'),
                                   duration: const Duration(seconds: 1),
                                 ),
                               );
@@ -488,9 +507,6 @@ class _ListingProductCard extends StatelessWidget {
   }
 }
 
-
-
-
 /// SUBCATEGORY CARD
 class _SubcategoryCard extends StatelessWidget {
   const _SubcategoryCard({required this.subcategory, required this.onTap});
@@ -525,16 +541,16 @@ class _SubcategoryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(22)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(22),
+                  ),
                   child: Image.asset(
                     subcategory.image,
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       color: Colors.grey[200],
                       alignment: Alignment.center,
-                      child:
-                      const Icon(Icons.image_not_supported_outlined),
+                      child: const Icon(Icons.image_not_supported_outlined),
                     ),
                   ),
                 ),
@@ -542,8 +558,9 @@ class _SubcategoryCard extends StatelessWidget {
               Container(
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  borderRadius:
-                  BorderRadius.vertical(bottom: Radius.circular(22)),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(22),
+                  ),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text(
@@ -589,14 +606,14 @@ class _FilterRail extends StatelessWidget {
           children: filters
               .map(
                 (filter) => Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: _FilterTile(
-                title: filter,
-                isSelected: selected == filter,
-                onTap: () => onSelected(filter),
-              ),
-            ),
-          )
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _FilterTile(
+                    title: filter,
+                    isSelected: selected == filter,
+                    onTap: () => onSelected(filter),
+                  ),
+                ),
+              )
               .toList(),
         ),
       ),
@@ -626,10 +643,10 @@ class _FilterTile extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: isSelected
               ? const LinearGradient(
-            colors: [Color(0xFFCFF5D9), Color(0xFFEFFAF2)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          )
+                  colors: [Color(0xFFCFF5D9), Color(0xFFEFFAF2)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
               : null,
           color: isSelected ? null : Colors.transparent,
           borderRadius: isSelected
@@ -653,8 +670,7 @@ class _FilterTile extends StatelessWidget {
 }
 
 /// APPBAR
-class _CategoryAppBar extends StatelessWidget
-    implements PreferredSizeWidget {
+class _CategoryAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _CategoryAppBar({required this.title});
 
   final String title;
@@ -676,8 +692,10 @@ class _CategoryAppBar extends StatelessWidget
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.black87),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.black87,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         centerTitle: true,
@@ -691,13 +709,14 @@ class _CategoryAppBar extends StatelessWidget
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search_rounded,
-                color: Colors.black87),
+            icon: const Icon(Icons.search_rounded, color: Colors.black87),
             onPressed: () {},
           ),
           IconButton(
-            icon: const Icon(Icons.shopping_cart_outlined,
-                color: Colors.black87),
+            icon: const Icon(
+              Icons.shopping_cart_outlined,
+              color: Colors.black87,
+            ),
             onPressed: () {},
           ),
         ],

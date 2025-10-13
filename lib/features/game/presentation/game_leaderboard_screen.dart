@@ -2,37 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
+const Color _highlightGreen = Color(0xFFE6FCE4);
+const Color _dashGreen = Color(0xFF63C56E);
+const Color _amountBlue = Color(0xFF1A73E8);
 
 class GameLeaderboardScreen extends StatelessWidget {
   const GameLeaderboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final leaders = List.generate(
-      8,
-      (index) => _LeaderboardEntry(
-        rank: index + 1,
+    const leaders = [
+      _LeaderboardEntry(
+        rank: 1,
         name: 'QATCNS',
-        amount: 46 - (index * 3),
+        amount: 46,
+        isHighlighted: true,
       ),
-    );
+      _LeaderboardEntry(rank: 1, name: 'QATCNS', amount: 46),
+      _LeaderboardEntry(rank: 2, name: 'QATCNS', amount: 46),
+      _LeaderboardEntry(rank: 1, name: 'QATCNS', amount: 46),
+      _LeaderboardEntry(rank: 3, name: 'QATCNS', amount: 46),
+    ];
 
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        centerTitle: true,
+        automaticallyImplyLeading: false,
         title: Text(
           'LeaderBoard',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 18,color: _primaryGreen),
         ),
         actions: [
-          TextButton(
+          ElevatedButton(
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -43,31 +46,76 @@ class GameLeaderboardScreen extends StatelessWidget {
                 ),
               );
             },
-            child: Text(
-              'Rules',
-              style: GoogleFonts.poppins(color: _primaryGreen),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF69CA6D),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  topRight: Radius.circular(0.0),
+                  bottomRight: Radius.circular(0.0),
+                  topLeft: Radius.circular(20.0),
+                  bottomLeft: Radius.circular(20.0),
+                ),
+              ),
+
+              elevation: 2,
+              padding: const EdgeInsets.symmetric(horizontal: 16 , vertical: 6),
+              foregroundColor: Colors.white,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Rules',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white, // White text
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: const Icon(
+                    Icons.question_mark,
+                    color: Color(0xFF69CA6D),
+                    size: 12,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12.0),
+            child: Row(
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    style: GoogleFonts.poppins(
+                      color: Colors.white, // White text
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                    dropdownColor: const Color(0xFF63C56E),
+                    iconEnabledColor: Colors.white,
+                    iconSize: 30.0,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: const Color(0xFFE8F8EE),
+                      fillColor: const Color(0xFF69CA6D),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 10,
                       ),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide.none,
                       ),
                     ),
@@ -84,51 +132,33 @@ class GameLeaderboardScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F8EE),
-                borderRadius: BorderRadius.circular(24),
+          ),
+          const SizedBox(height: 20),
+          Column(
+            children: [
+              Image.asset(
+                'assets/icons/games/leaderboard.png',
+                width: double.infinity,
+                fit: BoxFit.fill,
               ),
-              child: Column(
-                children: [
-                  Image.asset(
-                    'assets/prontowlogo.png',
-                    height: 110,
-                    fit: BoxFit.contain,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Top Performers',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Track the leaders for the selected tournament.',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              itemCount: leaders.length,
+              itemBuilder: (context, index) {
+                final entry = leaders[index];
+                final isLast = index == leaders.length - 1;
+                return Padding(
+                  padding: EdgeInsets.only(bottom: isLast ? 0 : 18),
+                  child: _LeaderboardTile(entry: entry, isLast: isLast),
+                );
+              },
             ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: ListView.separated(
-                itemBuilder: (context, index) {
-                  final entry = leaders[index];
-                  return _LeaderboardTile(entry: entry);
-                },
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemCount: leaders.length,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -139,69 +169,142 @@ class _LeaderboardEntry {
     required this.rank,
     required this.name,
     required this.amount,
+    this.isHighlighted = false,
   });
 
   final int rank;
   final String name;
   final double amount;
+  final bool isHighlighted;
 }
 
 class _LeaderboardTile extends StatelessWidget {
-  const _LeaderboardTile({required this.entry});
+  const _LeaderboardTile({required this.entry, required this.isLast});
 
   final _LeaderboardEntry entry;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    final isTop = entry.rank <= 3;
+    if (entry.isHighlighted) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          color: _highlightGreen,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _dashGreen, width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: _LeaderboardRow(entry: entry, highlight: true),
+      );
+    }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: BoxDecoration(
-        color: isTop ? const Color(0xFFE8F8EE) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFD7E4D9)),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: const Color(0xFFE0F2E7),
-            child: Text(
-              entry.rank.toString(),
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w600,
-                color: _primaryGreen,
+    return Column(
+      children: [
+        _LeaderboardRow(entry: entry, highlight: false),
+        if (!isLast) ...[const SizedBox(height: 14), const _DashedDivider()],
+      ],
+    );
+  }
+}
+
+class _LeaderboardRow extends StatelessWidget {
+  const _LeaderboardRow({required this.entry, required this.highlight});
+
+  final _LeaderboardEntry entry;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: highlight ? Colors.white : const Color(0xFFEAEAEA),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                height: 40,
+                width: 40,
+                'assets/icons/games/tshirt1.png',
               ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.name,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryGreen,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '₹ ${entry.amount.toStringAsFixed(0)}',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: _amountBlue,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Text(
+          entry.rank.toString(),
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: _primaryGreen,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DashedDivider extends StatelessWidget {
+  const _DashedDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const dashWidth = 8.0;
+        const dashSpace = 6.0;
+        final dashCount = (constraints.maxWidth / (dashWidth + dashSpace))
+            .floor();
+        return Row(
+          children: List.generate(
+            dashCount,
+            (index) => Container(
+              width: dashWidth,
+              height: 1.3,
+              margin: EdgeInsets.only(
+                right: index == dashCount - 1 ? 0 : dashSpace,
+              ),
+              color: _dashGreen,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.name,
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '₹ ${entry.amount.toStringAsFixed(0)}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: Colors.black54,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 16,
-            color: Colors.black38,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

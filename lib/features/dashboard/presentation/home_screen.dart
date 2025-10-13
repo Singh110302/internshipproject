@@ -33,10 +33,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // List of widget pages for the tabs
   final List<Widget> _widgetOptions = <Widget>[
     const HomeTab(),
-    const CartScreen(),
     const GameDashboardScreen(),
-    const OrderScreen(),
-    const WishlistScreen(),
+    const WalletScreen(),
   ];
 
   final List<Map<String, dynamic>> _products = [
@@ -113,24 +111,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // --- Main Tabs Content (Placeholders for complex screens) ---
-
-  // 1. Home Tab (Based on the screenshot)
+  // 1. Home Tab
   Widget getHomeTabContent() {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ------------------------------------------------------------------
-          // NEW/UPDATED: Top Header Bar (Profile, Location, Icons)
-          // ------------------------------------------------------------------
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              20,
-              20,
-              20,
-              10,
-            ), // Increased top padding for status bar
+            padding: const EdgeInsets.fromLTRB(20,20,20,10,),
             child: Row(
               children: [
                 // 1. Profile Picture Placeholder
@@ -146,10 +134,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.grey[200],
-                      image: const DecorationImage(
+                      image:  DecorationImage(
                         image: AssetImage(
-                          'assets/profile.png',
-                        ), // Replace with actual asset path
+                          'assets/profile1.png',
+                        ),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -303,21 +291,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 SizedBox(height: 10),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildCategoryCard(
-                      title: 'NOTEBOOKS',
-                      imageAsset: 'assets/books.png',
-                      backgroundColor: Colors.transparent,
-                      // Now using the CatalogCategory type from the import
-                      category: CatalogCategory.books,
+                    Expanded(
+                      child: _buildCategoryCard(
+                        title: 'NOTEBOOKS',
+                        imageAsset: 'assets/books.png',
+                        backgroundColor: Colors.transparent,
+                        category: CatalogCategory.books,
+                      ),
                     ),
-                    _buildCategoryCard(
-                      title: 'STONES',
-                      imageAsset: 'assets/gemstones.png',
-                      backgroundColor: Colors.transparent,
-                      // Now using the CatalogCategory type from the import
-                      category: CatalogCategory.stones,
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildCategoryCard(
+                        title: 'STONES',
+                        imageAsset: 'assets/gemstones.png',
+                        backgroundColor: Colors.transparent,
+                        category: CatalogCategory.stones,
+                      ),
                     ),
                   ],
                 ),
@@ -522,7 +512,6 @@ class _HomeScreenState extends State<HomeScreen> {
     required CatalogCategory
     category, // Uses CatalogCategory from app_state.dart
   }) {
-    final cardWidth = (MediaQuery.of(context).size.width - 60) / 2;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () {
@@ -531,7 +520,6 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
       child: Container(
-        width: cardWidth,
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -921,62 +909,139 @@ class _HomeScreenState extends State<HomeScreen> {
             : _widgetOptions.elementAt(_selectedIndex),
       ),
 
-      // Custom Floating Bottom Navigation Bar
-      bottomNavigationBar: BottomAppBar(
-        shadowColor: Colors.grey,
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0,
-        color: Colors.white,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: <Widget>[
-            _buildNavItem(0, Icons.home, 'Home'),
-            _buildNavItem(1, Icons.shopping_cart, 'Cart'),
-            const SizedBox(width: 40), // Space for Floating Action Button
-            _buildNavItem(3, Icons.list_alt, 'Order'),
-            _buildNavItem(4, Icons.favorite_border, 'Wishlist'),
-          ],
-        ),
-      ),
-
-      // Floating Action Button for 'Game'
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _onItemTapped(2), // Index 2 is the 'Game' screen
-        backgroundColor: _floatingButtonColor,
-        shape: const CircleBorder(),
-        child: Image.asset(
-            'assets/g_logo.png',
-        height: 56,
-        width: 56,
-        ),
+      bottomNavigationBar: _BottomNavBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
       ),
     );
   }
+}
 
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final bool isActive = _selectedIndex == index;
-    return InkWell(
-      onTap: () => _onItemTapped(index),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+class _BottomNavBar extends StatelessWidget {
+  const _BottomNavBar({required this.currentIndex, required this.onTap});
+
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: SizedBox(
+        height: 92,
+        child: Stack(
+          alignment: Alignment.bottomCenter,
           children: [
-            Icon(
-              icon,
-              color: isActive ? _activeIconColor : _inActiveIconColor,
-              size: 24,
+            Container(
+              height: 64,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(28),
+                border: Border.all(color: Colors.grey.shade300, width: 1.2),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _NavButton(
+                    assetIconPath: 'assets/home_icon.png',
+                    label: 'Home',
+                    isActive: currentIndex == 0,
+                    onTap: () => onTap(0),
+                  ),
+                  const SizedBox(width: 88), // space for center button
+                  _NavButton(
+                    assetIconPath: 'assets/wallet_das.png',
+                    label: 'Wallet',
+                    isActive: currentIndex == 2,
+                    onTap: () => onTap(2),
+                  ),
+                ],
+              ),
             ),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                color: isActive ? _activeIconColor : _inActiveIconColor,
+            Positioned(
+              top: 0,
+              child: GestureDetector(
+                onTap: () => onTap(1),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 70,
+                      height: 70,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0xFF1E1F24),
+                      ),
+                      child: Center(
+                        child: Image.asset(
+                          'assets/g_logo1.png',
+                          width: 44,
+                          height: 44,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Game',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _primaryDark,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton({
+    this.assetIconPath,
+    required this.label,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final String? assetIconPath;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = isActive ? _primaryDark : _inActiveIconColor;
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (assetIconPath != null)
+            Image.asset(
+              assetIconPath!,
+              width: 20,
+              height: 20,
+              color: color,
+              colorBlendMode: BlendMode.srcIn,
+            )
+          else
+            Icon(Icons.circle, size: 28, color: color),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
