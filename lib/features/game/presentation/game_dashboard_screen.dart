@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
 import '../../../core/state/app_state.dart';
 import 'game_event_screen.dart';
-import 'game_filter_screen.dart';
 import 'game_leaderboard_screen.dart';
-import 'game_play_history_screen.dart';
 import 'game_portfolio_screen.dart';
-import 'game_tds_dashboard_screen.dart';
-import 'game_transactions_screen.dart';
 import 'game_wallet_screen.dart';
 
 const Color _dashboardGreen = Color(0xFF0B5B29);
@@ -36,7 +31,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(100),
+        preferredSize: const Size.fromHeight(80),
         child: _GameDashboardAppBar(balance: balance),
       ),
       body: RefreshIndicator(
@@ -96,21 +91,16 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                     ),
                     const SizedBox(width: 6),
                     Transform.scale(
-                      scale: 0.9,
+                      scale: 0.8,
                       child: Switch(
                         value: _liveToggle,
-                        activeColor: _dashboardGreen, // ✅ Inner color when ON
-                        activeTrackColor: _dashboardGreen.withOpacity(
-                          0.3,
-                        ), // ✅ Track color when ON
-                        inactiveThumbColor:
-                            Colors.white, // ✅ Thumb color when OFF
-                        inactiveTrackColor:
-                            Colors.grey.shade300, // ✅ Track color when OFF
+                        activeColor: _dashboardGreen,
+                        activeTrackColor: _dashboardGreen.withOpacity(0.5),
+                        inactiveThumbColor: Colors.white,
+                        inactiveTrackColor: Colors.grey.shade300,
                         trackOutlineColor:
                             WidgetStateProperty.resolveWith<Color?>(
-                              (states) =>
-                                  Colors.transparent, // ✅ Border color of track
+                              (states) => Colors.transparent,
                             ),
                         onChanged: (value) =>
                             setState(() => _liveToggle = value),
@@ -118,7 +108,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                     ),
 
                     Container(
-                      height: 22, // height of the divider
+                      height: 22,
                       width: 1,
                       color: Color(0xFF09580C), // subtle grey line
                       margin: const EdgeInsets.symmetric(
@@ -161,13 +151,13 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               _CategoryChips(
                 events: events,
                 selectedId: _selectedCategoryId,
                 onSelected: (id) => setState(() => _selectedCategoryId = id),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 35),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -208,7 +198,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                    */
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 35),
               Column(
                 children: events
                     .where(
@@ -240,7 +230,7 @@ class _GameDashboardAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      toolbarHeight: 80,
+      toolbarHeight: 70,
       backgroundColor: Colors.white,
       automaticallyImplyLeading: false,
       titleSpacing: 0,
@@ -277,7 +267,7 @@ class _GameDashboardAppBar extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 10),
                 _IconCircleButton(
                   assetPath: 'assets/icons/Briefcase.png',
                   onTap: () {
@@ -288,7 +278,6 @@ class _GameDashboardAppBar extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(width: 10),
                 _IconCircleButton(
                   assetPath: 'assets/icons/UserCircle.png',
                   onTap: () {
@@ -332,10 +321,42 @@ class _AvatarButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: CircleAvatar(
-        radius: 24,
-        backgroundColor: const Color(0xFFE8F4ED),
-        backgroundImage: const AssetImage('assets/icons/UserCircle.png'),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: Colors.white,
+            child: ClipOval(
+              child: Image.asset(
+                'assets/profile1.png',
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          /* Positioned(
+            bottom: -8,
+            right: -8,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.black, width: 1.4),
+              ),
+              child: const Icon(
+                Icons.list_alt_outlined,
+                size: 18,
+                color: Colors.black,
+              ),
+            ),
+          ),
+
+          */
+        ],
       ),
     );
   }
@@ -350,68 +371,82 @@ class _BalanceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2FBF71), Color(0xFF0B5B29)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(50),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 10,
-            blurStyle: BlurStyle.inner,
-            offset: const Offset(0, 3),
+    return Stack(
+      // <--- Wrap with Stack to allow positioning
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          height: 28,
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.only(
+              topRight: Radius.circular(20.0),
+              bottomRight: Radius.circular(20.0),
+              topLeft: Radius.circular(0.0),
+              bottomLeft: Radius.circular(0.0),
+            ),
+
+            gradient: const LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0x0020A457), Color(0xFF20A457), Color(0xFF0B5B29)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0B5B29).withOpacity(0.2),
+                blurRadius: 20,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          padding: const EdgeInsets.only(left: 16, top: 0, bottom: 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              ///Balance text
-              Text(
-                _formatBalance(balance),
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
+              GestureDetector(
+                onTap: onAddCash,
+                child: Text(
+                  _formatBalance(balance),
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              GestureDetector(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const GameWalletScreen()),
+                  );
+                },
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF45D57B), Color(0xFF0B5B29)],
+                    ),
+                  ),
+
+                  child: Center(
+                    child: Image.asset(
+                      'assets/icons/games/games_wallet.png',
+                      width: 18,
+                      height: 18,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          SizedBox(width: 6),
-
-          /// Wallet Logo
-          GestureDetector(
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const GameWalletScreen()),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2FBF71), Color(0xFF0B5B29)],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet_outlined,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -428,7 +463,7 @@ class _IconCircleButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           color: Colors.transparent,
           shape: BoxShape.circle,
@@ -440,11 +475,7 @@ class _IconCircleButton extends StatelessWidget {
                 height: 30,
                 fit: BoxFit.contain,
               )
-            : const Icon(
-                Icons.help_outline, // fallback icon
-                size: 28,
-                color: Colors.black54,
-              ),
+            : const Icon(Icons.help_outline, size: 30, color: Colors.black54),
       ),
     );
   }
@@ -456,13 +487,16 @@ class _HeroBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Image.asset(
-        'assets/match_banner.png',
-        height: 100,
-        width: 380,
-        fit: BoxFit.fitWidth,
+    return Container(
+      height: 80,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Image.asset(
+          'assets/match_banner1.png',
+          height: 100,
+          width: 380,
+          fit: BoxFit.fitWidth,
+        ),
       ),
     );
   }
@@ -708,8 +742,8 @@ class _GameEventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      elevation: 6, // 🔹 Increase elevation
-      shadowColor: Colors.black.withOpacity(0.2), // 🔹 Shadow color
+      elevation: 6,
+      shadowColor: Colors.black.withOpacity(0.2),
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -724,7 +758,7 @@ class _GameEventCard extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: const Color(0xFFE9FDE9),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: _tileBorder),
             boxShadow: [
               BoxShadow(

@@ -531,9 +531,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void placeOrder() {
+  Order? placeOrder() {
     if (_cartItems.isEmpty) {
-      return;
+      return null;
     }
     final now = DateTime.now();
     final orderId = 'ORD${now.millisecondsSinceEpoch}';
@@ -573,6 +573,7 @@ class AppState extends ChangeNotifier {
     _orders.insert(0, order);
     _cartItems.clear();
     notifyListeners();
+    return order;
   }
 
   Order? getOrderById(String orderId) {

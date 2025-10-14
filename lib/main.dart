@@ -58,7 +58,7 @@ class AppEntry extends StatelessWidget {
           case AuthStatus.authenticated:
             return const HomeScreen();
           case AuthStatus.profileNeeded:
-            throw UnimplementedError();
+            return const ProfileSetupScreen();
         }
       },
     );

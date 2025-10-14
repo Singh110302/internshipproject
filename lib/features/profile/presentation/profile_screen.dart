@@ -216,7 +216,7 @@ class _ProfileBanner extends StatelessWidget {
                   width: 2,
                 ),
                 image: const DecorationImage(
-                  image: AssetImage('assets/profile.png'),
+                  image: AssetImage('assets/profile1.png'),
                   fit: BoxFit.cover,
                 ),
               ),

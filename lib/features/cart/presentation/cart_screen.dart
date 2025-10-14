@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/dashboard/presentation/home_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
@@ -56,83 +57,92 @@ class _CartScreenState extends State<CartScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87),
-          onPressed: () {
-            final appState = context.read<AppState>();
-            appState.goTo('home'); // or the screen you want to return to
-          },
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20.0), // optional spacing
+          child: _RoundIconButton(
+            icon: Icons.arrow_back_rounded,
+            onPressed: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const HomeScreen()),
+              );
+            },
+          ),
         ),
         title: Text(
           'Cart',
           style: GoogleFonts.poppins(
             fontWeight: FontWeight.w600,
             color: Colors.black87,
+            fontSize: 16,
           ),
         ),
         centerTitle: true,
       ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _AddressCard(appState: appState),
-                const SizedBox(height: 16),
-                if (cartItems.isEmpty)
-                  const _EmptyCartState()
-                else ...[
-                  for (final item in cartItems)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _CartItemTile(item: item),
-                    ),
-                  const SizedBox(height: 8),
-                  const _CouponCard(),
+      body: Container(
+        color: Colors.white,
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: 20,),
+                  _AddressCard(appState: appState),
                   const SizedBox(height: 16),
-                  _SummaryCard(appState: appState, totalItems: totalItems),
-                  const SizedBox(height: 20),
-                  // 🛒 Place Order button (now at bottom of scroll)
-                  AnimatedOpacity(
-                    opacity: _showPlaceOrderButton ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 300),
-                    child: _showPlaceOrderButton
-                        ? ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const CheckoutScreen(),
+                  if (cartItems.isEmpty)
+                    const _EmptyCartState()
+                  else ...[
+                    for (final item in cartItems)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _CartItemTile(item: item),
+                      ),
+                    const SizedBox(height: 8),
+                    const _CouponCard(),
+                    const SizedBox(height: 16),
+                    _SummaryCard(appState: appState, totalItems: totalItems),
+                    const SizedBox(height: 20),
+                    // 🛒 Place Order button
+                    AnimatedOpacity(
+                      opacity: _showPlaceOrderButton ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 300),
+                      child: _showPlaceOrderButton
+                          ? ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const CheckoutScreen(),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primaryGreen,
+                          padding:
+                          const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(32),
                           ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _primaryGreen,
-                        padding:
-                        const EdgeInsets.symmetric(vertical: 15),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(32),
+                          minimumSize: const Size.fromHeight(52),
                         ),
-                        minimumSize: const Size.fromHeight(52),
-                      ),
-                      child: Text(
-                        'Place Order',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
+                        child: Text(
+                          'Place Order',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                    )
-                        : const SizedBox.shrink(),
-                  ),
+                      )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -444,11 +454,12 @@ class _CouponCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      height: 120,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: Colors.grey),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,35 +476,31 @@ class _CouponCard extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: 'Type your coupon code here....',
                     hintStyle: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
-                    // --- Key Styling for TextField ---
                     border: OutlineInputBorder(
                       borderRadius: const BorderRadius.only(
-                        // Rounded left corner
                         topLeft: Radius.circular(12),
                         bottomLeft: Radius.circular(10),
-                        // Squared right corner to meet the button
                         topRight: Radius.circular(0),
                         bottomRight: Radius.circular(0),
                       ),
-                      borderSide: BorderSide.none, // Hide the default border line
+                      borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: Colors.grey[100], // Light background for the input area
+                    fillColor: Colors.grey[100],
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   ),
                 ),
               ),
-              // No SizedBox here to ensure the elements are flush
+
+
               ElevatedButton(
                 onPressed: () {},
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
-                  // Adjust padding to visually align the height with the text field
                   minimumSize: const Size(0, 47),
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.only(
-                      // Squared left corner to meet the text field
                       topLeft: Radius.circular(0),
                       bottomLeft: Radius.circular(0),
                       // Rounded right corner
@@ -501,7 +508,7 @@ class _CouponCard extends StatelessWidget {
                       bottomRight: Radius.circular(8),
                     ),
                   ),
-                  elevation: 0, // Remove shadow for integrated look
+                  elevation: 0,
                 ),
                 child: Text(
                   'Apply',
@@ -697,6 +704,32 @@ class _EmptyCartState extends StatelessWidget {
             style: GoogleFonts.poppins(color: Colors.grey[600], fontSize: 14),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      elevation: 1,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Icon(icon, color: Colors.black, size: 16),
+        ),
       ),
     );
   }

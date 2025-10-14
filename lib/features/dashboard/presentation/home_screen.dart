@@ -11,31 +11,33 @@ import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../game/presentation/game_dashboard_screen.dart';
+import '../../common/widgets/primary_bottom_nav.dart';
 
 // Colors
-const Color _primaryDark = Color(0xFF1A5A0A); // Deep green for buttons/icons
-const Color _activeIconColor = Color(0xFF4CAF50); // Bright green
-const Color _inActiveIconColor = Color(0xFFC0C0C0);
-const Color _floatingButtonColor = Color(
-  0xFF00A381,
-); // Teal color for Game button
+const Color _primaryDark = Color(0xFF1A5A0A);
+const Color _floatingButtonColor = Color(0xFF00A381);
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.initialIndex = 0});
 
+  final int initialIndex;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0; // Current index for the BottomNavigationBar
-
-  // List of widget pages for the tabs
+  late int _selectedIndex;
   final List<Widget> _widgetOptions = <Widget>[
     const HomeTab(),
     const GameDashboardScreen(),
     const WalletScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex.clamp(0, _widgetOptions.length - 1);
+  }
 
   final List<Map<String, dynamic>> _products = [
     {
@@ -118,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20,20,20,10,),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
             child: Row(
               children: [
                 // 1. Profile Picture Placeholder
@@ -134,16 +136,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: Colors.grey[200],
-                      image:  DecorationImage(
-                        image: AssetImage(
-                          'assets/profile1.png',
-                        ),
+                      image: DecorationImage(
+                        image: AssetImage('assets/profile1.png'),
                         fit: BoxFit.cover,
                       ),
-                    ),
-                    // Assuming a default image if no asset is available
-                    child: const Center(
-                      child: Icon(Icons.person, color: Colors.black54),
                     ),
                   ),
                 ),
@@ -174,15 +170,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
 
-                // 3. Spacer to push the right side icons to the edge
                 const Spacer(),
 
-                // 4. Right Side Icons (Wallet and Bell/Notification)
+                // 4. Right Side Icons
                 _buildCircleIcon(
-                  Icons.account_balance_wallet_outlined,
+                  Icons.shopping_cart,
                   onTap: () {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const WalletScreen()),
+                      MaterialPageRoute(builder: (_) => const CartScreen()),
                     );
                   },
                 ), // Wallet Icon
@@ -205,29 +200,25 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          // ------------------------------------------------------------------
-          // Search Bar
-          // ------------------------------------------------------------------
+
+          /// Search Bar
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 20.0,
-              vertical: 10.0,
+              vertical: 6.0,
             ),
             child: TextField(
               decoration: InputDecoration(
                 hintText: 'Search "Books, Stones"',
                 hintStyle: GoogleFonts.poppins(color: Colors.grey.shade500),
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                suffixIcon: const Icon(
-                  Icons.mic, // Changed to mic icon as per screenshot
-                  color: Colors.grey,
-                ),
+                suffixIcon: const Icon(Icons.mic, color: Colors.grey),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15), // Rounded corners
+                  borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
                 ),
                 filled: true,
-                fillColor: Colors.grey[100], // Light grey background
+                fillColor: Colors.grey[100],
                 contentPadding: const EdgeInsets.symmetric(
                   vertical: 15,
                 ), // Adjust padding
@@ -237,13 +228,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const SizedBox(height: 10),
 
-          // ------------------------------------------------------------------
-          // Categories Section (BOOKS | STONES) - Remaining Content
-          // ------------------------------------------------------------------
+          // Categories Section (BOOKS | STONES)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -267,9 +256,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: Colors.blue,
                           ),
                         ),
-                        const SizedBox(
-                          width: 1,
-                        ), // 👈 reduces space between text & icon
+                        const SizedBox(width: 4),
+
                         Container(
                           width: 14,
                           height: 14,
@@ -476,7 +464,7 @@ class _HomeScreenState extends State<HomeScreen> {
               border: Border.all(color: Colors.grey.shade300, width: 1.5),
               color: Colors.white,
             ),
-            child: Icon(icon, color: Colors.black87, size: 24),
+            child: Icon(icon, color: _primaryDark, size: 24),
           ),
           if (badgeCount > 0)
             Positioned(
@@ -560,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Helper for Item Section (Horizontal Scroll)
+  // Helper for Item Section
   Widget _buildItemSection(String title, List<Map<String, dynamic>> products) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -908,140 +896,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ? getHomeTabContent()
             : _widgetOptions.elementAt(_selectedIndex),
       ),
-
-      bottomNavigationBar: _BottomNavBar(
+      bottomNavigationBar: PrimaryBottomNav(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-      ),
-    );
-  }
-}
-
-class _BottomNavBar extends StatelessWidget {
-  const _BottomNavBar({required this.currentIndex, required this.onTap});
-
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: SizedBox(
-        height: 92,
-        child: Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            Container(
-              height: 64,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: Colors.grey.shade300, width: 1.2),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _NavButton(
-                    assetIconPath: 'assets/home_icon.png',
-                    label: 'Home',
-                    isActive: currentIndex == 0,
-                    onTap: () => onTap(0),
-                  ),
-                  const SizedBox(width: 88), // space for center button
-                  _NavButton(
-                    assetIconPath: 'assets/wallet_das.png',
-                    label: 'Wallet',
-                    isActive: currentIndex == 2,
-                    onTap: () => onTap(2),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              top: 0,
-              child: GestureDetector(
-                onTap: () => onTap(1),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 70,
-                      height: 70,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(0xFF1E1F24),
-                      ),
-                      child: Center(
-                        child: Image.asset(
-                          'assets/g_logo1.png',
-                          width: 44,
-                          height: 44,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Game',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _primaryDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavButton extends StatelessWidget {
-  const _NavButton({
-    this.assetIconPath,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  final String? assetIconPath;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = isActive ? _primaryDark : _inActiveIconColor;
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (assetIconPath != null)
-            Image.asset(
-              assetIconPath!,
-              width: 20,
-              height: 20,
-              color: color,
-              colorBlendMode: BlendMode.srcIn,
-            )
-          else
-            Icon(Icons.circle, size: 28, color: color),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
       ),
     );
   }

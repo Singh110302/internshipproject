@@ -9,7 +9,7 @@ class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key});
 
   static const Color _primaryDark = Color(0xFF1A5A0A);
-  static const Color _lightBackground = Color(0xFFF5F7FA);
+  static const Color _lightBackground = Colors.white;
 
   @override
   Widget build(BuildContext context) {
@@ -25,18 +25,21 @@ class WalletScreen extends StatelessWidget {
         foregroundColor: Colors.black,
         title: Text(
           'Wallet',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600,fontSize: 16),
         ),
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-          onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              context.read<AppState>().goBack();
-            }
-          },
+        leading: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: _RoundIconButton(
+            icon: Icons.arrow_back_rounded,
+            onPressed: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                context.read<AppState>().goBack();
+              }
+            },
+          ),
         ),
       ),
       body: SingleChildScrollView(
@@ -82,7 +85,7 @@ class WalletScreen extends StatelessWidget {
                 Text(
                   'Recent Transactions',
                   style: GoogleFonts.poppins(
-                    fontSize: 16,
+                    fontSize: 17,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -105,95 +108,98 @@ class WalletScreen extends StatelessWidget {
   }
 
   Widget _buildBalanceCard(double balance, int coins) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 18,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center, // ✅ Center vertically
-              children: [
-                // 🪙 Wallet Icon Container
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: _lightBackground,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/icons/wallet_icon.png',
-                      width: 56,
-                      height: 66,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 40),
-
-                // 💰 Balance + Coins Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center, // ✅ Align text vertically center too
-                    children: [
-                      Text(
-                        'Current Balance',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          color: Colors.black,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '₹${balance.toStringAsFixed(0)}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
-                          color: _primaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Current Coins',
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          color: Colors.black,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '$coins Coins',
-                        style: GoogleFonts.poppins(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: _primaryDark,
-                        ),
-                      ),
-                    ],
-                  ),
+    return Card(
+      elevation: 2,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 10),
                 ),
               ],
             ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center, // ✅ Center vertically
+                children: [
+                  // 🪙 Wallet Icon Container
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      color: _lightBackground,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Center(
+                      child: Image.asset(
+                        'assets/icons/wallet_icon.png',
+                        width: 56,
+                        height: 66,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+      
+                  const SizedBox(width: 40),
+      
+                  // 💰 Balance + Coins Info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center, // ✅ Align text vertically center too
+                      children: [
+                        Text(
+                          'Current Balance',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            color: Colors.black,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '₹${balance.toStringAsFixed(0)}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w600,
+                            color: _primaryDark,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Current Coins',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            color: Colors.black,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$coins Coins',
+                          style: GoogleFonts.poppins(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w600,
+                            color: _primaryDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
 
   }
@@ -204,7 +210,7 @@ class WalletScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -246,10 +252,10 @@ class _WalletTransactionTile extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -268,7 +274,7 @@ class _WalletTransactionTile extends StatelessWidget {
                 child: Text(
                   transaction.title,
                   style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     fontSize: 14,
                   ),
                 ),
@@ -276,7 +282,7 @@ class _WalletTransactionTile extends StatelessWidget {
               Text(
                 '${amountPrefix}₹${transaction.amount.toStringAsFixed(0)}',
                 style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   fontSize: 15,
                   color: amountColor,
                 ),
@@ -297,7 +303,7 @@ class _WalletTransactionTile extends StatelessWidget {
               Text(
                 descriptor,
                 style: GoogleFonts.poppins(
-                  fontSize: 12,
+                  fontSize: 13,
                   color: Colors.grey[700],
                 ),
               ),
@@ -350,3 +356,27 @@ class _WalletTransactionTile extends StatelessWidget {
   }
 }
 
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      elevation: 1,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Icon(icon, color: Colors.black, size: 18),
+        ),
+      ),
+    );
+  }
+}

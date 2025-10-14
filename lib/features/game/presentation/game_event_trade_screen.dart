@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
 import 'game_event_screen.dart';
+import '../widgets/order_book_table.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _yesBlue = Color(0xFF69CA6D);
@@ -44,13 +45,15 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
     final event = appState.gameEvents.firstWhere(
       (element) => element.id == widget.eventId,
     );
+    final yesEntries = appState.getOrderBookYes(widget.eventId);
+    final noEntries = appState.getOrderBookNo(widget.eventId);
 
     final totalInvested = _price * _quantity;
     final potentialReturn = totalInvested * 2;
 
     return Scaffold(
       backgroundColor: Colors.white,
-    
+
       body: Column(
         children: [
           Padding(
@@ -58,13 +61,17 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Container(
-                  padding: EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Color(0xFF69CA6D),
-                    borderRadius: BorderRadius.circular(16)
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    padding: EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Color(0xFF69CA6D),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(Icons.close, color: Colors.white),
                   ),
-                  child: Icon(Icons.close, color: Colors.white,),)
+                ),
               ],
             ),
           ),
@@ -85,11 +92,13 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                      padding: EdgeInsets.symmetric(
+                        vertical: 16,
+                        horizontal: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-            
                       ),
                       child: Column(
                         children: [
@@ -99,28 +108,42 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                             value: _price,
                             min: 5,
                             max: 10,
-                            onChanged: (value) => setState(() => _price = value),
+                            onChanged: (value) =>
+                                setState(() => _price = value),
                           ),
                           _SliderCard(
                             title: 'Quantity',
-                            color: _direction == GameDirection.yes ? _lightpink : _noRed,
+                            color: _direction == GameDirection.yes
+                                ? _lightpink
+                                : _noRed,
                             value: _quantity,
                             min: 1,
                             max: 10,
                             divisions: 9,
-                            onChanged: (value) => setState(() => _quantity = value),
+                            onChanged: (value) =>
+                                setState(() => _quantity = value),
                           ),
                           Container(
-                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              child: Divider(color: _primaryGreen,)),
-                          _SummaryRow(invested: totalInvested, returns: potentialReturn),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            child: Divider(color: _primaryGreen),
+                          ),
+                          _SummaryRow(
+                            invested: totalInvested,
+                            returns: potentialReturn,
+                          ),
                         ],
                       ),
                     ),
                   ),
-            
+
                   const SizedBox(height: 20),
-                  _OrderBookPreview(eventId: event.id, event: event,),
+                  GameOrderBookTable(
+                    yesEntries: yesEntries,
+                    noEntries: noEntries,
+                  ),
                   const SizedBox(height: 18),
                   _ProfileToggleCard(
                     title: 'Book Profile',
@@ -131,7 +154,8 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                     price: _price,
                     quantity: _quantity,
                     onPriceChanged: (value) => setState(() => _price = value),
-                    onQuantityChanged: (value) => setState(() => _quantity = value),
+                    onQuantityChanged: (value) =>
+                        setState(() => _quantity = value),
                     color: _direction == GameDirection.yes ? _yesBlue : _noRed,
                   ),
                   const SizedBox(height: 16),
@@ -194,14 +218,14 @@ class _EventQuickCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Image.asset("assets/icons/game_logo.png", width: 60, height: 60,),
+            Image.asset("assets/icons/game_logo.png", width: 60, height: 60),
             Expanded(
               child: Text(
                 event.question,
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.w500,
                   fontSize: 14,
-                  color: _primaryGreen
+                  color: _primaryGreen,
                 ),
               ),
             ),
@@ -214,10 +238,9 @@ class _EventQuickCard extends StatelessWidget {
             color: _lightGreen,
             borderRadius: BorderRadius.circular(40),
             border: Border.all(
-              color:Color(0xFF69CA6D), // choose the border color
+              color: Color(0xFF69CA6D), // choose the border color
               width: 2, // border width
             ),
-
           ),
           child: Row(
             children: [
@@ -312,14 +335,14 @@ class _SliderCard extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: _primaryGreen
+                  color: _primaryGreen,
                 ),
               ),
               Text(
                 value.toString(),
                 style: GoogleFonts.poppins(
                   fontWeight: FontWeight.w600,
-                    color: _primaryGreen
+                  color: _primaryGreen,
                 ),
               ),
             ],
@@ -352,7 +375,6 @@ class _SliderCard extends StatelessWidget {
               ),
             ],
           ),
-
         ],
       ),
     );
@@ -376,27 +398,29 @@ class _SummaryRow extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-
               Text(
                 '₹ ${invested.toStringAsFixed(1)}',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w600,color: _primaryGreen),
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  color: _primaryGreen,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'You Put In',
                 style: GoogleFonts.poppins(fontSize: 12, color: _primaryGreen),
               ),
-
             ],
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-
-
               Text(
                 '₹ ${returns.toStringAsFixed(1)}',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w600,color: _primaryGreen),
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  color: _primaryGreen,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -408,214 +432,6 @@ class _SummaryRow extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class _OrderBookPreview extends StatelessWidget {
-
-  const _OrderBookPreview({required this.eventId, required this.event});
-
-  final String eventId;
-  final GameEvent event;
-
-  @override
-  Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final yesEntries = appState.getOrderBookYes(eventId);
-    final noEntries = appState.getOrderBookNo(eventId);
-
-    final headerStyle = GoogleFonts.poppins(
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-    );
-
-    final cellStyle = GoogleFonts.poppins(
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-    );
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-          decoration: BoxDecoration(
-            color: _lightGreen,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            'Order Book',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              color: _primaryGreen,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF078FFF), Color(0xFFCB3157)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              stops: [0.5, 0.5], // Half-and-half split
-            ),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFD7E4D9)),
-          ),
-          child: Row(
-            children: [
-              // YES Entries Section
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            'Price',
-                            style: headerStyle.copyWith(color: _yesBlue),
-                          ),
-                          const SizedBox(height: 6),
-                          ...List.generate(
-                            yesEntries.length,
-                                (i) => Column(
-                              children: [
-                                Padding(
-                                  padding:
-                                  const EdgeInsets.symmetric(vertical: 4),
-                                  child: Text(
-                                    yesEntries[i].price.toStringAsFixed(1),
-                                    style: cellStyle,
-                                  ),
-                                ),
-                                if (i != yesEntries.length - 1)
-                                  const Divider(
-                                    color: Colors.white,
-                                    thickness: 1,
-                                    height: 1,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            'Qty at YES',
-                            style: headerStyle.copyWith(color: _yesBlue),
-                          ),
-                          const SizedBox(height: 6),
-                          ...List.generate(
-                            yesEntries.length,
-                                (i) => Column(
-                              children: [
-                                Padding(
-                                  padding:
-                                  const EdgeInsets.symmetric(vertical: 4),
-                                  child: Text(
-                                    yesEntries[i].quantity.toStringAsFixed(0),
-                                    style: cellStyle,
-                                  ),
-                                ),
-                                if (i != yesEntries.length - 1)
-                                  const Divider(
-                                    color: Colors.white,
-                                    thickness: 1,
-                                    height: 1,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // NO Entries Section
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            'Price',
-                            style: headerStyle.copyWith(color: _noRed),
-                          ),
-                          const SizedBox(height: 6),
-                          ...List.generate(
-                            noEntries.length,
-                                (i) => Column(
-                              children: [
-                                Padding(
-                                  padding:
-                                  const EdgeInsets.symmetric(vertical: 4),
-                                  child: Text(
-                                    noEntries[i].price.toStringAsFixed(1),
-                                    style: cellStyle,
-                                  ),
-                                ),
-                                if (i != noEntries.length - 1)
-                                  const Divider(
-                                    color: Colors.white,
-                                    thickness: 1,
-                                    height: 1,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            'Qty at NO',
-                            style: headerStyle.copyWith(color: _noRed),
-                          ),
-                          const SizedBox(height: 6),
-                          ...List.generate(
-                            noEntries.length,
-                                (i) => Column(
-                              children: [
-                                Padding(
-                                  padding:
-                                  const EdgeInsets.symmetric(vertical: 4),
-                                  child: Text(
-                                    noEntries[i].quantity.toStringAsFixed(0),
-                                    style: cellStyle,
-                                  ),
-                                ),
-                                if (i != noEntries.length - 1)
-                                  const Divider(
-                                    color: Colors.white,
-                                    thickness: 1,
-                                    height: 1,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-
   }
 }
 
@@ -1019,7 +835,7 @@ class _CircleIconButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withOpacity(0.12),
           shape: BoxShape.rectangle,
-          borderRadius: BorderRadius.circular(16)
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Icon(icon, color: color),
       ),
