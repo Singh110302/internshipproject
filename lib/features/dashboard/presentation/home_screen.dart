@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/state/app_state.dart'; // Source of CartItem and CatalogCategory
+import '../../../core/state/app_state.dart';
 import '../../cart/presentation/cart_screen.dart';
-import '../../order/presentation/order_&_wishlist_screen.dart';
-import '../../../screens/product_detail_screen.dart'; // Ensure this file exists or remove the import if not needed.
+import '../../../screens/product_detail_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
@@ -27,15 +26,21 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late int _selectedIndex;
-  final List<Widget> _widgetOptions = <Widget>[
-    const HomeTab(),
-    const GameDashboardScreen(),
-    const WalletScreen(),
-  ];
+  late final List<Widget> _widgetOptions;
 
   @override
   void initState() {
     super.initState();
+    _widgetOptions = <Widget>[
+      const HomeTab(),
+      const GameDashboardScreen(),
+      WalletScreen(
+        onClose: () {
+          if (!mounted) return;
+          setState(() => _selectedIndex = 0);
+        },
+      ),
+    ];
     _selectedIndex = widget.initialIndex.clamp(0, _widgetOptions.length - 1);
   }
 
@@ -113,7 +118,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // 1. Home Tab
   Widget getHomeTabContent() {
     return SingleChildScrollView(
       child: Column(

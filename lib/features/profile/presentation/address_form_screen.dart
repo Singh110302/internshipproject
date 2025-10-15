@@ -5,7 +5,10 @@ import 'package:provider/provider.dart';
 import '../../../core/state/app_state.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
-const Color _borderColor = Color(0xFFE2E6EB);
+const Color _borderColor = Color(0xFFBFC4CA);
+const Color _chipBackground = Color(0xFFF4F5F7);
+const Color _cardOutlineColor = Color(0xFFB5BABE);
+const Color _chipTextColor = Color(0xFF6B7280);
 
 class AddressFormScreen extends StatefulWidget {
   const AddressFormScreen({super.key, this.address});
@@ -57,21 +60,13 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     final isEditing = widget.address != null;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text(
-          isEditing ? 'Edit Address' : 'Add Address',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
-        centerTitle: true,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -79,100 +74,116 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           child: Form(
             key: _formKey,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Save address as',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _primaryGreen,
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 20, 10, 26),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _chipTextColor, width: 1.1),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Save address as',
+                        style: GoogleFonts.poppins(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w500,
+                          color: _primaryGreen,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: AddressType.values
+                            .map(
+                              (type) => ChoiceChip(
+                                label: Text(
+                                  _typeLabel(type),
+                                  style: GoogleFonts.poppins(
+                                    fontWeight: FontWeight.w500,
+                                    color: _selectedType == type
+                                        ? _chipTextColor
+                                        : _chipTextColor,
+                                  ),
+                                ),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 6,
+                                ),
+                                selected: _selectedType == type,
+                                onSelected: (_) {
+                                  setState(() {
+                                    _selectedType = type;
+                                  });
+                                },
+                                selectedColor: Colors.white,
+                                backgroundColor: _chipBackground,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                  side: BorderSide(
+                                    color: _selectedType == type
+                                        ? _primaryGreen
+                                        : _borderColor,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                      const SizedBox(height: 40),
+                      _buildTextField(
+                        controller: _floorController,
+                        label: 'Floor *',
+                        validator: _requiredValidator,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _buildingController,
+                        label: 'House/Flat Number & Building Name*',
+                        validator: _requiredValidator,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _landmarkController,
+                        label: 'Landmark*',
+                        validator: _requiredValidator,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _receiverNameController,
+                        label: 'Receiver Name',
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _receiverPhoneController,
+                        label: 'Receiver Number',
+                        keyboardType: TextInputType.phone,
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  children: AddressType.values
-                      .map(
-                        (type) => ChoiceChip(
-                          label: Text(
-                            _typeLabel(type),
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w500,
-                              color: _selectedType == type
-                                  ? Colors.white
-                                  : Colors.black87,
-                            ),
-                          ),
-                          selected: _selectedType == type,
-                          onSelected: (_) {
-                            setState(() {
-                              _selectedType = type;
-                            });
-                          },
-                          selectedColor: _primaryGreen,
-                          backgroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            side: BorderSide(
-                              color: _selectedType == type
-                                  ? _primaryGreen
-                                  : _borderColor,
-                            ),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 24),
-                _buildTextField(
-                  controller: _floorController,
-                  label: 'Floor *',
-                  validator: _requiredValidator,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: _buildingController,
-                  label: 'House/Flat Number & Building Name*',
-                  validator: _requiredValidator,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: _landmarkController,
-                  label: 'Landmark*',
-                  validator: _requiredValidator,
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: _receiverNameController,
-                  label: 'Receiver Name',
-                ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  controller: _receiverPhoneController,
-                  label: 'Receiver Number',
-                  keyboardType: TextInputType.phone,
-                ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 110),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: _saveAddress,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primaryGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                    ),
-                    child: Text(
-                      'Save Address',
-                      style: GoogleFonts.poppins(
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      shape: const StadiumBorder(),
+                      textStyle: GoogleFonts.poppins(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
                       ),
                     ),
+                    child: const Text('Save Address'),
                   ),
                 ),
               ],
@@ -195,13 +206,19 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       keyboardType: keyboardType,
       style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
-        labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.grey[600]),
+        hintText: label,
+        hintStyle: GoogleFonts.poppins(
+          color: Colors.grey[600],
+          fontWeight: FontWeight.w400,
+        ),
+        floatingLabelBehavior: FloatingLabelBehavior.never,
         filled: true,
         fillColor: Colors.white,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         enabledBorder: OutlineInputBorder(
-          borderSide: const BorderSide(color: _borderColor),
-          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: _chipTextColor),
+          borderRadius: BorderRadius.circular(8),
         ),
         focusedBorder: OutlineInputBorder(
           borderSide: const BorderSide(color: _primaryGreen, width: 1.2),

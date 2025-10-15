@@ -79,7 +79,7 @@ class GameOrderBookTable extends StatelessWidget {
                               style: headerStyle,
                               children: [
                                 TextSpan(
-                                  text: 'YES',
+                                  text: '  YES',
                                   style: headerStyle.copyWith(
                                     color: _yesAccent,
                                   ),
@@ -90,6 +90,7 @@ class GameOrderBookTable extends StatelessWidget {
                         ],
                       ),
                     ),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -101,7 +102,7 @@ class GameOrderBookTable extends StatelessWidget {
                               style: headerStyle,
                               children: [
                                 TextSpan(
-                                  text: 'NO',
+                                  text: '  NO',
                                   style: headerStyle.copyWith(color: _noAccent),
                                 ),
                               ],

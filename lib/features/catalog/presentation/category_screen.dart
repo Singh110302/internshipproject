@@ -194,7 +194,8 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final items = appState.getCatalogItems(widget.category);
+    final itemList =
+        appState.getCatalogItems(widget.category).toList(growable: false);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -227,7 +228,7 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                   const SizedBox(height: 20),
                   Expanded(
                     child: GridView.builder(
-                      itemCount: items.length,
+                      itemCount: itemList.length,
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 230, // responsive
@@ -236,8 +237,11 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                             childAspectRatio: 0.60,
                           ),
                       itemBuilder: (context, index) {
-                        final item = items[index];
-                        return _ListingProductCard(item: item);
+                        final item = itemList[index];
+                        return _ListingProductCard(
+                          item: item,
+                          allItems: itemList,
+                        );
                       },
                     ),
                   ),
@@ -253,8 +257,56 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
 
 /// PRODUCT CARD
 class _ListingProductCard extends StatelessWidget {
-  const _ListingProductCard({required this.item});
+  const _ListingProductCard({
+    required this.item,
+    required this.allItems,
+  });
+
   final CatalogItem item;
+  final List<CatalogItem> allItems;
+
+  String _formatDiscountLabel(CatalogItem product) {
+    final label = product.discountLabel?.trim();
+    if (label != null && label.isNotEmpty) {
+      return label;
+    }
+
+    final savings = (product.mrp - product.price).clamp(0, double.infinity);
+    if (savings == 0) {
+      return 'Best price';
+    }
+
+    final percent = product.mrp == 0
+        ? 0
+        : ((savings / product.mrp) * 100).clamp(0, 100).round();
+    if (percent > 0) {
+      return '$percent% off';
+    }
+
+    return 'Save ₹${savings.toStringAsFixed(0)}';
+  }
+
+  String _buildDescription(CatalogItem product) {
+    return '${product.name} is crafted with premium materials and designed to deliver reliable everyday performance. Detailed specifications will be shared soon.';
+  }
+
+  Map<String, dynamic> _buildProductPayload(CatalogItem product) {
+    final discount = _formatDiscountLabel(product);
+
+    return {
+      'id': product.id,
+      'title': product.name,
+      'price': product.price,
+      'mrp': product.mrp,
+      'discount': discount,
+      'discountLabel': discount,
+      'rating': product.rating,
+      'reviews': product.reviews,
+      'image': product.image,
+      'gallery': <String>[product.image],
+      'description': _buildDescription(product),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -295,20 +347,18 @@ class _ListingProductCard extends StatelessWidget {
         return InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: () {
+            final productPayload = _buildProductPayload(item);
+            final relatedProducts = allItems
+                .where((other) => other.id != item.id)
+                .take(8)
+                .map(_buildProductPayload)
+                .toList();
+
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => ProductDetailScreen(
-                  product: {
-                    'id': item.id,
-                    'title': item.name,
-                    'price': item.price,
-                    'mrp': item.mrp,
-                    'rating': item.rating,
-                    'reviews': item.reviews,
-                    'discount': item.discountLabel ?? '20% off',
-                    'image': item.image,
-                  },
-                  relatedProducts: const [],
+                  product: productPayload,
+                  relatedProducts: relatedProducts,
                 ),
               ),
             );
@@ -359,8 +409,8 @@ class _ListingProductCard extends StatelessWidget {
 
                       // ⭐ Rating Badge (bottom-right)
                       Positioned(
-                        bottom: 0,
-                        right: 0,
+                        bottom: badgeOffset,
+                        right: badgeOffset,
                         child: Container(
                           width: 44,
                           height: 18,

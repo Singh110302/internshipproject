@@ -104,7 +104,7 @@ class ProfileScreen extends StatelessWidget {
             _MenuSection(
               items: [
                 _MenuItem(
-                  icon: Icons.shopping_bag_outlined,
+                  assetIcon: 'assets/profile/order2.png',
                   label: 'My orders',
                   onTap: (context) {
                     Navigator.of(context).push(
@@ -113,7 +113,7 @@ class ProfileScreen extends StatelessWidget {
                   },
                 ),
                 _MenuItem(
-                  icon: Icons.location_pin,
+                  assetIcon: 'assets/profile/location.png',
                   label: 'My Address',
                   onTap: (context) {
                     Navigator.of(context).push(
@@ -124,7 +124,7 @@ class ProfileScreen extends StatelessWidget {
                   },
                 ),
                 _MenuItem(
-                  icon: Icons.privacy_tip_outlined,
+                  assetIcon: 'assets/profile/policy.png',
                   label: 'Privacy & Policy',
                   onTap: (context) {
                     Navigator.of(context).push(
@@ -135,7 +135,7 @@ class ProfileScreen extends StatelessWidget {
                   },
                 ),
                 _MenuItem(
-                  icon: Icons.article_outlined,
+                  assetIcon: 'assets/profile/trems&conditions.png',
                   label: 'Terms & Conditions',
                   isDividerAccent: true,
                   onTap: (context) {
@@ -288,17 +288,17 @@ class _QuickActionsRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _QuickActionTile(
-            icon: Icons.account_balance_wallet_outlined,
+            iconPath: 'assets/profile/wallet.png', // 🪙 Wallet asset
             label: 'Wallet',
             onTap: onWalletTap,
           ),
           _QuickActionTile(
-            icon: Icons.support_agent_outlined,
+            iconPath: 'assets/profile/Support.png', // 💬 Support asset
             label: 'Support',
             onTap: onSupportTap,
           ),
           _QuickActionTile(
-            icon: Icons.credit_card_outlined,
+            iconPath: 'assets/profile/Payment.png', // 💳 Payments asset
             label: 'Payments',
             onTap: onPaymentsTap,
           ),
@@ -308,36 +308,48 @@ class _QuickActionsRow extends StatelessWidget {
   }
 }
 
-class _QuickActionTile extends StatelessWidget {
-  const _QuickActionTile({required this.icon, required this.label, this.onTap});
 
-  final IconData icon;
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({
+    required this.iconPath,
+    required this.label,
+    required this.onTap,
+  });
+
+  final String iconPath;
   final String label;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Column(
         children: [
           Container(
-            height: 44,
-            width: 44,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+
             ),
-            child: Icon(icon, color: _primaryText, size: 22),
+            child: Center(
+              child: Image.asset(
+                iconPath,
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
+              ),
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             label,
             style: GoogleFonts.poppins(
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: _primaryText,
+              color: Colors.black87,
             ),
           ),
         ],
@@ -345,6 +357,7 @@ class _QuickActionTile extends StatelessWidget {
     );
   }
 }
+
 
 class _MenuSection extends StatelessWidget {
   const _MenuSection({required this.items});
@@ -380,13 +393,13 @@ class _MenuSection extends StatelessWidget {
 
 class _MenuItem {
   const _MenuItem({
-    required this.icon,
+    required this.assetIcon,
     required this.label,
     this.isDividerAccent = false,
     this.onTap,
   });
 
-  final IconData icon;
+  final String assetIcon;
   final String label;
   final bool isDividerAccent;
   final void Function(BuildContext context)? onTap;
@@ -401,13 +414,26 @@ class _MenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: Container(
-        height: 42,
-        width: 42,
+        height: 40,
+        width: 40,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Icon(item.icon, color: _primaryText),
+        child: Center(
+          child: Image.asset(
+            item.assetIcon,
+            width: 25,
+            height: 25,
+            fit: BoxFit.contain,
+            color: item.assetIcon.endsWith('.png') &&
+                    item.assetIcon.contains('icons')
+                ? _primaryText
+                : null,
+            colorBlendMode:
+                item.assetIcon.contains('icons') ? BlendMode.srcIn : null,
+          ),
+        ),
       ),
       title: Text(
         item.label,

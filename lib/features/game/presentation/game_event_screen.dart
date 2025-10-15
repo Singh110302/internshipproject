@@ -26,37 +26,30 @@ class GameEventScreen extends StatefulWidget {
 }
 
 class _GameEventScreenState extends State<GameEventScreen> {
-  @override
-  void initState() {
-    super.initState();
-
-    // Schedule to show bottom sheet after the first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) {
-          return DraggableScrollableSheet(
-            initialChildSize: 0.8,
-            minChildSize: 0.5,
-            maxChildSize: 0.95,
-            expand: false,
-            builder: (_, controller) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: Colors.greenAccent,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                ),
-                child: GameEventTradeScreen(eventId: widget.eventId),
-              );
-            },
-          );
-        },
-      );
-    });
+  Future<void> _openTradeSheet(GameDirection direction) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: FractionallySizedBox(
+            heightFactor: 0.92,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              child: GameEventTradeScreen(
+                eventId: widget.eventId,
+                initialDirection: direction,
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -102,18 +95,17 @@ class _GameEventScreenState extends State<GameEventScreen> {
                 labelColor: _primaryGreen,
                 unselectedLabelColor: Colors.black54,
                 tabs: [
-                  // 1. Activity Tab with Icon
+
                   Tab(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Image.asset(
-                          'assets/icons/Vector.png', // <--- YOUR ASSET PATH HERE
-                          height: 18, // Adjust size
+                          'assets/icons/Vector.png',
+                          height: 18,
                           width: 18,
-                          // Use color property to match the labelColor/unselectedLabelColor
                           color: Colors
-                              .white, // Placeholder, will be managed by TabBar logic
+                              .white,
                         ),
                         const SizedBox(width: 6),
                         const Text('Activity'),
@@ -121,14 +113,13 @@ class _GameEventScreenState extends State<GameEventScreen> {
                     ),
                   ),
 
-                  // 2. Order Book Tab with Icon
                   Tab(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Image.asset(
-                          'assets/icons/book-open.png', // <--- YOUR ASSET PATH HERE
-                          height: 18, // Adjust size
+                          'assets/icons/book-open.png',
+                          height: 18,
                           width: 18,
                           // Placeholder color
                           color: Colors.white,
@@ -160,14 +151,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                GameEventTradeScreen(eventId: event.id),
-                          ),
-                        );
-                      },
+                      onPressed: () => _openTradeSheet(GameDirection.yes),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _yesBlue,
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -187,14 +171,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                GameEventTradeScreen(eventId: event.id),
-                          ),
-                        );
-                      },
+                      onPressed: () => _openTradeSheet(GameDirection.no),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _noRed,
                         padding: const EdgeInsets.symmetric(vertical: 14),

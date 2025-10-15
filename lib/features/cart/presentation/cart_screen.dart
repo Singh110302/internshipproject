@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:prontow_flutter_app/features/dashboard/presentation/home_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
-import '../../../screens/checkout_screen.dart';
+import '../../dashboard/presentation/home_screen.dart';
+import '../../order/presentation/wallet_payment_screen.dart';
 
 const Color _primaryGreen = Color(0xFF1A5A0A);
 const Color _dangerRed = Color(0xFFDC3545);
@@ -111,9 +111,12 @@ class _CartScreenState extends State<CartScreen> {
                       child: _showPlaceOrderButton
                           ? ElevatedButton(
                         onPressed: () {
+                          final amountToPay = appState.total;
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (context) => const CheckoutScreen(),
+                              builder: (_) => WalletPaymentScreen(
+                                amountToPay: amountToPay,
+                              ),
                             ),
                           );
                         },

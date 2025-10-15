@@ -64,12 +64,9 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
               const SizedBox(height: 18),
               Text(
                 '* Add Promo Code / Referral Code get 5% extra bonus',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: Colors.black,
-                ),
+                style: GoogleFonts.poppins(fontSize: 12, color: Colors.black),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 29),
               _buildQuickAmountGrid(),
               const SizedBox(height: 30),
               _buildSubmitButton(),
@@ -138,11 +135,13 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Get',style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF333333),
-              ),
+              Text(
+                'Get',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF333333),
+                ),
               ),
               const SizedBox(width: 8),
               Image.asset(
@@ -159,12 +158,9 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF333333),
                 ),
-
               ),
-
-
             ],
-           /* const SizedBox(width: 12),
+            /* const SizedBox(width: 12),
             Text(
               'optional',
               style: GoogleFonts.poppins(
@@ -201,9 +197,13 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
   }
 
   Widget _buildQuickAmountGrid() {
-    return Wrap(
-      spacing: 18,
-      runSpacing: 18,
+    return GridView.count(
+      crossAxisCount: 3,
+      crossAxisSpacing: 20,
+      mainAxisSpacing: 12,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 1.3,
       children: _quickAmounts.map((option) {
         final isSelected = _selectedQuickAmount == option.value;
 
@@ -214,50 +214,59 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
               _amountController.text = option.value.toStringAsFixed(0);
             });
           },
-          child: Container(
-            width: 102,
-            height: 62,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeInOut,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: isSelected
                     ? const Color(0xFF0B5B29)
-                    : Colors.grey.shade300,
-                width: 1.5,
+                    : const Color(0xFFE0E5EB),
+                width: 1.4,
               ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF0B5B29).withOpacity(0.16),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
             ),
-
-            ///Quick Amount
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  option.value.toStringAsFixed(0),
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                    color: Colors.black,
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      option.value.toStringAsFixed(0),
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 18,
+                        color: Colors.black,
+                      ),
+                    ),
                   ),
                 ),
                 if (option.label != null)
                   Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    margin: const EdgeInsets.only(top: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F5B11),
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(10),
-                        bottomRight: Radius.circular(10),
+                    height: 30,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF165B1C),
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(16),
+                        bottomRight: Radius.circular(16),
                       ),
                     ),
+                    alignment: Alignment.center,
                     child: Text(
                       option.label!,
-                      textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w400,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                         color: Colors.white,
                       ),
                     ),

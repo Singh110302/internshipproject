@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/state/app_state.dart';
+import '../../profile/presentation/profile_screen.dart';
 import 'game_event_screen.dart';
+import 'game_event_trade_screen.dart';
 import 'game_leaderboard_screen.dart';
-import 'game_portfolio_screen.dart';
+import 'game_portfolio_screen.dart' hide GameDirection;
 import 'game_wallet_screen.dart';
 
 const Color _dashboardGreen = Color(0xFF0B5B29);
@@ -233,7 +235,7 @@ class _GameDashboardAppBar extends StatelessWidget {
       toolbarHeight: 70,
       backgroundColor: Colors.white,
       automaticallyImplyLeading: false,
-      titleSpacing: 0,
+      titleSpacing: 2,
       title: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         child: Row(
@@ -241,13 +243,8 @@ class _GameDashboardAppBar extends StatelessWidget {
           children: [
             _AvatarButton(
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Profile quick actions coming soon.',
-                      style: GoogleFonts.poppins(),
-                    ),
-                  ),
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 );
               },
             ),
@@ -325,7 +322,7 @@ class _AvatarButton extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           CircleAvatar(
-            radius: 18,
+            radius: 17,
             backgroundColor: Colors.white,
             child: ClipOval(
               child: Image.asset(
@@ -739,6 +736,35 @@ class _GameEventCard extends StatelessWidget {
 
   final GameEvent event;
 
+  Future<void> _showTradeSheet(
+    BuildContext context, [
+    GameDirection? direction,
+  ]) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: FractionallySizedBox(
+            heightFactor: 0.92,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              child: GameEventTradeScreen(
+                eventId: event.id,
+                initialDirection: direction,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -857,13 +883,8 @@ class _GameEventCard extends StatelessWidget {
                     child: _ActionButton(
                       color: const Color(0xFF078FFF), // Blue button
                       label: 'Yes ₹ ${event.priceYes.toStringAsFixed(1)}',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => GameEventScreen(eventId: event.id),
-                          ),
-                        );
-                      },
+                      onPressed: () =>
+                          _showTradeSheet(context, GameDirection.yes),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -871,13 +892,8 @@ class _GameEventCard extends StatelessWidget {
                     child: _ActionButton(
                       color: const Color(0xFFCB3157), // Red button
                       label: 'No ₹ ${event.priceNo.toStringAsFixed(1)}',
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => GameEventScreen(eventId: event.id),
-                          ),
-                        );
-                      },
+                      onPressed: () =>
+                          _showTradeSheet(context, GameDirection.no),
                     ),
                   ),
                 ],

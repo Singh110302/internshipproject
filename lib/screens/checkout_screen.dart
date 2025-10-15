@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
 import '../core/state/app_state.dart';
 import '../features/order/presentation/order_success_screen.dart';
 
@@ -39,15 +38,9 @@ class CheckoutScreen extends StatelessWidget {
                 // List of Payment Options
                 _buildPaymentOption('Google Pay', 'assets/icons/gpay_logo.png'),
                 _buildPaymentOption('Paytm', 'assets/icons/paytm_logo.png'),
-                _buildPaymentOption(
-                  'Credit/Debit Card',
-                  'assets/icons/mastercard_logo.png',
-                ),
+                _buildPaymentOption('Credit/Debit Card', 'assets/icons/mastercard_logo.png'),
                 _buildPaymentOption('PayPal', 'assets/icons/paypal_logo.png'),
-                _buildPaymentOption(
-                  'UPI ID',
-                  Icons.account_balance_wallet_outlined,
-                ),
+                _buildPaymentOption('UPI ID', Icons.account_balance_wallet_outlined,),
                 _buildPaymentOption('Cash on delivery', Icons.money),
 
                 const SizedBox(height: 100), // Space for bottom button
@@ -55,7 +48,6 @@ class CheckoutScreen extends StatelessWidget {
             ),
           ),
 
-          // Fixed bottom button
           Align(
             alignment: Alignment.bottomCenter,
             child: Padding(
@@ -126,7 +118,6 @@ class CheckoutScreen extends StatelessWidget {
         ),
         trailing: const Icon(Icons.chevron_right, color: Colors.grey),
         onTap: () {
-          // Select payment method logic
         },
       ),
     );

@@ -38,6 +38,7 @@ dependencies:
   equatable: ^2.0.5
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.2.2
+  geolocator: ^10.1.0
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,7 @@ flutter:
       - assets/
       - assets/icons/
       - assets/icons/games/
+      - assets/profile/
 
   #   - images/a_dot_ham.jpeg
 

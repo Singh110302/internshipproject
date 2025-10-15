@@ -582,16 +582,24 @@ class _SuggestionCard extends StatelessWidget {
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
-                            SizedBox(width: 24 * spacingScale),
-                            if (item['discount'] != null)
-                              Text(
-                                item['discount'] as String,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13 * textScale,
-                                  color: const Color(0xFF535353),
-                                  fontWeight: FontWeight.w500,
+                            if (item['discount'] != null) ...[
+                              SizedBox(width: 6 * spacingScale),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    item['discount'] as String,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13 * textScale,
+                                      color: const Color(0xFF535353),
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ),
                               ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -663,5 +671,4 @@ class _SuggestionCard extends StatelessWidget {
     );
   }
 }
-
 

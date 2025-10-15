@@ -18,6 +18,7 @@ class AddressListScreen extends StatelessWidget {
     final addresses = appState.addresses;
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -25,91 +26,84 @@ class AddressListScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        centerTitle: true,
-        title: Text(
-          'My Address',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-        child: Column(
-          children: [
-            Expanded(
-              child: addresses.isEmpty
-                  ? _EmptyAddressView(
-                      onAddTap: () async {
-                        final created = await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AddressFormScreen(),
+        child: addresses.isEmpty
+            ? _EmptyAddressView(
+          onAddTap: () async {
+            final created = await Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const AddressFormScreen(),
+              ),
+            );
+            if (created != null && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Address saved successfully.',
+                    style: GoogleFonts.poppins(),
+                  ),
+                ),
+              );
+            }
+          },
+        )
+            : ListView.separated(
+          itemCount: addresses.length + 1, // ➕ one extra for the button
+          separatorBuilder: (_, __) => const SizedBox(height: 16),
+          itemBuilder: (context, index) {
+            if (index < addresses.length) {
+              final address = addresses[index];
+              return _AddressTile(address: address);
+            } else {
+              // ➕ Add button after the last address
+              return Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      final result = await Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AddressLocationScreen(),
+                        ),
+                      );
+                      if (result != null && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Address saved successfully.',
+                              style: GoogleFonts.poppins(),
+                            ),
                           ),
                         );
-                        if (created != null && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Address saved successfully.',
-                                style: GoogleFonts.poppins(),
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                    )
-                  : ListView.separated(
-                      itemBuilder: (context, index) {
-                        final address = addresses[index];
-                        return _AddressTile(address: address);
-                      },
-                      separatorBuilder: (_, __) => const SizedBox(height: 16),
-                      itemCount: addresses.length,
-                    ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  final result = await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AddressLocationScreen(),
-                    ),
-                  );
-                  if (result != null && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Address saved successfully.',
-                          style: GoogleFonts.poppins(),
-                        ),
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryGreen,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryGreen,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Text(
+                      'Add New Address',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
-                child: Text(
-                  'Add New address',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
+              );
+            }
+          },
         ),
       ),
     );
+
   }
 }
 
@@ -125,102 +119,52 @@ class _AddressTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: Colors.grey.shade400),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _primaryGreen.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  address.tagLabel,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _primaryGreen,
-                  ),
-                ),
+          Expanded(
+            child: Text(
+              address.fullAddress,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Colors.black87,
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () async {
-                  final updated = await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AddressFormScreen(address: address),
-                    ),
-                  );
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final updated = await Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AddressFormScreen(address: address),
+                ),
+              );
 
-                  if (updated != null && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Address updated.',
-                          style: GoogleFonts.poppins(),
-                        ),
-                      ),
-                    );
-                  }
-                },
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: _primaryGreen),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
+              if (updated != null && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Address updated.',
+                      style: GoogleFonts.poppins(),
+                    ),
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                ),
-                child: Text(
-                  'Edit',
-                  style: GoogleFonts.poppins(
-                    color: _primaryGreen,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                );
+              }
+            },
+            style: TextButton.styleFrom(
+              backgroundColor: _primaryGreen,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+              shape: const StadiumBorder(),
+              textStyle: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
-            ],
+            ),
+            child: const Text('Edit'),
           ),
-          const SizedBox(height: 12),
-          Text(
-            address.fullAddress,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: Colors.black87,
-            ),
-          ),
-          if (address.receiverName != null &&
-              address.receiverName!.trim().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Receiver: ${address.receiverName}',
-              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
-            ),
-          ],
-          if (address.receiverPhone != null &&
-              address.receiverPhone!.trim().isNotEmpty)
-            Text(
-              'Phone: ${address.receiverPhone}',
-              style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
-            ),
         ],
       ),
     );
