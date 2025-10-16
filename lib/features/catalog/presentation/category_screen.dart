@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/state/app_state.dart';
 import '../../../screens/product_detail_screen.dart';
+import '../../search/presentation/catalog_search_screen.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key, required this.category});
@@ -760,7 +761,13 @@ class _CategoryAppBar extends StatelessWidget implements PreferredSizeWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.search_rounded, color: Colors.black87),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const CatalogSearchScreen(),
+                ),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(
