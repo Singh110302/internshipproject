@@ -1,171 +1,160 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
-import '../../dashboard/presentation/home_screen.dart';
 import 'order_tracking_screen.dart';
 
-const Color _successGreen = Color(0xFF0B5B29);
-const Color _mutedText = Color(0xFF6B7280);
-const Color _cardBorder = Color(0xFFE5E7EB);
 
 class OrderSuccessScreen extends StatelessWidget {
-  const OrderSuccessScreen({super.key, required this.order});
+  const OrderSuccessScreen({super.key, this.order, this.orderId});
 
-  final Order order;
+  final Order? order;
+  final String? orderId;
 
   @override
   Widget build(BuildContext context) {
-    final createdAt = order.createdAt;
-    final estimatedDelivery = createdAt.add(const Duration(days: 7));
-    final trackingId = '#PRW-SHIP-${order.id.hashCode.abs()}';
+    final appState = context.watch<AppState>();
+    final resolvedOrder =
+        order ??
+        (orderId != null ? appState.getOrderById(orderId!) : null) ??
+        (appState.orders.isNotEmpty ? appState.orders.first : null);
+
+    if (resolvedOrder == null) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 1,
+          foregroundColor: Colors.black,
+          title: Text(
+            'Order Status',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        body: Center(
+          child: Text(
+            'No order details available.',
+            style: GoogleFonts.poppins(fontSize: 14),
+          ),
+        ),
+      );
+    }
+
+    final subtotal = resolvedOrder.items.fold<double>(
+      0,
+      (sum, item) => sum + item.lineTotal,
+    );
+    final estimatedDelivery = resolvedOrder.createdAt.add(
+      const Duration(days: 5),
+    );
+    final deliveryStart = resolvedOrder.createdAt.add(const Duration(days: 3));
+    final deliveryWindow =
+        '${_formatDate(deliveryStart)} - ${_formatDate(estimatedDelivery)}';
+    final trackingNumber =
+        '#PRW-SHIP-${resolvedOrder.id.hashCode.abs().toString().padLeft(6, '0')}';
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _TopBar(onBack: () => Navigator.of(context).pop()),
-              const SizedBox(height: 22),
-              const _SuccessBadge(),
-              const SizedBox(height: 22),
-              Center(
-                child: Text(
-                  'Order Successfully \nPlaced!',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: _successGreen,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 26),
-              _SummaryCard(order: order),
-              const SizedBox(height: 16),
-              _DetailsCard(order: order),
-              const SizedBox(height: 16),
-              _ShippingCard(
-                deliveryDate: estimatedDelivery,
-                trackingId: trackingId,
-                onTrack: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (_) => OrderTrackingScreen(orderId: order.id),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 28),
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const HomeScreen()),
-                    (route) => false,
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _successGreen,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                ),
-                child: Text(
-                  'Continue Shopping',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 2,
+        foregroundColor: Colors.black,
+        centerTitle: true,
+        title: Text(
+          'Order Status',
+          style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SuccessHeader(orderId: resolvedOrder.id),
+            const SizedBox(height: 24),
+            _OrderSummaryCard(order: resolvedOrder),
+            const SizedBox(height: 12),
+            _OrderDetailsCard(order: resolvedOrder, subtotal: subtotal),
+            const SizedBox(height: 16),
+            _ShippingInfoCard(
+              orderId: resolvedOrder.id,
+              trackingNumber: trackingNumber,
+              deliveryWindow: deliveryWindow,
+            ),
+            const SizedBox(height: 32),
+            _GradientButton(
+              label: 'Continue Shopping',
+              onTap: () {
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack});
+class _SuccessHeader extends StatelessWidget {
+  const _SuccessHeader({required this.orderId});
 
-  final VoidCallback onBack;
+  final String orderId;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        GestureDetector(
-          onTap: onBack,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              size: 18,
-              color: Colors.black87,
+        Container(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: Image.asset(
+              'assets/success_new.png',
+              width: 110,
+              height: 110,
+              fit: BoxFit.contain,
             ),
           ),
         ),
-        const CircleAvatar(
-          radius: 22,
-          backgroundImage: AssetImage('assets/profile1.png'),
+        Text(
+          'Order Successfully Placed!',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            color: Colors.black,
+          ),
         ),
+        const SizedBox(height: 8),
       ],
     );
   }
 }
 
-class _SuccessBadge extends StatelessWidget {
-  const _SuccessBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 110,
-        height: 110,
-        child: Image.asset('assets/complete_order.png')
-      ),
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.order});
+class _OrderSummaryCard extends StatelessWidget {
+  const _OrderSummaryCard({required this.order});
 
   final Order order;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 18),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.transparent, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -175,93 +164,115 @@ class _SummaryCard extends StatelessWidget {
           Text(
             'Order Summary',
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Colors.black,
             ),
           ),
-          const SizedBox(height: 8),
-          Column(
-            children: order.items
-                .map(
-                  (item) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(
+          const SizedBox(height: 14),
+          ...order.items.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final isLast = index == order.items.length - 1;
+
+            return Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _ItemAvatar(name: item.name),
+                    _ItemThumbnail(name: item.name),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        '${item.name}${item.quantity > 1 ? ' × ${item.quantity}' : ''}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.black87,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Qty: ${item.quantity}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _CoinAmountText(
+                      amount: item.lineTotal,
+                      textStyle: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black,
                       ),
                     ),
                   ],
                 ),
-              ),
-            )
-                .toList(),
-          ),
+                if (!isLast)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Divider(height: 1),
+                  ),
+              ],
+            );
+          }),
         ],
       ),
     );
   }
 }
 
-
-class _DetailsCard extends StatelessWidget {
-  const _DetailsCard({required this.order});
+class _OrderDetailsCard extends StatelessWidget {
+  const _OrderDetailsCard({required this.order, required this.subtotal});
 
   final Order order;
+  final double subtotal;
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate =
-        '${order.createdAt.day.toString().padLeft(2, '0')} ${_monthLabel(order.createdAt.month)}, ${order.createdAt.year}';
-    final subtotal = order.total - order.platformFee - order.deliveryCharge;
+    final createdLabel = _formatDate(order.createdAt);
+    final deliveryChargeLabel = order.deliveryCharge == 0
+        ? 'FREE'
+        : _formatCurrency(order.deliveryCharge);
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.transparent, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// Card title
           Text(
             'Order Details',
             style: GoogleFonts.poppins(
-              fontSize: 14,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Colors.black,
             ),
           ),
-          const SizedBox(height: 10),
-
-          /// Details list
+          const SizedBox(height: 12),
           _DetailRow(label: 'Subtotal', value: _formatCurrency(subtotal)),
+          const SizedBox(height: 6),
+          _DetailRow(label: 'Order ID', value: order.id),
+          _DetailRow(label: 'Placed On', value: createdLabel),
+          const SizedBox(height: 12),
+          const Divider(color:Color(0xFFF2F4F6), thickness: 1),
           const SizedBox(height: 8),
-          _DetailRow(label: 'Order', value: '#${order.id}'),
-          _DetailRow(label: 'Date', value: formattedDate),
-          _DetailRow(label: 'Shipping', value: 'Standard'),
-          _DetailRow(label: 'Payment', value: 'Mastercard **** 4587'),
-          const Divider(height: 20, color: Color(0xFFE5E5E5)),
-
-          /// Total amount row
           _DetailRow(
             label: 'Total',
             value: _formatCurrency(order.total),
@@ -273,163 +284,151 @@ class _DetailsCard extends StatelessWidget {
   }
 }
 
-
-class _ShippingCard extends StatelessWidget {
-  const _ShippingCard({
-    required this.deliveryDate,
-    required this.trackingId,
-    required this.onTrack,
+class _ShippingInfoCard extends StatelessWidget {
+  const _ShippingInfoCard({
+    required this.orderId,
+    required this.trackingNumber,
+    required this.deliveryWindow,
   });
 
-  final DateTime deliveryDate;
-  final String trackingId;
-  final VoidCallback onTrack;
+  final String orderId;
+  final String trackingNumber;
+  final String deliveryWindow;
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate =
-        '${deliveryDate.day.toString().padLeft(2, '0')} ${_monthLabel(deliveryDate.month)} ${deliveryDate.year}';
-
     return Container(
-
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.transparent, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            blurRadius: 14,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// Title + Date in one line
-          Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Text(
-                'Shipping Delivery:  ',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black87,
-                ),
+          Text.rich(
+            TextSpan(
+              text: 'Shipping Delivery: ',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Colors.black,
               ),
-              Text(
-                'Expected: $formattedDate',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: Colors.black54,
+              children: [
+                TextSpan(
+                  text: deliveryWindow,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey.shade800,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-           Divider(color: Colors.grey.shade200,),
-          const SizedBox(height: 14),
-
-          /// Tracking + Button Row
+          const SizedBox(height: 10),
+           Divider(color:Color(0xFFF2F4F6), thickness: 1),
           Row(
             children: [
               Expanded(
-                child: RichText(
-                  text: TextSpan(
+                child: Text.rich(
+                  TextSpan(
                     text: 'Tracking ',
-                    style:
-                    GoogleFonts.poppins(fontSize: 13, color: Colors.black87),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontWeight: FontWeight.w500,
+                    ),
                     children: [
                       TextSpan(
-                        text: trackingId,
+                        text: trackingNumber,
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: const Color(0xFF159947),
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF1EB980),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              SizedBox(
-                height: 40,
-                child: ElevatedButton(
-                  onPressed: onTrack,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _successGreen,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                  ),
-                  child: Text(
-                    'Track Order',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+              _GradientButton(
+                label: 'Track Order',
+                width: 110,
+                textStyle: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
                 ),
+                borderRadius: 10,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => OrderTrackingScreen(orderId: orderId),
+                    ),
+                  );
+                },
               ),
             ],
           ),
         ],
       ),
-
     );
   }
 }
 
+class _GradientButton extends StatelessWidget {
+  const _GradientButton({
+    required this.label,
+    required this.onTap,
+    this.width,
+    this.padding = const EdgeInsets.symmetric(vertical: 16),
+    this.textStyle,
+    this.borderRadius = 30,
+  });
 
-class _CardWrapper extends StatelessWidget {
-  const _CardWrapper({required this.title, this.subtitle, required this.child});
-
-  final String title;
-  final String? subtitle;
-  final Widget child;
+  final String label;
+  final VoidCallback onTap;
+  final double? width;
+  final EdgeInsetsGeometry padding;
+  final TextStyle? textStyle;
+  final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+      width: width ?? double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: Color(0xFF09580C),
+        borderRadius: BorderRadius.circular(borderRadius),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
+      child: FilledButton(
+        onPressed: onTap,
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          padding: padding,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(borderRadius),
           ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              subtitle!,
-              style: GoogleFonts.poppins(fontSize: 12, color: _mutedText),
-            ),
-          ],
-          const SizedBox(height: 12),
-          child,
-        ],
+        ),
+        child: Text(
+          label,
+          style:
+              textStyle ??
+              GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+        ),
       ),
     );
   }
@@ -449,13 +448,13 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final baseStyle = GoogleFonts.poppins(
-      fontSize: 11,
-      color: emphasize ? Colors.black : _mutedText,
+      fontSize: emphasize ? 14 : 13,
+      color: emphasize ? Colors.black : Colors.black87,
       fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -467,49 +466,79 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _ItemAvatar extends StatelessWidget {
-  const _ItemAvatar({required this.name});
+class _ItemThumbnail extends StatelessWidget {
+  const _ItemThumbnail({required this.name});
 
   final String name;
 
   @override
   Widget build(BuildContext context) {
     final asset = _thumbnailForName(name);
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _cardBorder),
-      ),
-      alignment: Alignment.center,
-      child: asset != null
-          ? Image.asset(asset, width: 30, height: 30, fit: BoxFit.contain)
-          : Text(
-              name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 48,
+        height: 48,
+        color: const Color(0xFFF6F7FB),
+        alignment: Alignment.center,
+        child: asset != null
+            ? Image.asset(asset, fit: BoxFit.cover)
+            : Text(
+                name.isNotEmpty ? name[0].toUpperCase() : '?',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
               ),
-            ),
+      ),
     );
   }
 }
 
-String? _thumbnailForName(String name) {
-  final normalized = name.toLowerCase();
-  if (normalized.contains('notebook') || normalized.contains('book')) {
-    return 'assets/books.png';
+class _CoinAmountText extends StatelessWidget {
+  const _CoinAmountText({
+    required this.amount,
+    this.textStyle,
+    this.iconSize = 16,
+    this.iconColor,
+  });
+
+  final double amount;
+  final TextStyle? textStyle;
+  final double iconSize;
+  final Color? iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.asset(
+          'assets/icons/prontow_coin.png',
+          height: iconSize,
+          width: iconSize,
+          color: iconColor,
+        ),
+        const SizedBox(width: 4),
+        Text(_formatNumber(amount), style: textStyle),
+      ],
+    );
   }
-  if (normalized.contains('gem') || normalized.contains('stone')) {
-    return 'assets/gemstones.png';
-  }
-  return null;
 }
 
-String _monthLabel(int month) {
+String _formatNumber(double value) {
+  if (value == value.roundToDouble()) {
+    return value.toStringAsFixed(0);
+  }
+  return value.toStringAsFixed(2);
+}
+
+String _formatCurrency(double value) {
+  return '₹${_formatNumber(value)}';
+}
+
+String _formatDate(DateTime date) {
   const months = [
     'Jan',
     'Feb',
@@ -524,9 +553,17 @@ String _monthLabel(int month) {
     'Nov',
     'Dec',
   ];
-  return months[month - 1];
+  final month = months[date.month - 1];
+  return '$month ${date.day}, ${date.year}';
 }
 
-String _formatCurrency(double value) {
-  return '₹ ${value.toStringAsFixed(2)}';
+String? _thumbnailForName(String name) {
+  final normalized = name.toLowerCase();
+  if (normalized.contains('notebook') || normalized.contains('book')) {
+    return 'assets/books.png';
+  }
+  if (normalized.contains('gem') || normalized.contains('stone')) {
+    return 'assets/gemstones.png';
+  }
+  return null;
 }

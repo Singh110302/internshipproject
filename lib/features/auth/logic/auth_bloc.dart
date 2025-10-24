@@ -12,6 +12,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSplashCompleted>(_onSplashCompleted);
     on<AuthMobileNumberChanged>(_onMobileNumberChanged);
     on<AuthRequestOtp>(_onRequestOtp);
+    on<AuthEditMobileRequested>(_onEditMobileRequested);
     on<AuthVerifyOtp>(_onVerifyOtp);
     on<AuthProfileSubmitted>(_onProfileSubmitted);
   }
@@ -121,6 +122,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await Future.delayed(const Duration(seconds: 2));
 
     emit(state.copyWith(isLoading: false, status: AuthStatus.otpSent));
+  }
+
+  void _onEditMobileRequested(
+    AuthEditMobileRequested event,
+    Emitter<AuthState> emit,
+  ) {
+    emit(
+      state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isLoading: false,
+        errorMessage: () => null,
+      ),
+    );
   }
 
   Future<void> _onVerifyOtp(

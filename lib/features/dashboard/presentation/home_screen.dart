@@ -769,27 +769,50 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                        Wrap(
+                          spacing: 8 * spacingScale,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(
-                              '₹${product['price']}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14 * textScale,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF111111),
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 14,
+                                  width: 14,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${product['price']}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14 * textScale,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF111111),
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(width: 6 * spacingScale),
-                            Text(
-                              '₹${product['mrp']}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13 * textScale,
-                                color: const Color(0xFF8A8A8A),
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 13,
+                                  width: 13,
+                                  color: const Color(0xFF8A8A8A),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${product['mrp']}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13 * textScale,
+                                    color: const Color(0xFF8A8A8A),
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(width: 24 * spacingScale),
                             Text(
                               product['discount'] as String,
                               style: GoogleFonts.poppins(

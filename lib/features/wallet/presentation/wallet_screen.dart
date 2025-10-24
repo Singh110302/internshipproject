@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
 import 'add_money_screen.dart';
+import 'loss_protection_info_screen.dart';
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key, this.onClose});
@@ -11,9 +12,17 @@ class WalletScreen extends StatelessWidget {
   final VoidCallback? onClose;
 
   static const Color _primaryGreen = Color(0xFF1A5A0A);
-  static const Color _lightGrey = Color(0xFFF6F7FB);
-  static const Color _borderGrey = Color(0xFFE5E7EB);
+  static const Color _shoppingAccent = Color(0xFF8D9713);
+  static const Color _warningRed = Color(0xFFD63247);
+  static const Color _tokenCardBg = Color(0xFFF9E6F5);
+  static const Color _tokenButtonBg = Color(0xFFE8D6FF);
+  static const Color _tokenButtonText = Color(0xFF7C4DFF);
+  static const Color _cashCardBg = Color(0xFFE6F9E1);
+  static const Color _cashButtonBg = Color(0xFF4CD964);
+  static const Color _cashButtonText = Color(0xFF114421);
+  static const Color _quickLinkIconBg = Color(0xFFF2F4F8);
   static const Color _mutedText = Color(0xFF6B7280);
+  static const Color _borderGrey = Color(0xFFE5E7EB);
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +30,14 @@ class WalletScreen extends StatelessWidget {
     final walletBalance = appState.walletBalance;
     final shoppingCredits = walletBalance.round();
     final transactions = appState.walletTransactions;
-    final freeGameTokens =
-        appState.gameWalletPromotionalBalance.round().clamp(0, 999999);
-    final winningGameTokens =
-        appState.gameWalletWinningsBalance.round().clamp(0, 999999);
+    final freeGameTokens = appState.gameWalletPromotionalBalance.round().clamp(
+      0,
+      999999,
+    );
+    final winningGameTokens = appState.gameWalletWinningsBalance.round().clamp(
+      0,
+      999999,
+    );
     final cashWinnings = appState.gameWalletDepositBalance;
 
     return Scaffold(
@@ -63,6 +76,15 @@ class WalletScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(
+              'Shopping Credits',
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: _shoppingAccent,
+              ),
+            ),
+            const SizedBox(height: 12),
             _ShoppingCreditsCard(
               credits: shoppingCredits,
               onTopUp: () {
@@ -71,22 +93,22 @@ class WalletScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 12),
+            const _LossProtectionBanner(),
+            const SizedBox(height: 28),
             Text(
-              'Game Tokens',
+              'Game tokens',
               style: GoogleFonts.poppins(
-                fontSize: 17,
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: const Color(0xFF6E3FFD),
               ),
             ),
-            const SizedBox(height: 16),
-            _GameTokenTile(
-              title: 'Free Game tokens',
-              value: freeGameTokens.toString(),
-              asset: 'assets/g_logo.png',
-              actionLabel: 'Earn More',
-              onAction: () {
+            const SizedBox(height: 14),
+            _GameTokensCard(
+              freeTokens: freeGameTokens,
+              winningTokens: winningGameTokens,
+              onFreeAction: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -96,18 +118,7 @@ class WalletScreen extends StatelessWidget {
                   ),
                 );
               },
-            ),
-            const Divider(
-              height: 28,
-              color: Colors.grey,
-              thickness: 1,
-            ),
-            _GameTokenTile(
-              title: 'Winning Game tokens',
-              value: winningGameTokens.toString(),
-              asset: 'assets/g_logo.png',
-              actionLabel: 'Earn More',
-              onAction: () {
+              onWinningAction: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -118,17 +129,17 @@ class WalletScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 26),
             Text(
               'Cash Winnings',
               style: GoogleFonts.poppins(
-                fontSize: 16,
+                fontSize: 20,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: const Color(0xFF8A3FFC),
               ),
             ),
-            const SizedBox(height: 16),
-            _CashWinningsTile(
+            const SizedBox(height: 14),
+            _CashWinningsCard(
               amount: cashWinnings,
               onTransfer: () {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -141,37 +152,52 @@ class WalletScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 30),
-            _LinkTile(
-              label: 'Transactions History',
-              assetIcon: 'assets/trns.png',
-              isLink: true,
-              onTap: () {
-                // Could navigate to transaction history screen.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Transactions history is under development.',
-                      style: GoogleFonts.poppins(),
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-            _LinkTile(
-              label: 'Customer Support',
-              assetIcon: 'assets/profile/Support.png',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Support chat coming soon.',
-                      style: GoogleFonts.poppins(),
-                    ),
-                  ),
-                );
-              },
+            const SizedBox(height: 28),
+            _QuickLinkList(
+              links: [
+                _QuickLinkData(
+                  label: 'Transactions History',
+                  assetIcon: 'assets/icons/wallet_trans.png',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Transactions history is under development.',
+                          style: GoogleFonts.poppins(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                _QuickLinkData(
+                  label: 'Customer Support',
+                  assetIcon: 'assets/icons/wallet_support.png',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Support chat coming soon.',
+                          style: GoogleFonts.poppins(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                _QuickLinkData(
+                  label: 'Withdrawal History',
+                  assetIcon: 'assets/icons/wallet_withdraw.png',
+                  onTap: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Withdrawal history coming soon.',
+                          style: GoogleFonts.poppins(),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ],
         ),
@@ -181,247 +207,58 @@ class WalletScreen extends StatelessWidget {
 }
 
 class _ShoppingCreditsCard extends StatelessWidget {
-  const _ShoppingCreditsCard({
-    required this.credits,
-    required this.onTopUp,
-  });
+  const _ShoppingCreditsCard({required this.credits, required this.onTopUp});
 
   final int credits;
   final VoidCallback onTopUp;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      elevation: 8,
-      shadowColor: Colors.black, // smooth shadow
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: WalletScreen._borderGrey),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 20,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: WalletScreen._lightGrey,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/icons/prontow_coin.png',
-                      width: 42,
-                      height: 42,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 18),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Shopping credits',
-                      style: GoogleFonts.poppins(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      credits.toString(),
-                      style: GoogleFonts.poppins(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: WalletScreen._primaryGreen,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onTopUp,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: WalletScreen._primaryGreen,
-                  shape: const StadiumBorder(),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: Text(
-                  'Top Up',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GameTokenTile extends StatelessWidget {
-  const _GameTokenTile({
-    required this.title,
-    required this.value,
-    required this.asset,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final String title;
-  final String value;
-  final String asset;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: WalletScreen._lightGrey,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Image.asset(
-                asset,
-                width: 40,
-                height: 40,
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  value,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              backgroundColor: const Color(0xFFEBD7FF),
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            ),
-            child: Text(
-              actionLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF6A1B9A),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CashWinningsTile extends StatelessWidget {
-  const _CashWinningsTile({required this.amount, required this.onTransfer});
-
-  final double amount;
-  final VoidCallback onTransfer;
-
-  @override
-  Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 54,
-          height: 54,
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            shape: BoxShape.circle,
-          ),
-          child: Center(
-            child: Image.asset(
-              'assets/money.png',
-              width: 30,
-              height: 30,
-              fit: BoxFit.contain,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 28),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '₹ ${amount.toStringAsFixed(0)}',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black,
-                ),
+              Row(
+                children: [
+                  Image.asset(
+                    'assets/icons/prontow_coin.png',
+                    height: 40,
+                    width: 40,
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    credits.toString(),
+                    style: GoogleFonts.poppins(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                      color: WalletScreen._primaryGreen,
+                    ),
+                  ),
+                ],
               ),
-
             ],
           ),
         ),
-        TextButton(
-          onPressed: onTransfer,
-          style: TextButton.styleFrom(
-            backgroundColor: const Color(0xFF72DE66),
-            shape: const StadiumBorder(),
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+        const SizedBox(width: 12),
+        ElevatedButton(
+          onPressed: onTopUp,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFFF8C94C),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
           ),
           child: Text(
-            'Transfer',
+            'Top Up',
             style: GoogleFonts.poppins(
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: Colors.black,
+              color: const Color(0xFF3D2E00),
             ),
           ),
         ),
@@ -430,183 +267,331 @@ class _CashWinningsTile extends StatelessWidget {
   }
 }
 
-class _LinkTile extends StatelessWidget {
-  const _LinkTile({
-    required this.label,
-    this.leadingIcon,
-    this.assetIcon,
-    this.isLink = false,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData? leadingIcon;
-  final String? assetIcon;
-  final bool isLink;
-  final VoidCallback onTap;
+class _LossProtectionBanner extends StatelessWidget {
+  const _LossProtectionBanner();
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        child: Row(
-          children: [
-            if (assetIcon != null)
-              Image.asset(
-                assetIcon!,
-                width: 26,
-                height: 26,
-                fit: BoxFit.contain,
-              )
-            else if (leadingIcon != null)
-              Icon(
-                leadingIcon,
-                size: 24,
-                color: Colors.black87,
-              ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: isLink ? const Color(0xFF0B63E3) : Colors.black87,
-                  decoration:
-                      isLink ? TextDecoration.underline : TextDecoration.none,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.chevron_right,
-              color: Colors.black87,
-              size: 20,
-            ),
-          ],
+    return Row(
+      children: [
+        Image.asset(
+          'assets/icons/wallet_info.png',
+          color: WalletScreen._warningRed,
+          height: 20,
+          width: 20,
         ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const LossProtectionInfoScreen(),
+                ),
+              );
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    'No money loss protection applied',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: WalletScreen._warningRed,
+                      decoration: TextDecoration.underline,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Image.asset(
+                  'assets/icons/wallet_like.png',
+                  color: WalletScreen._warningRed,
+                  height: 16,
+                  width: 16,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GameTokensCard extends StatelessWidget {
+  const _GameTokensCard({
+    required this.freeTokens,
+    required this.winningTokens,
+    required this.onFreeAction,
+    required this.onWinningAction,
+  });
+
+  final int freeTokens;
+  final int winningTokens;
+  final VoidCallback onFreeAction;
+  final VoidCallback onWinningAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+      decoration: BoxDecoration(
+        color: WalletScreen._tokenCardBg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          _TokenRow(
+            title: 'Free game tokens',
+            value: freeTokens.toString(),
+            asset: 'assets/g_logo.png',
+            onAction: onFreeAction,
+          ),
+          const SizedBox(height: 14),
+          Container(
+            height: 1,
+            color: Colors.black.withOpacity(0.08),
+          ),
+          const SizedBox(height: 14),
+          _TokenRow(
+            title: 'Winning Game tokens',
+            value: winningTokens.toString(),
+            asset: 'assets/g_logo.png',
+            onAction: onWinningAction,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _WalletTransactionTile extends StatelessWidget {
-  const _WalletTransactionTile({required this.transaction});
+class _TokenRow extends StatelessWidget {
+  const _TokenRow({
+    required this.title,
+    required this.value,
+    required this.asset,
+    required this.onAction,
+  });
 
-  final WalletTransaction transaction;
+  final String title;
+  final String value;
+  final String asset;
+  final VoidCallback onAction;
 
   @override
   Widget build(BuildContext context) {
-    final amountColor = Colors.black;
-    final amountPrefix = transaction.isCredit ? '+' : '-';
-    final descriptor = transaction.isCredit ? 'Deposit' : 'Payment';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: WalletScreen._borderGrey),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 6),
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  transaction.title,
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-              Text(
-                '${amountPrefix}₹${transaction.amount.toStringAsFixed(0)}',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 15,
-                  color: amountColor,
-                ),
-              ),
-            ],
+          child: Center(
+            child: Image.asset(
+              asset,
+              width: 32,
+              height: 32,
+              fit: BoxFit.contain,
+            ),
           ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        ),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _formatDateTime(transaction.date),
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
-              ),
-              Text(
-                descriptor,
+                title,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: WalletScreen._mutedText,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                value,
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
                 ),
               ),
             ],
+          ),
+        ),
+        TextButton(
+          onPressed: onAction,
+          style: TextButton.styleFrom(
+            backgroundColor: WalletScreen._tokenButtonBg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: Color(0xFFB282CC), width: .8),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          ),
+          child: Text(
+            'Earn More',
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: WalletScreen._tokenButtonText,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CashWinningsCard extends StatelessWidget {
+  const _CashWinningsCard({required this.amount, required this.onTransfer});
+
+  final double amount;
+  final VoidCallback onTransfer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 110,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: WalletScreen._cashCardBg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+            child: Center(
+              child: Image.asset('assets/money.png', width: 50, height: 50),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Row(
+              children: [
+                const SizedBox(width: 6),
+                Text(
+                  amount.toStringAsFixed(0),
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: onTransfer,
+            style: TextButton.styleFrom(
+              backgroundColor: WalletScreen._cashButtonBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: Colors.black, width: .8),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+            ),
+            child: Text(
+              'Transfer',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: WalletScreen._cashButtonText,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  static String _formatDateTime(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final eventDay = DateTime(date.year, date.month, date.day);
-    final isToday = today == eventDay;
-    final isYesterday = today.subtract(const Duration(days: 1)) == eventDay;
-    final monthNames = const [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
+class _QuickLinkData {
+  const _QuickLinkData({
+    required this.label,
+    required this.assetIcon,
+    required this.onTap,
+  });
 
-    final buffer = StringBuffer();
-    if (isToday) {
-      buffer.write('Today');
-    } else if (isYesterday) {
-      buffer.write('Yesterday');
-    } else {
-      buffer.write('${monthNames[date.month - 1]} ${date.day}');
-    }
+  final String label;
+  final String assetIcon;
+  final VoidCallback onTap;
+}
 
-    buffer.write(' ${_formatTime(date)}');
-    return buffer.toString().trim();
+class _QuickLinkList extends StatelessWidget {
+  const _QuickLinkList({required this.links});
+
+  final List<_QuickLinkData> links;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (int i = 0; i < links.length; i++) ...[
+          _QuickLinkTile(data: links[i]),
+          if (i != links.length - 1) const SizedBox(height: 16),
+        ],
+      ],
+    );
   }
+}
 
-  static String _formatTime(DateTime date) {
-    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
-    final minute = date.minute.toString().padLeft(2, '0');
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-    return '$hour:$minute $period';
+class _QuickLinkTile extends StatelessWidget {
+  const _QuickLinkTile({required this.data});
+
+  final _QuickLinkData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: data.onTap,
+        child: Row(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: WalletScreen._quickLinkIconBg,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+            child: Image.asset(
+              data.assetIcon,
+              width: 40,
+              height: 40,
+              fit: BoxFit.contain,
+            ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                data.label,
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 24, color: Colors.black),
+          ],
+        ),
+      ),
+    );
   }
 }
 

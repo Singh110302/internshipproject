@@ -9,10 +9,7 @@ const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _mutedText = Color(0xFF6B7280);
 
 class WalletPaymentScreen extends StatelessWidget {
-  const WalletPaymentScreen({
-    super.key,
-    required this.amountToPay,
-  });
+  const WalletPaymentScreen({super.key, required this.amountToPay});
 
   final double amountToPay;
 
@@ -67,7 +64,7 @@ class WalletPaymentScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
+                      color: Colors.black.withOpacity(0.12),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -78,60 +75,81 @@ class WalletPaymentScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 70,
-                      height: 70,
+                      width: 100,
+                      height: 100,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEFF7EE),
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Center(
                         child: Image.asset(
-                          'assets/icons/wallet_icon.png',
-                          width: 40,
-                          height: 40,
+                          'assets/icons/wallet_new.png',
+                          width: 110,
+                          height: 110,
                           fit: BoxFit.contain,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 20),
+                    const SizedBox(width: 40),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Current Balance',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _mutedText,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '₹${_formatAmount(balance)}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              color: _primaryGreen,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Current Coins',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _mutedText,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$coins Coins',
+                            'Current Shopping Coins',
                             style: GoogleFonts.poppins(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
-                              color: _primaryGreen,
+                              color: Colors.black87,
                             ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/icons/prontow_coin.png',
+                                height: 22,
+                                width: 22,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _formatAmount(balance),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w600,
+                                  color: _primaryGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Current Coins',
+                            style: GoogleFonts.roboto(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/g_logo.png',
+                                height: 20,
+                                width: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '$coins',
+                                style: GoogleFonts.roboto(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  color: _primaryGreen,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -160,7 +178,6 @@ class WalletPaymentScreen extends StatelessWidget {
                     color: _mutedText,
                   ),
                 ),
-              const Spacer(),
               ElevatedButton(
                 onPressed: canPay
                     ? () => _handlePayment(context, amountToPay)
@@ -168,16 +185,36 @@ class WalletPaymentScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
                   disabledBackgroundColor: _primaryGreen.withOpacity(0.4),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: const StadiumBorder(),
                 ),
-                child: Text(
-                  'Pay ₹${_formatAmount(amountToPay)}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Pay ',
+                      style: GoogleFonts.roboto(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Image.asset(
+                      'assets/icons/prontow_coin.png',
+                      height: 25,
+                      width: 25,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _formatAmount(amountToPay),
+                      style: GoogleFonts.roboto(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -215,16 +252,11 @@ class WalletPaymentScreen extends StatelessWidget {
     }
 
     if (amount > 0) {
-      appState.addWalletDebit(
-        amount: amount,
-        title: 'Order Payment',
-      );
+      appState.addWalletDebit(amount: amount, title: 'Order Payment');
     }
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => OrderSuccessScreen(order: order),
-      ),
+      MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
     );
   }
 }

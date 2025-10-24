@@ -195,8 +195,9 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final itemList =
-        appState.getCatalogItems(widget.category).toList(growable: false);
+    final itemList = appState
+        .getCatalogItems(widget.category)
+        .toList(growable: false);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -258,10 +259,7 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
 
 /// PRODUCT CARD
 class _ListingProductCard extends StatelessWidget {
-  const _ListingProductCard({
-    required this.item,
-    required this.allItems,
-  });
+  const _ListingProductCard({required this.item, required this.allItems});
 
   final CatalogItem item;
   final List<CatalogItem> allItems;
@@ -464,22 +462,45 @@ class _ListingProductCard extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              '₹${item.price.toStringAsFixed(0)}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14 * textScale,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF111111),
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 14,
+                                  width: 14,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  item.price.toStringAsFixed(0),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14 * textScale,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF111111),
+                                  ),
+                                ),
+                              ],
                             ),
                             SizedBox(width: 6 * spacingScale),
-                            Text(
-                              '₹${item.mrp.toStringAsFixed(0)}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13 * textScale,
-                                color: const Color(0xFF8A8A8A),
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 13,
+                                  width: 13,
+                                  color: const Color(0xFF8A8A8A),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  item.mrp.toStringAsFixed(0),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13 * textScale,
+                                    color: const Color(0xFF8A8A8A),
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -763,9 +784,7 @@ class _CategoryAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const Icon(Icons.search_rounded, color: Colors.black87),
             onPressed: () {
               Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const CatalogSearchScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const CatalogSearchScreen()),
               );
             },
           ),

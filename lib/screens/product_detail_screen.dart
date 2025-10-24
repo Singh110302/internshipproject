@@ -27,7 +27,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _gallery = List<String>.from(widget.product['gallery'] ?? [widget.product['image']]);
+    _gallery = List<String>.from(
+      widget.product['gallery'] ?? [widget.product['image']],
+    );
   }
 
   @override
@@ -44,7 +46,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 18),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.black87,
+            size: 18,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -82,11 +88,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             _buildConfidenceSection(textTheme),
             if (suggestions.isNotEmpty) ...[
               const SizedBox(height: 28),
-              Divider(color: Colors.grey,),
+              Divider(color: Colors.grey),
               const SizedBox(height: 8),
               Text(
                 'You might also like',
-                style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
+                style: textTheme.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -95,7 +105,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   scrollDirection: Axis.horizontal,
                   itemCount: suggestions.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 14),
-                  itemBuilder: (context, index) => _SuggestionCard(item: suggestions[index]),
+                  itemBuilder: (context, index) =>
+                      _SuggestionCard(item: suggestions[index]),
                 ),
               ),
             ],
@@ -155,7 +166,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
               child: Icon(
                 _isFavourite ? Icons.favorite : Icons.favorite_border,
-                color: _isFavourite ? const Color(0xFFEB4D8A) : Colors.grey.shade600,
+                color: _isFavourite
+                    ? const Color(0xFFEB4D8A)
+                    : Colors.grey.shade600,
               ),
             ),
           ),
@@ -169,7 +182,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 _gallery.length,
-                    (index) => AnimatedContainer(
+                (index) => AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 4),
                   width: index == _currentPage ? 12 : 8,
@@ -188,8 +201,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-
-
   Widget _buildTitleSection(TextStyle textTheme) {
     final price = widget.product['price'];
     final mrp = widget.product['mrp'];
@@ -202,28 +213,63 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       children: [
         Text(
           widget.product['title'] as String,
-          style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87),
+          style: textTheme.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            Text(
-              '₹$price',
-              style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/icons/prontow_coin.png',
+                  height: 16,
+                  width: 16,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$price',
+                  style: textTheme.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              '₹$mrp',
-              style: textTheme.copyWith(
-                fontSize: 16,
-                color: Colors.grey,
-                decoration: TextDecoration.lineThrough,
-              ),
+            const SizedBox(width: 10),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/icons/prontow_coin.png',
+                  height: 15,
+                  width: 15,
+                  color: Colors.grey,
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  '$mrp',
+                  style: textTheme.copyWith(
+                    fontSize: 16,
+                    color: Colors.grey,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Text(
               discount as String,
-              style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.black),
+              style: textTheme.copyWith(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.black,
+              ),
             ),
             const Spacer(),
             Text(
@@ -235,7 +281,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(width: 4),
             Text(
               rating,
-              style: textTheme.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+              style: textTheme.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -249,12 +298,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       children: [
         Text(
           'About these ${widget.product['title']}',
-          style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87),
+          style: textTheme.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 10),
         Text(
           widget.product['description'] as String,
-          style: textTheme.copyWith(fontSize: 14, color: Colors.black87, height: 1.55),
+          style: textTheme.copyWith(
+            fontSize: 14,
+            color: Colors.black87,
+            height: 1.55,
+          ),
         ),
       ],
     );
@@ -274,15 +331,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-
-
   Widget _buildQuantityPicker(TextStyle textTheme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           'Quantity',
-          style: textTheme.copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.black87),
+          style: textTheme.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 8),
         Container(
@@ -300,7 +359,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   .map(
                     (value) => DropdownMenuItem<int>(
                       value: value,
-                      child: Text('Quantity: $value', style: textTheme.copyWith(fontSize: 14)),
+                      child: Text(
+                        'Quantity: $value',
+                        style: textTheme.copyWith(fontSize: 14),
+                      ),
                     ),
                   )
                   .toList(),
@@ -325,7 +387,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           onPressed: () {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('${widget.product['title']} added to cart ($_quantity pc)'),
+                content: Text(
+                  '${widget.product['title']} added to cart ($_quantity pc)',
+                ),
                 duration: const Duration(seconds: 1),
               ),
             );
@@ -336,7 +400,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: const StadiumBorder(),
           ),
-          child: Text('Add to cart', style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
+          child: Text(
+            'Add to cart',
+            style: textTheme.copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         const SizedBox(height: 12),
         ElevatedButton(
@@ -347,7 +417,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             shape: const StadiumBorder(),
           ),
-          child: Text('Buy Now', style: textTheme.copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
+          child: Text(
+            'Buy Now',
+            style: textTheme.copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ],
     );
@@ -355,10 +431,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildConfidenceSection(TextStyle textTheme) {
     final items = [
-      const _ConfidenceItem(icon: Icons.local_shipping_outlined, label: 'Free Delivery'),
-      const _ConfidenceItem(icon: Icons.lock_outline, label: 'Secure transactions'),
-      _ConfidenceItem(icon: Icons.backpack_outlined, label: 'Non-Returnable',),
-      const _ConfidenceItem(icon: Icons.verified_user_outlined, label: 'Warranty Policy'),
+      const _ConfidenceItem(
+        icon: Icons.local_shipping_outlined,
+        label: 'Free Delivery',
+      ),
+      const _ConfidenceItem(
+        icon: Icons.lock_outline,
+        label: 'Secure transactions',
+      ),
+      _ConfidenceItem(icon: Icons.backpack_outlined, label: 'Non-Returnable'),
+      const _ConfidenceItem(
+        icon: Icons.verified_user_outlined,
+        label: 'Warranty Policy',
+      ),
     ];
 
     return Column(
@@ -366,17 +451,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       children: [
         Text(
           'Shop with confidence',
-          style: textTheme.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
+          style: textTheme.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
         ),
         const SizedBox(height: 9),
         Wrap(
           runSpacing: 4,
           spacing: 25,
-          children: items
-              .map(
-                (item) => _ConfidenceTile(item: item),
-              )
-              .toList(),
+          children: items.map((item) => _ConfidenceTile(item: item)).toList(),
         ),
       ],
     );
@@ -404,10 +489,7 @@ class _ConfidenceTile extends StatelessWidget {
           Container(
             height: 38,
             width: 45,
-            decoration: BoxDecoration(
-
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
             child: Icon(item.icon, size: 20, color: Colors.black),
           ),
           Expanded(
@@ -431,8 +513,9 @@ class _SuggestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double cardHeight =
-        constraints.maxHeight.isFinite ? constraints.maxHeight : 300;
+        final double cardHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 300;
 
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
@@ -441,18 +524,24 @@ class _SuggestionCard extends StatelessWidget {
         }
 
         final double imageHeight = clampValue(
-            cardHeight * 0.44, cardHeight * 0.3, cardHeight * 0.55);
+          cardHeight * 0.44,
+          cardHeight * 0.3,
+          cardHeight * 0.55,
+        );
         final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
-        final double contentTopPadding =
-        clampValue(cardHeight * 0.02, 4, 18);
-        final double spacingScale =
-        clampValue(cardHeight / 300, 0.5, 1.0);
-        final double textScale =
-        clampValue(cardHeight / 300, 0.65, 1.0);
-        final double buttonBottomPadding =
-        clampValue(cardHeight * 0.025, 4, 16);
-        final double buttonVerticalPadding =
-        clampValue(cardHeight * 0.02, 4, 10);
+        final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
+        final double spacingScale = clampValue(cardHeight / 300, 0.5, 1.0);
+        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
+        final double buttonBottomPadding = clampValue(
+          cardHeight * 0.025,
+          4,
+          16,
+        );
+        final double buttonVerticalPadding = clampValue(
+          cardHeight * 0.02,
+          4,
+          10,
+        );
 
         return InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -472,10 +561,7 @@ class _SuggestionCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: const Color(0xFFBDBDBD),
-                width: 0.5,
-              ),
+              border: Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
@@ -493,8 +579,9 @@ class _SuggestionCard extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       ClipRRect(
-                        borderRadius:
-                        const BorderRadius.vertical(top: Radius.circular(22)),
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(22),
+                        ),
                         child: Container(
                           width: double.infinity,
                           color: Colors.grey[200],
@@ -565,22 +652,45 @@ class _SuggestionCard extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              '₹${item['price']}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 14 * textScale,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF111111),
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 14,
+                                  width: 14,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${item['price']}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 14 * textScale,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF111111),
+                                  ),
+                                ),
+                              ],
                             ),
                             SizedBox(width: 6 * spacingScale),
-                            Text(
-                              '₹${item['mrp']}',
-                              style: GoogleFonts.poppins(
-                                fontSize: 13 * textScale,
-                                color: const Color(0xFF8A8A8A),
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 13,
+                                  width: 13,
+                                  color: const Color(0xFF8A8A8A),
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  '${item['mrp']}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 13 * textScale,
+                                    color: const Color(0xFF8A8A8A),
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
                             ),
                             if (item['discount'] != null) ...[
                               SizedBox(width: 6 * spacingScale),
@@ -639,8 +749,7 @@ class _SuggestionCard extends StatelessWidget {
 
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content:
-                            Text('${item['title']} added to cart'),
+                            content: Text('${item['title']} added to cart'),
                             duration: const Duration(seconds: 1),
                           ),
                         );
@@ -650,7 +759,8 @@ class _SuggestionCard extends StatelessWidget {
                         foregroundColor: Colors.white,
                         elevation: 5,
                         padding: EdgeInsets.symmetric(
-                            vertical: buttonVerticalPadding),
+                          vertical: buttonVerticalPadding,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -671,4 +781,3 @@ class _SuggestionCard extends StatelessWidget {
     );
   }
 }
-

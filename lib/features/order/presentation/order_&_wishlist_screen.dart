@@ -39,12 +39,15 @@ class OrderScreen extends StatelessWidget {
                 Navigator.of(context).pushReplacement(
                   MaterialPageRoute(builder: (_) => const HomeScreen()),
                 );
-              }
+              },
             ),
           ),
           title: Text(
             'My Orders',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.w600,fontSize: 16),
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+            ),
           ),
           centerTitle: true,
           bottom: PreferredSize(
@@ -169,7 +172,7 @@ class WishlistScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Wishlist',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600,fontSize: 18),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 18),
         ),
         centerTitle: true,
       ),
@@ -223,7 +226,7 @@ class _OrderCard extends StatelessWidget {
     final statusColor = order.currentStage == OrderStage.delivered
         ? const Color(0xFF2E7D32)
         : _primaryDark;
-    final amountText = '₹ ${order.total.toStringAsFixed(2)}';
+    final amountText = order.total.toStringAsFixed(2);
     final previewItems = order.items.take(2).toList();
 
     return Container(
@@ -282,12 +285,23 @@ class _OrderCard extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          amountText,
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              'assets/icons/prontow_coin.png',
+                              height: 16,
+                              width: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              amountText,
+                              style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -604,7 +618,11 @@ class _WishlistCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const Icon(Icons.favorite, color: _accentRed, size: 22),
+                          const Icon(
+                            Icons.favorite,
+                            color: _accentRed,
+                            size: 22,
+                          ),
                         ],
                       ),
 
@@ -630,27 +648,52 @@ class _WishlistCard extends StatelessWidget {
                       // 💰 Price
                       Row(
                         children: [
-                          Text(
-                            '₹${item.price.toStringAsFixed(0)}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/icons/prontow_coin.png',
+                                height: 14,
+                                width: 14,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                item.price.toStringAsFixed(0),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            '₹${item.mrp.toStringAsFixed(0)}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: Colors.grey,
-                              decoration: TextDecoration.lineThrough,
-                            ),
+                          const SizedBox(width: 6),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/icons/prontow_coin.png',
+                                height: 13,
+                                width: 13,
+                                color: Colors.grey,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                item.mrp.toStringAsFixed(0),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
 
-                      const SizedBox(height: 30), // Add extra spacing for button
+                      const SizedBox(
+                        height: 30,
+                      ), // Add extra spacing for button
                     ],
                   ),
 
@@ -686,10 +729,8 @@ class _WishlistCard extends StatelessWidget {
         ),
       ),
     );
-
   }
 }
-
 
 class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({required this.icon, required this.onPressed});

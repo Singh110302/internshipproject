@@ -49,8 +49,10 @@ class _CartScreenState extends State<CartScreen> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final cartItems = appState.cartItems;
-    final totalItems =
-    cartItems.fold<int>(0, (count, item) => count + item.quantity);
+    final totalItems = cartItems.fold<int>(
+      0,
+      (count, item) => count + item.quantity,
+    );
 
     return Scaffold(
       backgroundColor: _lightBackground,
@@ -88,7 +90,7 @@ class _CartScreenState extends State<CartScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(height: 20,),
+                  SizedBox(height: 20),
                   _AddressCard(appState: appState),
                   const SizedBox(height: 16),
                   if (cartItems.isEmpty)
@@ -110,34 +112,35 @@ class _CartScreenState extends State<CartScreen> {
                       duration: const Duration(milliseconds: 300),
                       child: _showPlaceOrderButton
                           ? ElevatedButton(
-                        onPressed: () {
-                          final amountToPay = appState.total;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => WalletPaymentScreen(
-                                amountToPay: amountToPay,
+                              onPressed: () {
+                                final amountToPay = appState.total;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => WalletPaymentScreen(
+                                      amountToPay: amountToPay,
+                                    ),
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryGreen,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 15,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(32),
+                                ),
+                                minimumSize: const Size.fromHeight(52),
                               ),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryGreen,
-                          padding:
-                          const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(32),
-                          ),
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        child: Text(
-                          'Place Order',
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      )
+                              child: Text(
+                                'Place Order',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            )
                           : const SizedBox.shrink(),
                     ),
                   ],
@@ -166,7 +169,10 @@ class _AddressCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: Colors.grey.shade400, width: 1), // Grey border
+        border: Border.all(
+          color: Colors.grey.shade400,
+          width: 1,
+        ), // Grey border
         borderRadius: BorderRadius.circular(12), // Rounded corners
       ),
       child: Row(
@@ -174,10 +180,7 @@ class _AddressCard extends StatelessWidget {
           Expanded(
             child: Text(
               address,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Colors.black87,
-              ),
+              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black87),
             ),
           ),
           const SizedBox(width: 12),
@@ -208,8 +211,6 @@ class _AddressCard extends StatelessWidget {
   }
 }
 
-
-
 class _CartItemTile extends StatelessWidget {
   const _CartItemTile({required this.item});
 
@@ -218,8 +219,8 @@ class _CartItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.read<AppState>();
-    final priceText = '₹${item.price.toStringAsFixed(0)}';
-    final mrpText = '₹${item.mrp.toStringAsFixed(0)}';
+    final priceText = item.price.toStringAsFixed(0);
+    final mrpText = item.mrp.toStringAsFixed(0);
     final discountText = _buildDiscountLabel(item);
 
     return Container(
@@ -248,10 +249,7 @@ class _CartItemTile extends StatelessWidget {
                 width: 95,
                 height: 45,
                 color: Colors.grey.shade200,
-                child: Image.asset(
-                  'assets/notebook.png',
-                  fit: BoxFit.cover,
-                ),
+                child: Image.asset('assets/notebook.png', fit: BoxFit.cover),
               ),
             ),
             const SizedBox(width: 12),
@@ -260,12 +258,14 @@ class _CartItemTile extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center, // 🔹 Center all vertically
+                mainAxisAlignment:
+                    MainAxisAlignment.center, // 🔹 Center all vertically
                 children: [
                   // 🧾 Name + Delete (aligned perfectly in one row)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center, // 🔹 Align text & icon symmetrically
+                    crossAxisAlignment: CrossAxisAlignment
+                        .center, // 🔹 Align text & icon symmetrically
                     children: [
                       Expanded(
                         child: Text(
@@ -282,15 +282,17 @@ class _CartItemTile extends StatelessWidget {
                       IconButton(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: const Icon(Icons.delete_outline,
-                            color: Colors.redAccent, size: 16),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.redAccent,
+                          size: 16,
+                        ),
                         onPressed: () => appState.removeItemFromCart(item.id),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 2), // 🔹 Reduced vertical spacing
-
                   // ⭐ Rating + Reviews
                   Row(
                     children: [
@@ -322,22 +324,45 @@ class _CartItemTile extends StatelessWidget {
                   // 💰 Price Row
                   Row(
                     children: [
-                      Text(
-                        '₹${item.price.toStringAsFixed(0)}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/icons/prontow_coin.png',
+                            height: 14,
+                            width: 14,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            priceText,
+                            style: GoogleFonts.poppins(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '₹${item.mrp.toStringAsFixed(0)}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough,
-                        ),
+                      const SizedBox(width: 6),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/icons/prontow_coin.png',
+                            height: 13,
+                            width: 13,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            mrpText,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: Colors.grey,
+                              decoration: TextDecoration.lineThrough,
+                            ),
+                          ),
+                        ],
                       ),
                       if (_buildDiscountLabel(item) != null) ...[
                         const SizedBox(width: 5),
@@ -350,49 +375,55 @@ class _CartItemTile extends StatelessWidget {
                           ),
                         ),
                       ],
-                  // ➕➖ Quantity Control Buttons
+                      // ➕➖ Quantity Control Buttons
                       SizedBox(width: 30),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Color(0xFF09580C),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: Color(0xFF09580C),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _QuantityButton(
-                          icon: Icons.remove,
-                          onTap: item.quantity > 1
-                              ? () => appState.updateCartQuantity(item.id, item.quantity - 1)
-                              : null,
-                          size: 14,
-                          padding: 2,
-                          // Reduced icon size
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Color(0xFF09580C),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Color(0xFF09580C)),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                          child: Text(
-                            item.quantity.toString(),
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 10,
-                              color: Colors.black,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _QuantityButton(
+                              icon: Icons.remove,
+                              onTap: item.quantity > 1
+                                  ? () => appState.updateCartQuantity(
+                                      item.id,
+                                      item.quantity - 1,
+                                    )
+                                  : null,
+                              size: 14,
+                              padding: 2,
+                              // Reduced icon size
                             ),
-                          ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                item.quantity.toString(),
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 10,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                            _QuantityButton(
+                              icon: Icons.add,
+                              onTap: () => appState.updateCartQuantity(
+                                item.id,
+                                item.quantity + 1,
+                              ),
+                              size: 14,
+                              padding: 2, // Reduced icon size
+                            ),
+                          ],
                         ),
-                        _QuantityButton(
-                          icon: Icons.add,
-                          onTap: () => appState.updateCartQuantity(item.id, item.quantity + 1),
-                          size: 14,
-                          padding: 2,// Reduced icon size
-                        ),
-                      ],
-                    ),
-
-                  ),
+                      ),
                     ],
                   ),
                 ],
@@ -402,8 +433,6 @@ class _CartItemTile extends StatelessWidget {
         ),
       ),
     );
-
-
   }
 
   static String _formatReviewCount(int reviews) {
@@ -426,7 +455,12 @@ class _QuantityButton extends StatelessWidget {
   final double size;
   final double padding;
 
-  const _QuantityButton({required this.icon, this.onTap,this.size = 8,this.padding = 4,});
+  const _QuantityButton({
+    required this.icon,
+    this.onTap,
+    this.size = 8,
+    this.padding = 4,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -449,8 +483,6 @@ class _QuantityButton extends StatelessWidget {
   }
 }
 
-
-
 class _CouponCard extends StatelessWidget {
   const _CouponCard();
 
@@ -469,7 +501,10 @@ class _CouponCard extends StatelessWidget {
         children: [
           Text(
             'Have Coupon?',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16),
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -478,7 +513,10 @@ class _CouponCard extends StatelessWidget {
                 child: TextField(
                   decoration: InputDecoration(
                     hintText: 'Type your coupon code here....',
-                    hintStyle: GoogleFonts.poppins(fontSize: 14, color: Colors.grey),
+                    hintStyle: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Colors.grey,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(12),
@@ -490,18 +528,23 @@ class _CouponCard extends StatelessWidget {
                     ),
                     filled: true,
                     fillColor: Colors.grey[100],
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                   ),
                 ),
               ),
-
 
               ElevatedButton(
                 onPressed: () {},
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
                   minimumSize: const Size(0, 47),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(0),
@@ -516,7 +559,10 @@ class _CouponCard extends StatelessWidget {
                 child: Text(
                   'Apply',
                   style: GoogleFonts.poppins(
-                      color: Colors.white, fontWeight: FontWeight.w500, fontSize: 12),
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ],
@@ -538,12 +584,14 @@ class _SummaryCard extends StatelessWidget {
     final profile = appState.userProfile;
     final totalPriceText = _formatCurrency(appState.subtotal);
     final discountAmount = appState.discount;
-    final discountText =
-        discountAmount > 0 ? '-${_formatCurrency(discountAmount)}' : '-₹0';
+    final discountText = discountAmount > 0
+        ? '-${_formatCurrency(discountAmount)}'
+        : '-₹0';
     final platformText = _formatCurrency(appState.platformFee);
     final deliveryIsFree = appState.deliveryCharge == 0;
-    final deliveryText =
-        deliveryIsFree ? 'FREE' : _formatCurrency(appState.deliveryCharge);
+    final deliveryText = deliveryIsFree
+        ? 'FREE'
+        : _formatCurrency(appState.deliveryCharge);
     final itemLabel = totalItems == 1 ? 'ITEM' : 'ITEMS';
 
     return Container(
@@ -574,18 +622,29 @@ class _SummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       profile['firstName'] ?? 'Guest User',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16),
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 18, color: Colors.grey),
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 18,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            profile['address'] ?? 'Add your address from profile',
-                            style: GoogleFonts.poppins(fontSize: 13, color: Colors.grey[700]),
+                            profile['address'] ??
+                                'Add your address from profile',
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: Colors.grey[700],
+                            ),
                           ),
                         ),
                       ],
@@ -599,7 +658,11 @@ class _SummaryCard extends StatelessWidget {
           const Divider(),
           const SizedBox(height: 12),
           _SummaryRow(label: 'Total price', value: totalPriceText),
-          _SummaryRow(label: 'Discount', value: discountText, valueColor: _dangerRed),
+          _SummaryRow(
+            label: 'Discount',
+            value: discountText,
+            valueColor: _dangerRed,
+          ),
           _SummaryRow(label: 'Platform Fee', value: platformText),
           _SummaryRow(
             label: 'Delivery charge',
@@ -617,11 +680,17 @@ class _SummaryCard extends StatelessWidget {
                 children: [
                   Text(
                     'Total Amount',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 16),
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
                   ),
                   Text(
                     'Total ($totalItems $itemLabel)',
-                    style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      color: Colors.grey[600],
+                    ),
                   ),
                 ],
               ),
@@ -681,7 +750,6 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-
 ///While Cart Is Empty
 class _EmptyCartState extends StatelessWidget {
   const _EmptyCartState();
@@ -694,11 +762,19 @@ class _EmptyCartState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.shopping_cart_outlined, size: 64, color: Colors.grey.shade400),
+          Icon(
+            Icons.shopping_cart_outlined,
+            size: 64,
+            color: Colors.grey.shade400,
+          ),
           const SizedBox(height: 20),
           Text(
             'Your cart is empty',
-            style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black87),
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -711,7 +787,6 @@ class _EmptyCartState extends StatelessWidget {
     );
   }
 }
-
 
 class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({required this.icon, required this.onPressed});

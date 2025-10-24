@@ -28,6 +28,10 @@ class AuthRequestOtp extends AuthEvent {
   const AuthRequestOtp();
 }
 
+class AuthEditMobileRequested extends AuthEvent {
+  const AuthEditMobileRequested();
+}
+
 class AuthVerifyOtp extends AuthEvent {
   const AuthVerifyOtp(this.otp);
 

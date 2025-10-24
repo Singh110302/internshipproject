@@ -237,13 +237,31 @@ class _OrderItemCard extends StatelessWidget {
                 _InfoRow(label: 'Order Date', value: orderDate),
                 _InfoRow(label: 'Status', value: statusLabel),
                 const SizedBox(height: 6),
-                Text(
-                  'Total Amount : ₹${totalAmount.toStringAsFixed(0)}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
-                  ),
+                Row(
+                  children: [
+                    Text(
+                      'Total Amount : ',
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Image.asset(
+                      'assets/icons/prontow_coin.png',
+                      height: 12,
+                      width: 12,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      totalAmount.toStringAsFixed(0),
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
