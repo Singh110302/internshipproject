@@ -246,8 +246,8 @@ class _CartItemTile extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Container(
-                width: 95,
-                height: 45,
+                width: 85,
+                height: 40,
                 color: Colors.grey.shade200,
                 child: Image.asset('assets/notebook.png', fit: BoxFit.cover),
               ),
@@ -579,19 +579,18 @@ class _SummaryCard extends StatelessWidget {
   final AppState appState;
   final int totalItems;
 
+  static const _primaryGreen = Color(0xFF1A5A0A);
+  static const _dangerRed = Color(0xFFE53935);
+
   @override
   Widget build(BuildContext context) {
     final profile = appState.userProfile;
-    final totalPriceText = _formatCurrency(appState.subtotal);
+    final totalPrice = appState.subtotal;
     final discountAmount = appState.discount;
-    final discountText = discountAmount > 0
-        ? '-${_formatCurrency(discountAmount)}'
-        : '-₹0';
-    final platformText = _formatCurrency(appState.platformFee);
-    final deliveryIsFree = appState.deliveryCharge == 0;
-    final deliveryText = deliveryIsFree
-        ? 'FREE'
-        : _formatCurrency(appState.deliveryCharge);
+    final platformFee = appState.platformFee;
+    final deliveryCharge = appState.deliveryCharge;
+    final deliveryIsFree = deliveryCharge == 0;
+    final totalAmount = appState.total;
     final itemLabel = totalItems == 1 ? 'ITEM' : 'ITEMS';
 
     return Container(
@@ -599,11 +598,12 @@ class _SummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey),
+        border: Border.all(color: Colors.black.withOpacity(0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // User Info Row
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -654,24 +654,30 @@ class _SummaryCard extends StatelessWidget {
               ),
             ],
           ),
+
           const SizedBox(height: 16),
           const Divider(),
           const SizedBox(height: 12),
-          _SummaryRow(label: 'Total price', value: totalPriceText),
-          _SummaryRow(
+
+          // Price Details with coin icon
+          _SummaryRowWithIcon(label: 'Total price', value: totalPrice),
+          _SummaryRowWithIcon(
             label: 'Discount',
-            value: discountText,
+            value: discountAmount,
             valueColor: _dangerRed,
           ),
-          _SummaryRow(label: 'Platform Fee', value: platformText),
-          _SummaryRow(
+          _SummaryRowWithIcon(label: 'Platform Fee', value: platformFee),
+          _SummaryRowWithIcon(
             label: 'Delivery charge',
-            value: deliveryText,
-            valueColor: deliveryIsFree ? _primaryGreen : Colors.black87,
+            value: deliveryIsFree ? null : deliveryCharge,
+            free: deliveryIsFree,
           ),
+
           const SizedBox(height: 12),
           const Divider(),
           const SizedBox(height: 12),
+
+          // Total Section
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -679,7 +685,7 @@ class _SummaryCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Total Amount',
+                    'Total Amount:',
                     style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w600,
                       fontSize: 16,
@@ -694,13 +700,23 @@ class _SummaryCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(
-                _formatCurrency(appState.total),
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: _primaryGreen,
-                ),
+              Row(
+                children: [
+                  Image.asset(
+                    'assets/icons/prontow_coin.png',
+                    width: 20,
+                    height: 20,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    totalAmount.toStringAsFixed(0),
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: _primaryGreen,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -708,41 +724,64 @@ class _SummaryCard extends StatelessWidget {
       ),
     );
   }
-
-  static String _formatCurrency(double amount) {
-    return '₹${amount.toStringAsFixed(0)}';
-  }
 }
 
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({
+class _SummaryRowWithIcon extends StatelessWidget {
+  const _SummaryRowWithIcon({
     required this.label,
-    required this.value,
+    this.value,
     this.valueColor,
+    this.free = false,
   });
 
   final String label;
-  final String value;
+  final double? value;
   final Color? valueColor;
+  final bool free;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            label,
-            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[700]),
-          ),
-          Text(
-            value,
+            '$label:',
             style: GoogleFonts.poppins(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: valueColor ?? Colors.black87,
+              color: Colors.black87,
             ),
+          ),
+          Row(
+            children: [
+              if (free)
+                Text(
+                  'FREE',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.redAccent,
+                  ),
+                )
+              else ...[
+                Image.asset(
+                  'assets/icons/prontow_coin.png',
+                  width: 20,
+                  height: 20,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  value!.toStringAsFixed(0),
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor ?? Colors.black87,
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),

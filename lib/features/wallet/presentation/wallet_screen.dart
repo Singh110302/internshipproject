@@ -3,8 +3,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../dashboard/presentation/home_screen.dart';
+import 'EarnMoreTokensScreen.dart';
 import 'add_money_screen.dart';
 import 'loss_protection_info_screen.dart';
+import 'transfer_options_screen.dart';
+import 'EarnMoreTokens2Screen.dart';
 
 class WalletScreen extends StatelessWidget {
   const WalletScreen({super.key, this.onClose});
@@ -49,16 +53,12 @@ class WalletScreen extends StatelessWidget {
         leading: Padding(
           padding: const EdgeInsets.all(12.0),
           child: _RoundIconButton(
-            icon: Icons.arrow_back_ios_new_rounded,
+            icon: Icons.arrow_back_rounded,
             onPressed: () {
-              final navigator = Navigator.of(context);
-              if (navigator.canPop()) {
-                navigator.pop();
-              } else if (onClose != null) {
-                onClose!();
-              } else {
-                navigator.maybePop();
-              }
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (context) => HomeScreen()),
+                    (route) => false, // Remove all previous routes
+              );
             },
           ),
         ),
@@ -109,22 +109,16 @@ class WalletScreen extends StatelessWidget {
               freeTokens: freeGameTokens,
               winningTokens: winningGameTokens,
               onFreeAction: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Earning free tokens coming soon.',
-                      style: GoogleFonts.poppins(),
-                    ),
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const  EarnMoreTokensScreen(),
                   ),
                 );
               },
               onWinningAction: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Earn more winning tokens coming soon.',
-                      style: GoogleFonts.poppins(),
-                    ),
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>  EarnFreeTokens2Screen(),
                   ),
                 );
               },
@@ -142,12 +136,9 @@ class WalletScreen extends StatelessWidget {
             _CashWinningsCard(
               amount: cashWinnings,
               onTransfer: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Transfer feature coming soon.',
-                      style: GoogleFonts.poppins(),
-                    ),
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const TransferOptionsScreen(),
                   ),
                 );
               },
@@ -352,10 +343,7 @@ class _GameTokensCard extends StatelessWidget {
             onAction: onFreeAction,
           ),
           const SizedBox(height: 14),
-          Container(
-            height: 1,
-            color: Colors.black.withOpacity(0.08),
-          ),
+          Container(height: 1, color: Colors.black.withOpacity(0.08)),
           const SizedBox(height: 14),
           _TokenRow(
             title: 'Winning Game tokens',
@@ -568,12 +556,12 @@ class _QuickLinkTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Center(
-            child: Image.asset(
-              data.assetIcon,
-              width: 40,
-              height: 40,
-              fit: BoxFit.contain,
-            ),
+                child: Image.asset(
+                  data.assetIcon,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
             const SizedBox(width: 10),

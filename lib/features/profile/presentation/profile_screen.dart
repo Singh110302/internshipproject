@@ -9,6 +9,7 @@ import '../../auth/logic/auth_bloc.dart';
 import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import 'address_list_screen.dart';
+import 'kyc_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_conditions_screen.dart';
 
@@ -137,7 +138,6 @@ class ProfileScreen extends StatelessWidget {
                 _MenuItem(
                   assetIcon: 'assets/profile/trems&conditions.png',
                   label: 'Terms & Conditions',
-                  isDividerAccent: true,
                   onTap: (context) {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -146,6 +146,19 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
+                _MenuItem(
+                  assetIcon: 'assets/profile/kyc.png',
+                  label: 'KYC',
+                  onTap: (context) {
+                    print("KYC Clicked");
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => KycStepperScreen(onStepContinue: (value) {  },),
+                      ),
+                    );
+                  },
+                ),
+
               ],
             ),
             const SizedBox(height: 14),

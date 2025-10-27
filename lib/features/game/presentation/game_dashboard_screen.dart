@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/state/app_state.dart';
+import '../../common/widgets/primary_bottom_nav.dart';
+import '../../dashboard/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import 'game_event_screen.dart';
 import 'game_event_trade_screen.dart';
@@ -220,6 +222,25 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
           ),
         ),
       ),
+      bottomNavigationBar: PrimaryBottomNav(
+        currentIndex: 1, // 0 for Home, 1 for Game, 2 for Wallet
+        onTap: (int index) {
+          if (index == 0) {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => HomeScreen()), // Import HomeScreen
+                  (route) => false,
+            );
+          } else if (index == 1) {
+            // Already on Game, do nothing, or maybe popToRoot if needed
+          } else if (index == 2) {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => GameWalletScreen()), // Import GameWalletScreen
+                  (route) => false,
+            );
+          }
+        },
+      ),
+
     );
   }
 }

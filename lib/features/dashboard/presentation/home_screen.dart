@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/game/presentation/game_zone_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
@@ -33,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _widgetOptions = <Widget>[
       const HomeTab(),
-      const GameDashboardScreen(),
+      const GameZoneScreen(),
       WalletScreen(
         onClose: () {
           if (!mounted) return;
@@ -892,26 +893,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Helper for Genre Circles
-  Widget _buildGenreCircle(String title, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 15),
-      child: Column(
-        children: [
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            child: const Center(
-              child: Icon(Icons.book_online, color: _primaryDark),
-            ), // Icon Placeholder
-          ),
-          const SizedBox(height: 5),
-          Text(title, style: GoogleFonts.poppins(fontSize: 12)),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -929,81 +910,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-}
-
-class _DiscountBadge extends StatelessWidget {
-  const _DiscountBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          height: 38,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFF59C08C), Color(0xFF3AAD6B)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.only(
-              topRight: Radius.circular(28),
-              bottomRight: Radius.circular(28),
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          alignment: Alignment.centerRight,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF0D3F23),
-            ),
-          ),
-        ),
-        Positioned(
-          left: -18,
-          top: 0,
-          bottom: 0,
-          child: ClipPath(
-            clipper: _BadgeNotchClipper(),
-            child: Container(
-              width: 56,
-              decoration: const BoxDecoration(color: Colors.white),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BadgeNotchClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final Path path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width - 20, 0)
-      ..quadraticBezierTo(
-        size.width,
-        size.height / 2,
-        size.width - 20,
-        size.height,
-      )
-      ..lineTo(0, size.height)
-      ..quadraticBezierTo(20, size.height / 2, 0, 0)
-      ..close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 // Placeholder for the Home Tab widget content

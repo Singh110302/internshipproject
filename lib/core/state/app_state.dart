@@ -61,6 +61,8 @@ class CartItem {
 }
 
 enum AddressType { home, work, others }
+enum KycStep { mobile, email, pan, bank, done }
+
 
 class SavedAddress {
   SavedAddress({
@@ -1123,3 +1125,6 @@ class Order {
     }
   }
 }
+
+
+
