@@ -1,0 +1,87 @@
+import 'dart:convert';
+import 'dart:developer' as developer;
+import 'package:http/http.dart' as http;
+
+class ApiException implements Exception {
+  final String message;
+  ApiException(this.message);
+  @override
+  String toString() => 'ApiException: $message';
+}
+
+class ApiService {
+  final String baseUrl;
+  final Map<String, String> defaultHeaders;
+  final bool enableLogging;
+
+  ApiService({
+    this.baseUrl = 'https://api.example.com',
+    this.defaultHeaders = const {
+      'Content-Type': 'application/json',
+    },
+    this.enableLogging = false,
+  });
+
+  Future<dynamic> get(String path, {Map<String, String>? headers}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = {...defaultHeaders, ...?headers};
+    final sw = Stopwatch()..start();
+    try {
+      if (enableLogging) {
+        developer.log('API GET -> $uri', name: 'ApiService');
+        developer.log('Headers: ${jsonEncode(combinedHeaders)}', name: 'ApiService');
+      }
+      final response = await http.get(uri, headers: combinedHeaders);
+      sw.stop();
+      if (enableLogging) {
+        developer.log('Response (${sw.elapsedMilliseconds}ms) [${response.statusCode}]: ${response.body}', name: 'ApiService');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      sw.stop();
+      if (enableLogging) {
+        developer.log('GET ERROR (${sw.elapsedMilliseconds}ms): $e', name: 'ApiService', error: e, stackTrace: st);
+      }
+      rethrow;
+    }
+  }
+
+  Future<dynamic> post(String path, {Map<String, String>? headers, dynamic body}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = {...defaultHeaders, ...?headers};
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final sw = Stopwatch()..start();
+    try {
+      if (enableLogging) {
+        developer.log('API POST -> $uri', name: 'ApiService');
+        developer.log('Headers: ${jsonEncode(combinedHeaders)}', name: 'ApiService');
+        developer.log('Body: ${encodedBody ?? '<empty>'}', name: 'ApiService');
+      }
+      final response = await http.post(
+        uri,
+        headers: combinedHeaders,
+        body: encodedBody,
+      );
+      sw.stop();
+      if (enableLogging) {
+        developer.log('Response (${sw.elapsedMilliseconds}ms) [${response.statusCode}]: ${response.body}', name: 'ApiService');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      sw.stop();
+      if (enableLogging) {
+        developer.log('POST ERROR (${sw.elapsedMilliseconds}ms): $e', name: 'ApiService', error: e, stackTrace: st);
+      }
+      rethrow;
+    }
+  }
+
+  dynamic _handleResponse(http.Response response) {
+    final status = response.statusCode;
+    if (status >= 200 && status < 300) {
+      if (response.body.isEmpty) return null;
+      return jsonDecode(response.body);
+    }
+    throw ApiException('HTTP ${response.statusCode}: ${response.body}');
+  }
+}

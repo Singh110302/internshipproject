@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
+import '../models/game_event.dart';
 
 enum CatalogCategory { books, stones }
 
@@ -125,31 +126,7 @@ class SavedAddress {
   }
 }
 
-class GameEvent {
-  const GameEvent({
-    required this.id,
-    required this.match,
-    required this.question,
-    required this.traders,
-    required this.volume,
-    required this.startedAt,
-    required this.endsAt,
-    required this.priceYes,
-    required this.priceNo,
-    this.icon,
-  });
 
-  final String id;
-  final String match;
-  final String question;
-  final int traders;
-  final int volume;
-  final DateTime startedAt;
-  final DateTime endsAt;
-  final double priceYes;
-  final double priceNo;
-  final String? icon;
-}
 
 class GameOrderBookEntry {
   const GameOrderBookEntry({required this.price, required this.quantity});

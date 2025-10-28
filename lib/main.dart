@@ -9,6 +9,8 @@ import 'features/product/data/product_repository.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/address/data/address_repository.dart';
 import 'features/order/data/order_repository.dart';
+import 'features/cart/data/cart_repository.dart';
+import 'features/cart/data/cart_service.dart';
 import 'features/auth/logic/auth_bloc.dart';
 import 'features/auth/logic/auth_event.dart';
 import 'features/auth/logic/auth_state.dart';
@@ -52,6 +54,12 @@ class MyApp extends StatelessWidget {
         ),
         Provider<OrderRepository>(
           create: (ctx) => OrderRepository(apiService: ctx.read<ApiService>()),
+        ),
+        Provider<CartRepository>(
+          create: (ctx) => CartRepository(apiService: ctx.read<ApiService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => CartService(repository: ctx.read<CartRepository>()),
         ),
 
         BlocProvider(

@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/game/presentation/game_details.dart';
 import 'package:prontow_flutter_app/features/game/presentation/more_options.dart';
 import 'package:provider/provider.dart';
-import 'package:prontow_flutter_app/features/game/presentation/providers/game_provider.dart';
+import './providers/game_provider.dart';
+import '../../../core/models/game_event.dart';
 import '../../../core/state/app_state.dart';
-import '../../common/widgets/primary_bottom_nav.dart';
 import '../../dashboard/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import '../widgets/game_dashboard_bottom_nav.dart';
 import 'game_event_screen.dart';
 import 'game_event_trade_screen.dart';
-import 'game_leaderboard_screen.dart';
 import 'game_portfolio_screen.dart' hide GameDirection;
 import 'game_wallet_screen.dart';
 
@@ -45,10 +45,10 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-  final appState = context.watch<AppState>();
-  final gameProvider = context.watch<GameProvider>();
-  // Prefer events from GameProvider (fetched from API). Fall back to AppState if empty.
-  final events = gameProvider.events.isNotEmpty ? gameProvider.events : appState.gameEvents;
+    final appState = context.watch<AppState>();
+    final gameProvider = context.watch<GameProvider>();
+    // Prefer events from GameProvider (fetched from API). Fall back to AppState if empty.
+    final events = gameProvider.events.isNotEmpty ? appState.gameEvents : appState.gameEvents;
     final balance = appState.gameBalance;
 
     return Scaffold(
@@ -69,35 +69,35 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
             children: [
               const _HeroBanner(),
               /**    _QuickLauncherRow(
-                onHistoryTap: () {
+                  onHistoryTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const GamePlayHistoryScreen(),
-                    ),
+                  MaterialPageRoute(
+                  builder: (_) => const GamePlayHistoryScreen(),
+                  ),
                   );
-                },
-                onTransactionsTap: () {
+                  },
+                  onTransactionsTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const GameTransactionsScreen(),
-                    ),
+                  MaterialPageRoute(
+                  builder: (_) => const GameTransactionsScreen(),
+                  ),
                   );
-                },
-                onTdsTap: () {
+                  },
+                  onTdsTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const GameTdsDashboardScreen(),
-                    ),
+                  MaterialPageRoute(
+                  builder: (_) => const GameTdsDashboardScreen(),
+                  ),
                   );
-                },
-                onLeaderboardTap: () {
+                  },
+                  onLeaderboardTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const GameLeaderboardScreen(),
-                    ),
+                  MaterialPageRoute(
+                  builder: (_) => const GameLeaderboardScreen(),
+                  ),
                   );
-                },
-              ), **/
+                  },
+                  ), **/
               const SizedBox(height: 10),
               _SectionHeader(
                 title: 'Trending',
@@ -122,9 +122,9 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                         inactiveThumbColor: Colors.white,
                         inactiveTrackColor: Colors.grey.shade300,
                         trackOutlineColor:
-                            WidgetStateProperty.resolveWith<Color?>(
+                        WidgetStateProperty.resolveWith<Color?>(
                               (states) => Colors.transparent,
-                            ),
+                        ),
                         onChanged: (value) =>
                             setState(() => _liveToggle = value),
                       ),
@@ -224,15 +224,15 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                 children: events
                     .where(
                       (event) => _selectedCategoryId == null
-                          ? true
-                          : event.id == _selectedCategoryId,
-                    )
+                      ? true
+                      : event.id == _selectedCategoryId,
+                )
                     .map(
                       (event) => Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _GameEventCard(event: event),
-                      ),
-                    )
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _GameEventCard(event: event),
+                  ),
+                )
                     .toList(),
               ),
             ],
@@ -245,7 +245,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
           if (index == 0) {
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (context) => HomeScreen()),
-              (route) => false,
+                  (route) => false,
             );
           } else if (index == 1) {
             Navigator.of(context).pushAndRemoveUntil(
@@ -257,7 +257,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
           } else if (index == 3) {
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (context) => GameWalletScreen()),
-              (route) => false,
+                  (route) => false,
             );
           } else if (index == 4) {
             Navigator.of(context).pushAndRemoveUntil(
@@ -296,7 +296,7 @@ class _GameDashboardAppBar extends StatelessWidget {
                 );
               },
             ),
-             Row(
+            Row(
               children: [
                 // Game currency icon and count
                 _WalletBadge(
@@ -490,11 +490,11 @@ class _IconCircleButton extends StatelessWidget {
         ),
         child: assetPath != null
             ? Image.asset(
-                assetPath!,
-                width: 30,
-                height: 30,
-                fit: BoxFit.contain,
-              )
+          assetPath!,
+          width: 30,
+          height: 30,
+          fit: BoxFit.contain,
+        )
             : const Icon(Icons.help_outline, size: 30, color: Colors.black54),
       ),
     );
@@ -566,10 +566,10 @@ class _QuickLauncherRow extends StatelessWidget {
         children: buttons
             .map(
               (button) => Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: button,
-              ),
-            )
+            padding: const EdgeInsets.only(right: 12),
+            child: button,
+          ),
+        )
             .toList(),
       ),
     );
@@ -760,9 +760,9 @@ class _GameEventCard extends StatelessWidget {
   final GameEvent event;
 
   Future<void> _showTradeSheet(
-    BuildContext context, [
-    GameDirection? direction,
-  ]) {
+      BuildContext context, [
+        GameDirection? direction,
+      ]) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -799,7 +799,7 @@ class _GameEventCard extends StatelessWidget {
         onTap: () {
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => GameEventScreen(eventId: event.id),
+              builder: (_) => GameDetailsScreen(gameEvent: event),
             ),
           );
         },
@@ -1083,4 +1083,3 @@ class _WalletBadge extends StatelessWidget {
     );
   }
 }
-

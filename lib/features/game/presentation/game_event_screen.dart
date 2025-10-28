@@ -1,9 +1,11 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/models/game_event.dart';
 import '../../../core/state/app_state.dart';
-import 'game_event_trade_screen.dart' hide GameDirection, AppState, GameEvent;
+import 'game_event_trade_screen.dart' hide AppState;
 import '../widgets/order_book_table.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
@@ -56,7 +58,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final event = appState.gameEvents.firstWhere(
-      (element) => element.id == widget.eventId,
+          (element) => element.id == widget.eventId,
     );
     final orderBookYes = appState.getOrderBookYes(widget.eventId);
     final orderBookNo = appState.getOrderBookNo(widget.eventId);
@@ -163,7 +165,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text('Yes',style: GoogleFonts.poppins(
-                            color: Colors.white
+                              color: Colors.white
                           ),),
                           const SizedBox(width: 4),
                           Image.asset(
