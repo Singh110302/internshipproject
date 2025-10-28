@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-
-import '../../../core/state/app_state.dart';
+import 'game_dashboard_screen.dart';
 
 const Color _primaryGreen = Color(0xFF55B32A);
 const Color _lightGreen = Color(0xFFE8F7E4);
@@ -14,7 +12,6 @@ class GamePortfolioScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // --- MOCK DATA START ---
     final mockActiveTrades = [
       GameTrade(
           eventName: 'Who Will Win The Toss (MI vs CSK)',
@@ -46,7 +43,7 @@ class GamePortfolioScreen extends StatelessWidget {
 
     final activeTrades = mockActiveTrades;
     final closedTrades = mockClosedTrades;
-    // --- MOCK DATA END ---
+
 
     final totalInvested = activeTrades.fold<double>(
       0,
@@ -67,7 +64,11 @@ class GamePortfolioScreen extends StatelessWidget {
           elevation: 1,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded, size: 20),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (context) => GameDashboardScreen()),
+              );
+            },
             color: Colors.black,
           ),
           centerTitle: false,
@@ -94,13 +95,13 @@ class GamePortfolioScreen extends StatelessWidget {
             ),
           ],
         ),
-        bottomNavigationBar: const _BottomNavBarPlaceholder(),
+
       ),
     );
   }
 }
 
-// --- CORRECTED CUSTOM TAB BAR ---
+
 class _CustomTabBar extends StatelessWidget {
   const _CustomTabBar();
 
@@ -110,8 +111,7 @@ class _CustomTabBar extends StatelessWidget {
     final TabController controller = DefaultTabController.of(context);
     final tabs = const ['Active', 'Closed'];
 
-    // Use a ListenableBuilder to rebuild the tabs when the index changes,
-    // solving the ProviderNotFoundException on TabController.
+
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) {
@@ -166,7 +166,7 @@ class _CustomTabBar extends StatelessWidget {
   }
 }
 
-// --- UPDATED ACTIVE PORTFOLIO TAB (No functional change) ---
+
 class _ActivePortfolioTab extends StatelessWidget {
   const _ActivePortfolioTab({
     required this.trades,
@@ -193,22 +193,29 @@ class _ActivePortfolioTab extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color:Color(0xFF69CA6D)),
             ),
-            child: Row(
+            child:Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _SummaryItem(
                   label: 'Investment',
                   value: invested,
                   color: Colors.black,
-                  prefix: '₹',
+                  prefixWidget: Padding(
+                    padding: const EdgeInsets.only(right: 2.0),
+                    child: Image.asset(
+                      'assets/g_logo.png',
+                      width: 14,
+                      height: 14,
+                    ),
+                  ),
                 ),
                 Container(
                     width: 1, height: 40, color: _primaryGreen.withOpacity(0.4)),
                 _SummaryItem(
                   label: 'Live Gains',
                   value: gains,
-                  color: _primaryGreen, // Match image style for green gain
-                  prefix: '',
+                  color: _primaryGreen,
+                  // No prefix for gains or use a logo if desired
                 ),
               ],
             ),
@@ -239,7 +246,7 @@ class _ActivePortfolioTab extends StatelessWidget {
   }
 }
 
-// --- UPDATED CLOSED PORTFOLIO TAB (No functional change) ---
+
 class _ClosedPortfolioTab extends StatelessWidget {
   const _ClosedPortfolioTab({required this.trades});
 
@@ -274,7 +281,14 @@ class _ClosedPortfolioTab extends StatelessWidget {
                   label: 'Invested',
                   value: invested,
                   color: Colors.black,
-                  prefix: '₹',
+                  prefixWidget: Padding(
+                    padding: const EdgeInsets.only(right: 2.0),
+                    child: Image.asset(
+                      'assets/g_logo.png',
+                      width: 14,
+                      height: 14,
+                    ),
+                  ),
                 ),
                 Container(
                     width: 1, height: 40, color: _primaryGreen.withOpacity(0.4)),
@@ -282,7 +296,14 @@ class _ClosedPortfolioTab extends StatelessWidget {
                   label: 'Returns',
                   value: realizedGains,
                   color: realizedGains >= 0 ? _primaryGreen : const Color(0xFFE05263),
-                  prefix: '',
+                  prefixWidget: Padding(
+                    padding: const EdgeInsets.only(right: 2.0),
+                    child: Image.asset(
+                      'assets/g_logo.png',
+                      width: 14,
+                      height: 14,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -313,47 +334,51 @@ class _ClosedPortfolioTab extends StatelessWidget {
   }
 }
 
-// --- Summary Item (No functional change) ---
 class _SummaryItem extends StatelessWidget {
+  final String label;
+  final dynamic value;
+  final Color color;
+  final Widget? prefixWidget;
+
   const _SummaryItem({
     required this.label,
     required this.value,
     required this.color,
-    required this.prefix,
+    this.prefixWidget,
+    super.key,
   });
-
-  final String label;
-  final double value;
-  final Color color;
-  final String prefix;
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text(
-          '$prefix ${value.toStringAsFixed(1)}',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-            color: Color(0xFF649666),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: GoogleFonts.poppins(fontSize: 16, color: Color(0xFF08570B
-          )),
+        Text(label,
+            style: const TextStyle(
+                fontSize: 13,
+                color: Colors.grey,
+                fontWeight: FontWeight.w500)),
+        const SizedBox(height: 7),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (prefixWidget != null) prefixWidget!,
+            Text(
+              "$value",
+              style: TextStyle(
+                  color: color, fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-// --- Trade Card (No functional change) ---
+
+
 class _TradeCard extends StatelessWidget {
-  const _TradeCard({required this.trade, required this.showExit});
+  const _TradeCard({required this.trade, required this.showExit, super.key});
 
   final GameTrade trade;
   final bool showExit;
@@ -365,139 +390,114 @@ class _TradeCard extends StatelessWidget {
     final gainColor = isGain ? _primaryGreen : const Color(0xFFE05263);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: _lightGreen,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Color(0xFF69CA6D)),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: _cardBorderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (trade.status == 'Unmatched')
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              decoration: BoxDecoration(
-                color: _unmatchedOrange,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Color(0xFFFB7610), // border color
-                  width: 1.5, // adjust as needed
-                ),
-              ),
-              child: Text(
-                'Unmatched',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFFB7610),
-                ),
-              ),
-            ),
-          if (trade.status == 'Unmatched') const SizedBox(width: 8),
-            SizedBox(height: 20),
-          // Top Row: Unmatched Tag, Icon, Event Name
+          // Top: Event title row
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Icon (Lion head placeholder from image)
-              Image.asset(
-                'assets/icons/game_logo.png', // path to your icon in assets
-                width: 40, // adjust size
-                height: 40,
-                 // optional: tint the icon like the Icon widget
-              ),// Using a placeholder icon
-              const SizedBox(width: 2),
-              //Event Name
+              // Event left icon (YouTube-like)
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: Center(
+                  child: Image.asset(
+                    'assets/icons/y_logo.png', // Replace with your own asset
+                    width: 30,
+                    height: 30,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   trade.eventName,
                   style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w500, fontSize: 13,
-                  color: Color(0xFF08570B)),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: Color(0xFF09580C),
+                  ),
                 ),
               ),
+              // "Yes" blue rounded badge
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: const Color(0xFF3587C0),
+                ),
+                child: Image.asset('assets/icons/yes_logo.png'),
+                ),
             ],
           ),
 
-          const SizedBox(height: 15),
-          const Divider(height: 1, color: _cardBorderColor), // Separator line
-          const SizedBox(height: 16),
+          // Divider line
+          Container(
+            width: double.infinity,
+            height: 2,
+            margin: const EdgeInsets.only(top: 16, bottom: 10),
+            color: _cardBorderColor.withOpacity(0.3),
+          ),
 
-          // Bottom Row: Invested, Gain, Exit Button
+          // Bottom row: Investment, Gain
           Row(
-            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Invested & Gain Summary
               Row(
                 children: [
-                  const Icon(Icons.work_outline
-                      ,
-                      size: 20, color: Color(0xFF08570B)),
+                  Text(
+                    "Investment ",
+                    style: GoogleFonts.poppins(fontSize: 16, color: Colors.black87, fontWeight: FontWeight.w400),
+                  ),
+                  Image.asset(
+                    'assets/g_logo.png',
+                    width: 20,
+                    height: 20,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    ' ${trade.stake.toStringAsFixed(1)}',
+                    style: GoogleFonts.poppins(fontSize: 17, color: Colors.black, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  // Arrow gain/loss
+                  Icon(
+                    isGain ? Icons.arrow_drop_up_outlined : Icons.arrow_drop_down,
+                    color: gainColor,
+                    size: 30,
+                  ),
+                  Image.asset(
+                    'assets/g_logo.png',
+                    width: 20,
+                    height: 20,
+                  ),
                   const SizedBox(width: 4),
                   Text(
-                    'Invested ₹ ${trade.stake.toStringAsFixed(1)} ',
-                    style: GoogleFonts.poppins(fontSize: 13, color: Colors.black),
-                  ),
-                  Text(
-                    'Gain ${isGain ? '+' : '-'} ₹ ${gainValue.abs().toStringAsFixed(1)}',
+                    gainValue.abs().toStringAsFixed(0),
                     style: GoogleFonts.poppins(
-                      fontSize: 13,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: gainColor,
                     ),
                   ),
                 ],
               ),
-
-               SizedBox(width: 30),
-              // Exit Button
-              if (showExit)
-                InkWell(
-                  onTap: () {
-                    // This is where your actual exit logic would go
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Exiting trade: ${trade.eventName}',
-                          style: GoogleFonts.poppins(),
-                        ),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _primaryGreen, width: 1.5),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _primaryGreen, // shadow color
-                          spreadRadius: .1, // how much the shadow spreads
-                          blurRadius: .2,   // blur effect
-                          offset: const Offset(0, 3), // horizontal & vertical offset
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          'Exit',
-                          style: GoogleFonts.poppins(
-                            color: _primaryGreen,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(width: 0),
-                        const Icon(Icons.play_arrow_rounded,
-                            size: 18, color: _primaryGreen),
-                      ],
-                    ),
-                  ),
-
-                ),
             ],
           ),
         ],
@@ -507,62 +507,11 @@ class _TradeCard extends StatelessWidget {
 }
 
 
-class _BottomNavBarPlaceholder extends StatelessWidget {
-  const _BottomNavBarPlaceholder();
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 60,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.black12, width: 0.5)),
-      ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _BottomNavItem(icon: Icons.home, label: 'Home', isSelected: false),
-          _BottomNavItem(
-              icon: Icons.shopping_cart, label: 'Cart', isSelected: false),
-          _BottomNavItem(
-              icon: Icons.receipt_long, label: 'Portfolio', isSelected: true),
-          _BottomNavItem(icon: Icons.gamepad_rounded, label: 'Games', isSelected: false),
-          _BottomNavItem(
-              icon: Icons.favorite, label: 'Wishlist', isSelected: false),
-        ],
-      ),
-    );
-  }
-}
 
-class _BottomNavItem extends StatelessWidget {
-  const _BottomNavItem({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-  });
 
-  final IconData icon;
-  final String label;
-  final bool isSelected;
 
-  @override
-  Widget build(BuildContext context) {
-    final color = isSelected ? _primaryGreen : Colors.black54;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 24, color: color),
-        Text(
-          label,
-          style: GoogleFonts.poppins(fontSize: 10, color: color),
-        ),
-      ],
-    );
-  }
-}
 
-// --- MOCK DEFINITIONS (Retained for runnability) ---
 
 // Placeholder for GameDirection enum
 enum GameDirection { yes, no }

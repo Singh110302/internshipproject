@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../order/data/order_repository.dart';
 
 import '../../../core/state/app_state.dart';
 import '../../dashboard/presentation/home_screen.dart';
@@ -10,8 +12,41 @@ const Color _primaryDark = Color(0xFF1A5A0A);
 const Color _accentRed = Color(0xFFDC3545);
 const Color _lightBackground = Color(0xFFF5F7FA);
 
-class OrderScreen extends StatelessWidget {
+class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key});
+
+  @override
+  State<OrderScreen> createState() => _OrderScreenState();
+}
+
+class _OrderScreenState extends State<OrderScreen> {
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchOrders();
+  }
+
+  Future<void> _fetchOrders() async {
+    setState(() => _loading = true);
+    try {
+      final appState = Provider.of<AppState>(context, listen: false);
+      final orderRepo = Provider.of<OrderRepository>(context, listen: false);
+      String? token;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString('auth_token');
+      } catch (_) {}
+
+      final list = await orderRepo.listOrders(token: token);
+      appState.updateOrdersFromServer(list);
+    } catch (_) {
+      // ignore errors for now; UI will show local orders if any
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,20 +118,22 @@ class OrderScreen extends StatelessWidget {
           ),
         ),
         body: Container(
-          child: TabBarView(
-            children: [
-              _OrdersList(
-                orders: ongoingOrders,
-                isHistory: false,
-                emptyMessage: 'No ongoing orders yet.',
-              ),
-              _OrdersList(
-                orders: historyOrders,
-                isHistory: true,
-                emptyMessage: 'No past orders yet.',
-              ),
-            ],
-          ),
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : TabBarView(
+                  children: [
+                    _OrdersList(
+                      orders: ongoingOrders,
+                      isHistory: false,
+                      emptyMessage: 'No ongoing orders yet.',
+                    ),
+                    _OrdersList(
+                      orders: historyOrders,
+                      isHistory: true,
+                      emptyMessage: 'No past orders yet.',
+                    ),
+                  ],
+                ),
         ),
       ),
     );

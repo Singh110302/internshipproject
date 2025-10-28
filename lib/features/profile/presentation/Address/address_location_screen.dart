@@ -20,6 +20,12 @@ class _AddressLocationScreenState extends State<AddressLocationScreen> {
   String? _locationStatusMessage;
   bool _locationStatusIsError = false;
 
+  // Default location coordinates for testing
+  final Map<String, double> _defaultLocation = {
+    'latitude': 10.0665,
+    'longitude': 15.6565
+  };
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -98,7 +104,13 @@ class _AddressLocationScreenState extends State<AddressLocationScreen> {
                 label: 'Add New Address',
                 onTap: () async {
                   final result = await Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AddressFormScreen()),
+                    MaterialPageRoute(builder: (_) => AddressFormScreen(
+                      location: _defaultLocation,
+                      city: 'delhi',
+                      state: 'delhi',
+                      zip: '110027',
+                      country: 'India',
+                    )),
                   );
                   if (!mounted) return;
                   if (result != null) {
@@ -165,6 +177,20 @@ class _AddressLocationScreenState extends State<AddressLocationScreen> {
           ),
         ),
       );
+      // Navigate to address form with detected location so the form can send latitude/longitude to server.
+      final loc = {
+        'latitude': fetchedPosition.latitude,
+        'longitude': fetchedPosition.longitude,
+      };
+      final result = await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AddressFormScreen(location: loc),
+        ),
+      );
+      if (!mounted) return;
+      if (result != null) {
+        Navigator.of(context).pop(result);
+      }
     }
 
     if (!mounted) {

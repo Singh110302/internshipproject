@@ -27,7 +27,7 @@ class OtpScreen extends StatefulWidget {
 
 class _OtpScreenState extends State<OtpScreen> {
   final List<TextEditingController> _otpControllers = List.generate(
-    4,
+    6,
     (_) => TextEditingController(),
   );
   Timer? _timer;
@@ -121,7 +121,7 @@ class _OtpScreenState extends State<OtpScreen> {
             filled: false,
           ),
           onChanged: (value) {
-            if (value.isNotEmpty && index < 3) {
+            if (value.isNotEmpty && index < 5) {
               FocusScope.of(context).nextFocus();
             } else if (value.isEmpty && index > 0) {
               FocusScope.of(context).previousFocus();
@@ -176,7 +176,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       children: [
                         const SizedBox(height: 24),
                         Text(
-                          'A 4 Digit OTP has Sent to your Number',
+                          'A 6 Digit OTP has Sent to your Number',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(
                             fontSize: 18,
@@ -211,7 +211,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(
-                            4,
+                            6,
                             (index) => _buildOtpField(index),
                           ),
                         ),

@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/state/app_state.dart';
+import '../data/auth_repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  AuthBloc(this._appState) : super(AuthState.initial()) {
+  AuthBloc(this._appState, this._authRepository) : super(AuthState.initial()) {
     on<AuthAppStarted>(_onAppStarted);
     on<AuthSplashCompleted>(_onSplashCompleted);
     on<AuthMobileNumberChanged>(_onMobileNumberChanged);
@@ -16,8 +17,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthVerifyOtp>(_onVerifyOtp);
     on<AuthProfileSubmitted>(_onProfileSubmitted);
   }
-
   final AppState _appState;
+  final AuthRepository _authRepository;
 
   static const _prefsLoggedInKey = 'auth_logged_in';
   static const _prefsMobileKey = 'auth_mobile';
@@ -26,6 +27,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   static const _prefsDobKey = 'auth_dob';
   static const _prefsAddressKey = 'auth_address';
   static const _prefsPhoneDisplayKey = 'auth_phone_display';
+  static const _prefsTokenKey = 'auth_token';
 
   Future<void> _onAppStarted(
     AuthAppStarted event,
@@ -38,14 +40,32 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     if (isLoggedIn) {
       final mobile = _valueOrNull(prefs.getString(_prefsMobileKey)) ?? '';
-      final profile = <String, String?>{
-        'firstName': _valueOrNull(prefs.getString(_prefsFirstNameKey)),
-        'gender': _valueOrNull(prefs.getString(_prefsGenderKey)),
-        'dob': _valueOrNull(prefs.getString(_prefsDobKey)),
-        'address': _valueOrNull(prefs.getString(_prefsAddressKey)),
-      };
       final phoneDisplay = _valueOrNull(prefs.getString(_prefsPhoneDisplayKey));
 
+      // Attempt to refresh profile from server if token available.
+      final token = _valueOrNull(prefs.getString(_prefsTokenKey));
+      Map<String, dynamic>? serverUser;
+      if (token != null && token.isNotEmpty) {
+        try {
+          serverUser = await _authRepository.getProfile(token: token);
+        } catch (e) {
+          // If network/profile fetch fails, fall back to persisted profile.
+          serverUser = null;
+        }
+      }
+
+      final profile = <String, String?>{
+        'firstName': serverUser != null
+            ? (serverUser['firstName'] ?? serverUser['first_name'])?.toString()
+            : _valueOrNull(prefs.getString(_prefsFirstNameKey)),
+        'gender': serverUser != null ? serverUser['gender']?.toString() : _valueOrNull(prefs.getString(_prefsGenderKey)),
+        'dob': serverUser != null
+            ? (serverUser['dateofBirth'] ?? serverUser['dateOfBirth'] ?? serverUser['dob'])?.toString()
+            : _valueOrNull(prefs.getString(_prefsDobKey)),
+        'address': serverUser != null ? (serverUser['addresses'] != null ? serverUser['addresses'].toString() : null) : _valueOrNull(prefs.getString(_prefsAddressKey)),
+      };
+
+      // update global app state
       _appState.updateUserProfile(
         firstName: profile['firstName'],
         gender: profile['gender'],
@@ -53,6 +73,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         address: profile['address'],
         phone: phoneDisplay ?? (mobile.isNotEmpty ? '+91 $mobile' : null),
       );
+
+      // Persist any values we obtained from server back to prefs so stored profile stays current
+      if (serverUser != null) {
+        await prefs.setString(_prefsFirstNameKey, profile['firstName'] ?? '');
+        await prefs.setString(_prefsGenderKey, profile['gender'] ?? '');
+        await prefs.setString(_prefsDobKey, profile['dob'] ?? '');
+        await prefs.setString(_prefsAddressKey, profile['address'] ?? '');
+      }
 
       emit(
         state.copyWith(
@@ -119,9 +147,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     emit(state.copyWith(isLoading: true, errorMessage: () => null));
 
-    await Future.delayed(const Duration(seconds: 2));
-
-    emit(state.copyWith(isLoading: false, status: AuthStatus.otpSent));
+    try {
+      final result = await _authRepository.requestOtp(state.mobileNumber);
+      // result contains otp and isNew; we simply transition to otpSent.
+      emit(state.copyWith(isLoading: false, status: AuthStatus.otpSent));
+    } catch (e) {
+      emit(state.copyWith(isLoading: false, errorMessage: () => e.toString()));
+    }
   }
 
   void _onEditMobileRequested(
@@ -141,16 +173,51 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthVerifyOtp event,
     Emitter<AuthState> emit,
   ) async {
-    if (event.otp.length != 4) {
-      emit(state.copyWith(errorMessage: () => 'Please enter the 4-digit OTP.'));
+    // Accept numeric OTPs of variable length; validate parse.
+    final otpParsed = int.tryParse(event.otp);
+    if (otpParsed == null) {
+      emit(state.copyWith(errorMessage: () => 'Please enter a valid numeric OTP.'));
       return;
     }
 
     emit(state.copyWith(isLoading: true, errorMessage: () => null));
 
-    await Future.delayed(const Duration(seconds: 2));
+    try {
+      final resp = await _authRepository.verifyOtp(state.mobileNumber, otpParsed);
 
-    emit(state.copyWith(isLoading: false, status: AuthStatus.profileNeeded));
+      final token = resp['token']?.toString();
+      final user = resp['user'] as Map<String, dynamic>? ?? {};
+
+      // Build profile map expected by the app
+      final profile = <String, String?>{
+        'firstName': (user['firstName'] ?? user['first_name'])?.toString(),
+        'gender': (user['gender'])?.toString(),
+        'dob': (user['dateofBirth'] ?? user['dateOfBirth'] ?? user['dob'])?.toString(),
+        'address': null,
+      };
+
+      // Persist token and profile
+      await _persistAuthenticatedState(profile: profile, mobileNumber: state.mobileNumber, token: token);
+
+      // Update global app state profile display
+      _appState.updateUserProfile(
+        firstName: profile['firstName'],
+        gender: profile['gender'],
+        dob: profile['dob'],
+        address: profile['address'],
+        phone: state.mobileNumber.isNotEmpty ? '+91 ${state.mobileNumber}' : null,
+      );
+
+      final isNew = (user['isNew'] == true) || (user['is_new'] == true);
+
+      if (isNew) {
+        emit(state.copyWith(isLoading: false, status: AuthStatus.profileNeeded, profile: profile));
+      } else {
+        emit(state.copyWith(isLoading: false, status: AuthStatus.authenticated, profile: profile));
+      }
+    } catch (e) {
+      emit(state.copyWith(isLoading: false, errorMessage: () => e.toString()));
+    }
   }
 
   Future<void> _onProfileSubmitted(
@@ -185,6 +252,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _persistAuthenticatedState({
     required Map<String, String?> profile,
     required String mobileNumber,
+    String? token,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final formattedPhone = mobileNumber.isNotEmpty ? '+91 $mobileNumber' : '';
@@ -196,6 +264,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await prefs.setString(_prefsDobKey, profile['dob'] ?? '');
     await prefs.setString(_prefsAddressKey, profile['address'] ?? '');
     await prefs.setString(_prefsPhoneDisplayKey, formattedPhone);
+    if (token != null) {
+      await prefs.setString(_prefsTokenKey, token);
+    }
   }
 
   Future<void> _clearPersistedSession() async {
@@ -207,6 +278,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     await prefs.remove(_prefsDobKey);
     await prefs.remove(_prefsAddressKey);
     await prefs.remove(_prefsPhoneDisplayKey);
+    await prefs.remove(_prefsTokenKey);
   }
 
   Future<void> logOut() async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/state/app_state.dart';
+import 'game_dashboard_screen.dart';
 import 'game_play_history_screen.dart';
 import 'game_tds_dashboard_screen.dart';
 import 'game_transactions_screen.dart';
@@ -101,11 +102,9 @@ class _GameWalletScreenState extends State<GameWalletScreen> {
         _RoundIconButton(
           icon: Icons.arrow_back_rounded,
           onPressed: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            } else {
-              context.read<AppState>().goBack();
-            }
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (context) => GameDashboardScreen()),
+            );
           },
         ),
         const SizedBox(width: 16),

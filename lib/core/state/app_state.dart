@@ -660,6 +660,104 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replace local orders with server-provided orders.
+  /// Expects a list where each entry matches the server `orders` item structure.
+  void updateOrdersFromServer(List<Map<String, dynamic>> serverOrders) {
+    _orders.clear();
+    for (final srv in serverOrders) {
+      try {
+        final id = srv['_id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+        final createdAtStr = srv['createdAt']?.toString();
+        final createdAt = createdAtStr != null ? DateTime.tryParse(createdAtStr) ?? DateTime.now() : DateTime.now();
+
+        final itemsRaw = srv['items'] as List<dynamic>? ?? <dynamic>[];
+        final items = itemsRaw.map<CartItem>((it) {
+          return CartItem(
+            id: int.tryParse((it['productId']?.toString() ?? '0').replaceAll(RegExp('[^0-9]'), '')) ?? 0,
+            name: it['productName']?.toString() ?? 'Item',
+            price: (it['price'] is num) ? (it['price'] as num).toDouble() : double.tryParse(it['price']?.toString() ?? '0') ?? 0.0,
+            mrp: (it['price'] is num) ? (it['price'] as num).toDouble() : double.tryParse(it['price']?.toString() ?? '0') ?? 0.0,
+            rating: 0,
+            reviews: 0,
+            quantity: (it['quantity'] is num) ? (it['quantity'] as num).toInt() : int.tryParse(it['quantity']?.toString() ?? '0') ?? 0,
+          );
+        }).toList();
+
+        final total = (srv['totalPrice'] is num) ? (srv['totalPrice'] as num).toDouble() : double.tryParse(srv['totalPrice']?.toString() ?? '0') ?? 0.0;
+
+        final order = Order(
+          id: id,
+          createdAt: createdAt,
+          items: items,
+          total: total,
+          platformFee: 0.0,
+          deliveryCharge: 0.0,
+          timeline: [
+            OrderMilestone(stage: OrderStage.placed, completedAt: createdAt),
+            OrderMilestone(stage: OrderStage.packed),
+            OrderMilestone(stage: OrderStage.shipped),
+            OrderMilestone(stage: OrderStage.delivered),
+          ],
+        );
+
+        _orders.add(order);
+      } catch (_) {
+        // Skip malformed entries
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Replace local addresses with server-provided addresses.
+  /// Each server address should contain fields like _id, label, street, city, state, country, zip, createdAt.
+  void updateAddressesFromServer(List<Map<String, dynamic>> serverAddresses) {
+    _addresses.clear();
+    for (final srv in serverAddresses) {
+      try {
+        final id = srv['_id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+        final label = srv['label']?.toString() ?? '';
+        AddressType type;
+        if (label.toLowerCase() == 'home') {
+          type = AddressType.home;
+        } else if (label.toLowerCase() == 'work' || label.toLowerCase() == 'office') {
+          type = AddressType.work;
+        } else {
+          type = AddressType.others;
+        }
+
+        final street = srv['street']?.toString() ?? '';
+        final city = srv['city']?.toString() ?? '';
+        final state = srv['state']?.toString() ?? '';
+        final country = srv['country']?.toString() ?? '';
+        final zip = srv['zip']?.toString() ?? '';
+
+        final createdAtStr = srv['createdAt']?.toString();
+        final createdAt = createdAtStr != null ? DateTime.tryParse(createdAtStr) ?? DateTime.now() : DateTime.now();
+
+        final address = SavedAddress(
+          id: id,
+          type: type,
+          floor: '',
+          building: street,
+          landmark: '',
+          receiverName: null,
+          receiverPhone: null,
+          createdAt: createdAt,
+        );
+
+        _addresses.add(address);
+      } catch (_) {
+        // skip malformed
+      }
+    }
+
+    // update displayed profile address if any
+    if (_addresses.isNotEmpty) {
+      _userProfile['address'] = _addresses.first.fullAddress;
+    }
+    notifyListeners();
+  }
+
   SavedAddress? getAddressById(String id) {
     try {
       return _addresses.firstWhere((address) => address.id == id);

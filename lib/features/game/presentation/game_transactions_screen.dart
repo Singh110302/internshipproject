@@ -93,7 +93,7 @@ class _GameTransactionsScreenState extends State<GameTransactionsScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Image.asset(
-                          'assets/icons/wallet_p.png', // replace with your icon
+                          'assets/icons/wallet_m.png',
                           height: 18,
                           width: 18,
                           color: Colors.white,
@@ -179,9 +179,15 @@ class _GameTransactionsScreenState extends State<GameTransactionsScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Image.asset(
-                             height: 140,
-                            width: 140,
-                            'assets/icons/transaction.png')
+                          'assets/icons/transaction.png',
+                          height: 140,
+                          width: 140,
+                          errorBuilder: (context, error, stackTrace) => Icon(
+                            Icons.receipt_long_outlined,
+                            size: 140,
+                            color: Colors.grey.shade400,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -274,7 +280,7 @@ class _TransactionTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '₹ ${tx.amount.toStringAsFixed(2)}',
+                '${tx.amount.toStringAsFixed(2)}',
                 style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/game/presentation/more_options.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _highlightGreen = Color(0xFFE6FCE4);
@@ -29,6 +30,15 @@ class GameLeaderboardScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (context) => MoreOptionScreen()),
+            );
+          },
+          color: Colors.black,
+        ),
         automaticallyImplyLeading: false,
         title: Text(
           'LeaderBoard',

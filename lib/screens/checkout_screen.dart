@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/state/app_state.dart';
 import '../features/order/presentation/order_success_screen.dart';
+import '../features/order/data/order_repository.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
 
@@ -52,14 +54,15 @@ class CheckoutScreen extends StatelessWidget {
             alignment: Alignment.bottomCenter,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 20.0, left: 20, right: 20),
-              child: ElevatedButton(
-                onPressed: () {
+                child: ElevatedButton(
+                onPressed: () async {
                   final appState = Provider.of<AppState>(
                     context,
                     listen: false,
                   );
-                  final order = appState.placeOrder();
-                  if (order == null) {
+
+                  // Ensure cart is not empty locally first
+                  if (appState.cartItems.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -70,11 +73,53 @@ class CheckoutScreen extends StatelessWidget {
                     );
                     return;
                   }
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (_) => OrderSuccessScreen(order: order),
-                    ),
-                  );
+
+                  // Determine addressId to use. Prefer first saved address if available.
+                  final addresses = appState.addresses;
+                  if (addresses.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Please add a shipping address.', style: GoogleFonts.poppins())),
+                    );
+                    return;
+                  }
+
+                  final addressId = addresses.first.id;
+
+                  // Read token from SharedPreferences if available
+                  String? token;
+                  try {
+                    final prefs = await SharedPreferences.getInstance();
+                    token = prefs.getString('auth_token');
+                  } catch (_) {}
+
+                  // Call server to create order
+                  try {
+                    final orderRepo = Provider.of<OrderRepository>(context, listen: false);
+                    final resp = await orderRepo.createOrder(addressId, token: token);
+
+                    final success = resp['status'] == true;
+                    final message = resp['message']?.toString() ?? '';
+
+                    if (!success) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(message.isNotEmpty ? message : 'Failed to place order', style: GoogleFonts.poppins())),
+                      );
+                      return;
+                    }
+
+                    // On success, create local order and navigate to success screen
+                    final order = appState.placeOrder();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => OrderSuccessScreen(order: order),
+                      ),
+                    );
+                  } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error placing order: ${e.toString()}', style: GoogleFonts.poppins())),
+                    );
+                    return;
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryDark,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:prontow_flutter_app/features/profile/presentation/kyc_details.dart';
+import 'package:prontow_flutter_app/features/profile/presentation/KYC/kyc_details.dart';
 
 class KycStepperScreen extends StatelessWidget {
   final Function(String) onStepContinue;

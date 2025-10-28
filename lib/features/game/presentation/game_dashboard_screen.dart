@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/game/presentation/more_options.dart';
 import 'package:provider/provider.dart';
+import 'package:prontow_flutter_app/features/game/presentation/providers/game_provider.dart';
 import '../../../core/state/app_state.dart';
 import '../../common/widgets/primary_bottom_nav.dart';
 import '../../dashboard/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
+import '../widgets/game_dashboard_bottom_nav.dart';
 import 'game_event_screen.dart';
 import 'game_event_trade_screen.dart';
 import 'game_leaderboard_screen.dart';
@@ -27,9 +30,25 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
   String? _selectedCategoryId;
 
   @override
+  void initState() {
+    super.initState();
+    // Defer fetch to after first frame so context is available
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final provider = context.read<GameProvider>();
+        provider.fetchEvents();
+      } catch (_) {
+        // provider might not be available in some test contexts
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final events = appState.gameEvents;
+  final appState = context.watch<AppState>();
+  final gameProvider = context.watch<GameProvider>();
+  // Prefer events from GameProvider (fetched from API). Fall back to AppState if empty.
+  final events = gameProvider.events.isNotEmpty ? gameProvider.events : appState.gameEvents;
     final balance = appState.gameBalance;
 
     return Scaffold(
@@ -174,9 +193,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                         color: Color(0xFF09580C),
                       ),
                     ),
-                  ),
-
-                  ///Filter Button
+                  )///Filter Button
                   /*
                   TextButton.icon(
                     onPressed: () async {
@@ -222,19 +239,29 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: PrimaryBottomNav(
-        currentIndex: 1, // 0 for Home, 1 for Game, 2 for Wallet
+      bottomNavigationBar: GameDashboardBottomNav(
+        currentIndex: 2, // 0: Home, 1: Portfolio, 2: Game, 3: Wallet, 4: More
         onTap: (int index) {
           if (index == 0) {
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => HomeScreen()), // Import HomeScreen
-                  (route) => false,
+              MaterialPageRoute(builder: (context) => HomeScreen()),
+              (route) => false,
             );
           } else if (index == 1) {
-            // Already on Game, do nothing, or maybe popToRoot if needed
-          } else if (index == 2) {
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => GameWalletScreen()), // Import GameWalletScreen
+              MaterialPageRoute(builder: (context) => GamePortfolioScreen()),
+                  (route) => false,
+            );
+          } else if (index == 2) {
+            // Already on Game
+          } else if (index == 3) {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => GameWalletScreen()),
+              (route) => false,
+            );
+          } else if (index == 4) {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => MoreOptionScreen()),
                   (route) => false,
             );
           }
@@ -269,42 +296,17 @@ class _GameDashboardAppBar extends StatelessWidget {
                 );
               },
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+             Row(
               children: [
-                _BalanceChip(
-                  balance: balance,
-                  onAddCash: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Add cash flow coming soon.',
-                          style: GoogleFonts.poppins(),
-                        ),
-                      ),
-                    );
-                  },
+                // Game currency icon and count
+                _WalletBadge(
+                  icon: 'assets/g_logo.png', // replace with your asset
+                  count: 500,
                 ),
-                SizedBox(width: 10),
-                _IconCircleButton(
-                  assetPath: 'assets/icons/Briefcase.png',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const GamePortfolioScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _IconCircleButton(
-                  assetPath: 'assets/icons/UserCircle.png',
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const GameLeaderboardScreen(),
-                      ),
-                    );
-                  },
+                const SizedBox(width: 16),
+                _WalletBadge(
+                  icon: 'assets/g_logo.png', // replace with your asset
+                  count: 218,
                 ),
               ],
             ),
@@ -902,20 +904,57 @@ class _GameEventCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _ActionButton(
-                      color: const Color(0xFF078FFF), // Blue button
-                      label: 'Yes ₹ ${event.priceYes.toStringAsFixed(1)}',
-                      onPressed: () =>
-                          _showTradeSheet(context, GameDirection.yes),
+                      color: const Color(0xFF078FFF),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Yes ', style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          )),
+                          Image.asset('assets/g_logo.png', width: 15, height: 15),
+                          const SizedBox(width: 2),
+                          Text('${event.priceYes.toStringAsFixed(1)}',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      onPressed: () => _showTradeSheet(context, GameDirection.yes),
                     ),
+
                   ),
                   const SizedBox(width: 14),
+
                   Expanded(
                     child: _ActionButton(
-                      color: const Color(0xFFCB3157), // Red button
-                      label: 'No ₹ ${event.priceNo.toStringAsFixed(1)}',
-                      onPressed: () =>
-                          _showTradeSheet(context, GameDirection.no),
+                      color: const  Color(0xFFCB3157),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('No ', style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          )),
+                          Image.asset('assets/g_logo.png', width: 15, height: 15,),
+                          const SizedBox(width: 2),
+                          Text('${event.priceYes.toStringAsFixed(1)}',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      onPressed: () => _showTradeSheet(context, GameDirection.no),
                     ),
+
                   ),
                 ],
               ),
@@ -924,24 +963,59 @@ class _GameEventCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  Text(
-                    '₹ ${event.priceYes.toStringAsFixed(1)} → ₹ 10',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF09580C),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      const SizedBox(width: 2),
+                      Text(
+                        '${event.priceYes.toStringAsFixed(1)} → ',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF09580C),
+                        ),
+                      ),
+                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      const SizedBox(width: 2),
+                      Text(
+                        '10',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF09580C),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '₹ ${event.priceNo.toStringAsFixed(1)} → ₹ 10',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF09580C),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      const SizedBox(width: 2),
+                      Text(
+                        '${event.priceNo.toStringAsFixed(1)} → ',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF09580C),
+                        ),
+                      ),
+                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      const SizedBox(width: 2),
+                      Text(
+                        '10',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF09580C),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
+              )
+
             ],
           ),
         ),
@@ -952,12 +1026,12 @@ class _GameEventCard extends StatelessWidget {
 
 class _ActionButton extends StatelessWidget {
   final Color color;
-  final String label;
+  final Widget child;
   final VoidCallback onPressed;
 
   const _ActionButton({
     required this.color,
-    required this.label,
+    required this.child,
     required this.onPressed,
   });
 
@@ -965,12 +1039,10 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       elevation: 5,
-      // Adds real elevation
       borderRadius: BorderRadius.circular(10),
       shadowColor: color.withOpacity(0.4),
       clipBehavior: Clip.antiAlias,
       color: Color(0xFF006FBF),
-      // ✅ Ensures proper clipping within rounded edges
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onPressed,
@@ -980,18 +1052,35 @@ class _ActionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
           ),
           padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Center(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          child: Center(child: child),
         ),
       ),
     );
   }
 }
+
+
+class _WalletBadge extends StatelessWidget {
+  final String icon;
+  final int count;
+  const _WalletBadge({required this.icon, required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Image.asset(icon, width: 24, height: 24),
+        const SizedBox(width: 2),
+        Text(
+          count.toString(),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF2AA85D),
+            fontSize: 18,
+          ),
+        )
+      ],
+    );
+  }
+}
+

@@ -2,15 +2,50 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/state/app_state.dart';
+import '../../../../core/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../features/address/data/address_repository.dart';
 import 'address_form_screen.dart';
 import 'address_location_screen.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _cardBorder = Color(0xFFE4E6EC);
 
-class AddressListScreen extends StatelessWidget {
+class AddressListScreen extends StatefulWidget {
   const AddressListScreen({super.key});
+
+  @override
+  State<AddressListScreen> createState() => _AddressListScreenState();
+}
+
+class _AddressListScreenState extends State<AddressListScreen> {
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAddresses();
+  }
+
+  Future<void> _fetchAddresses() async {
+    setState(() => _loading = true);
+    try {
+      final repo = Provider.of<AddressRepository>(context, listen: false);
+      String? token;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString('auth_token');
+      } catch (_) {}
+
+      final list = await repo.listAddresses(token: token);
+      final appState = Provider.of<AppState>(context, listen: false);
+      appState.updateAddressesFromServer(list);
+    } catch (_) {
+      // ignore errors; fallback to local addresses
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,47 +64,17 @@ class AddressListScreen extends StatelessWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-        child: addresses.isEmpty
-            ? _EmptyAddressView(
-          onAddTap: () async {
-            final created = await Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const AddressFormScreen(),
-              ),
-            );
-            if (created != null && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Address saved successfully.',
-                    style: GoogleFonts.poppins(),
-                  ),
-                ),
-              );
-            }
-          },
-        )
-            : ListView.separated(
-          itemCount: addresses.length + 1, // ➕ one extra for the button
-          separatorBuilder: (_, __) => const SizedBox(height: 16),
-          itemBuilder: (context, index) {
-            if (index < addresses.length) {
-              final address = addresses[index];
-              return _AddressTile(address: address);
-            } else {
-              // ➕ Add button after the last address
-              return Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      final result = await Navigator.of(context).push(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : addresses.isEmpty
+                ? _EmptyAddressView(
+                    onAddTap: () async {
+                      final created = await Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const AddressLocationScreen(),
+                          builder: (_) => const AddressFormScreen(),
                         ),
                       );
-                      if (result != null && context.mounted) {
+                      if (created != null && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -80,30 +85,61 @@ class AddressListScreen extends StatelessWidget {
                         );
                       }
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primaryGreen,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(
-                      'Add New Address',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
+                  )
+                : ListView.separated(
+                    itemCount: addresses.length + 1, // ➕ one extra for the button
+                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    itemBuilder: (context, index) {
+                      if (index < addresses.length) {
+                        final address = addresses[index];
+                        return _AddressTile(address: address);
+                      } else {
+                        // ➕ Add button after the last address
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: () async {
+                                final result = await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const AddressLocationScreen(),
+                                  ),
+                                );
+                                if (result != null && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Address saved successfully.',
+                                        style: GoogleFonts.poppins(),
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _primaryGreen,
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Text(
+                                'Add New Address',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    },
                   ),
-                ),
-              );
-            }
-          },
-        ),
       ),
     );
-
   }
 }
 

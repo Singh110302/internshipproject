@@ -43,7 +43,7 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final event = appState.gameEvents.firstWhere(
-      (element) => element.id == widget.eventId,
+          (element) => element.id == widget.eventId,
     );
     final yesEntries = appState.getOrderBookYes(widget.eventId);
     final noEntries = appState.getOrderBookNo(widget.eventId);
@@ -148,7 +148,7 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                   _ProfileToggleCard(
                     title: 'Book Profile',
                     description:
-                        'Exit will be placed at set book profile price right after it is completely matched.',
+                    'Exit will be placed at set book profile price right after it is completely matched.',
                     enabled: _bookProfile,
                     onChanged: (value) => setState(() => _bookProfile = value),
                     price: _price,
@@ -162,7 +162,7 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                   _ProfileToggleCard(
                     title: 'Stop Loss',
                     description:
-                        'Exit will be placed at set stop loss price right after it is completely matched.',
+                    'Exit will be placed at set stop loss price right after it is completely matched.',
                     enabled: _stopLoss,
                     onChanged: (value) => setState(() => _stopLoss = value),
                     price: _direction == GameDirection.yes
@@ -212,6 +212,54 @@ class _EventQuickCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget buildOption({
+      required String label,
+      required double value,
+      required bool selected,
+      required VoidCallback onTap,
+      required Color color,
+    }) {
+      return Expanded(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: selected ? color : Colors.transparent,
+              borderRadius: BorderRadius.circular(40),
+            ),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    color: selected ? Colors.white : Colors.black87,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Image.asset(
+                  'assets/g_logo.png',
+                  width: 16,
+                  height: 16,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  value.toStringAsFixed(1),
+                  style: GoogleFonts.poppins(
+                    color: selected ? Colors.white : Colors.black87,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -219,6 +267,7 @@ class _EventQuickCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Image.asset("assets/icons/game_logo.png", width: 60, height: 60),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 event.question,
@@ -232,65 +281,30 @@ class _EventQuickCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-
         Container(
           decoration: BoxDecoration(
             color: _lightGreen,
             borderRadius: BorderRadius.circular(40),
             border: Border.all(
-              color: Color(0xFF69CA6D), // choose the border color
-              width: 2, // border width
+              color: const Color(0xFF69CA6D),
+              width: 2,
             ),
           ),
           child: Row(
             children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => onSwitch(GameDirection.yes),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: direction == GameDirection.yes
-                          ? _yesBlue
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'YES ₹ ${event.priceYes.toStringAsFixed(1)}',
-                      style: GoogleFonts.poppins(
-                        color: direction == GameDirection.yes
-                            ? Colors.white
-                            : Colors.black87,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
+              buildOption(
+                label: 'YES',
+                value: event.priceYes,
+                selected: direction == GameDirection.yes,
+                onTap: () => onSwitch(GameDirection.yes),
+                color: _yesBlue,
               ),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => onSwitch(GameDirection.no),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: direction == GameDirection.no
-                          ? _noRed
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'NO ₹ ${event.priceNo.toStringAsFixed(1)}',
-                      style: GoogleFonts.poppins(
-                        color: direction == GameDirection.no
-                            ? Colors.white
-                            : Colors.black87,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
+              buildOption(
+                label: 'NO',
+                value: event.priceNo,
+                selected: direction == GameDirection.no,
+                onTap: () => onSwitch(GameDirection.no),
+                color: _noRed,
               ),
             ],
           ),
@@ -299,6 +313,7 @@ class _EventQuickCard extends StatelessWidget {
     );
   }
 }
+
 
 class _SliderCard extends StatelessWidget {
   const _SliderCard({
@@ -390,50 +405,53 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget _buildValueSection(String label, double value) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                'assets/g_logo.png',
+                width: 16,
+                height: 16,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                value.toStringAsFixed(1),
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  color: _primaryGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: _primaryGreen,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                '₹ ${invested.toStringAsFixed(1)}',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: _primaryGreen,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'You Put In',
-                style: GoogleFonts.poppins(fontSize: 12, color: _primaryGreen),
-              ),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                '₹ ${returns.toStringAsFixed(1)}',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
-                  color: _primaryGreen,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'You Get',
-                style: GoogleFonts.poppins(fontSize: 12, color: _primaryGreen),
-              ),
-            ],
-          ),
+          _buildValueSection('You Put In', invested),
+          _buildValueSection('You Get', returns),
         ],
       ),
     );
   }
 }
+
 
 class _ProfileToggleCard extends StatelessWidget {
   const _ProfileToggleCard({
@@ -508,18 +526,18 @@ class _ProfileToggleCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (isPriceControl)
-                // Minus Button
+              // Minus Button
                 _buildButton(
                   Icons.remove,
                   _lightpink, // Red for minus
                   isEnabled
                       ? () => onValueChanged(
-                          currentValue > min ? currentValue - 0.5 : min,
-                        )
+                    currentValue > min ? currentValue - 0.5 : min,
+                  )
                       : null,
                 )
               else
-                // Placeholder for alignment (to align the Quantity edit button)
+              // Placeholder for alignment (to align the Quantity edit button)
                 const SizedBox(width: 30),
 
               const SizedBox(width: 8),
@@ -537,18 +555,18 @@ class _ProfileToggleCard extends StatelessWidget {
               if (isPriceControl) const SizedBox(width: 8),
 
               if (isPriceControl)
-                // Plus Button
+              // Plus Button
                 _buildButton(
                   Icons.add,
                   _lightpink, // Accent color for plus
                   isEnabled
                       ? () => onValueChanged(
-                          currentValue < max ? currentValue + 0.5 : max,
-                        )
+                    currentValue < max ? currentValue + 0.5 : max,
+                  )
                       : null,
                 )
               else
-                // Edit Button for Quantity
+              // Edit Button for Quantity
                 _buildButton(
                   Icons.edit,
                   _lightpink,
@@ -662,7 +680,7 @@ class _ProfileToggleCard extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // ------------------ PRICE CONTROLS ------------------
+
           _buildValueControls(
             label: 'Prize',
             currentValue: price,
@@ -674,7 +692,7 @@ class _ProfileToggleCard extends StatelessWidget {
             isPriceControl: true,
           ),
 
-          // ------------------ QUANTITY CONTROLS ------------------
+
           _buildValueControls(
             label: 'Quantity',
             currentValue: quantity,
@@ -776,7 +794,7 @@ class _SwipeButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           alignment: Alignment.center,
           child: Text(
-            '$label • ₹ ${amount.toStringAsFixed(1)}',
+            '$label',
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontSize: 16,
@@ -801,18 +819,39 @@ class _BalanceFooter extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Available Balance:    ₹ ${balance.toStringAsFixed(2)}',
+          'Available Balance:',
           style: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF69CA6D),
+            color: const Color(0xFF69CA6D),
           ),
         ),
-        Image.asset(height: 20, width: 30, 'assets/icons/Info.png'),
+        const SizedBox(width: 6),
+        Image.asset(
+          'assets/g_logo.png',
+          width: 16,
+          height: 16,
+        ),
+        const SizedBox(width: 4),
+        Text(
+          balance.toStringAsFixed(2),
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF69CA6D),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Image.asset(
+          'assets/icons/Info.png',
+          height: 20,
+          width: 20,
+        ),
       ],
     );
   }
 }
+
 
 class _CircleIconButton extends StatelessWidget {
   const _CircleIconButton({

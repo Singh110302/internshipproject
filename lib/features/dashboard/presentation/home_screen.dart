@@ -10,7 +10,6 @@ import '../../profile/presentation/profile_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
-import '../../game/presentation/game_dashboard_screen.dart';
 import '../../common/widgets/primary_bottom_nav.dart';
 
 // Colors

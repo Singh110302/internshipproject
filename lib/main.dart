@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
 import 'core/state/app_state.dart';
+import 'core/services/api_service.dart';
+import 'features/game/data/game_repository.dart';
+import 'features/game/presentation/providers/game_provider.dart';
+import 'features/product/data/product_repository.dart';
+import 'features/auth/data/auth_repository.dart';
+import 'features/address/data/address_repository.dart';
+import 'features/order/data/order_repository.dart';
 import 'features/auth/logic/auth_bloc.dart';
 import 'features/auth/logic/auth_event.dart';
 import 'features/auth/logic/auth_state.dart';
@@ -23,8 +30,32 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AppState()),
+        Provider<ApiService>(
+          create: (_) => ApiService(baseUrl: 'http://13.61.23.154:5000', enableLogging: true),
+        ),
+        Provider<GameRepository>(
+          create: (ctx) => GameRepository(apiService: ctx.read<ApiService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => GameProvider(
+            repository: ctx.read<GameRepository>(),
+          ),
+        ),
+        Provider<AuthRepository>(
+          create: (ctx) => AuthRepository(apiService: ctx.read<ApiService>()),
+        ),
+        Provider<ProductRepository>(
+          create: (ctx) => ProductRepository(apiService: ctx.read<ApiService>()),
+        ),
+        Provider<AddressRepository>(
+          create: (ctx) => AddressRepository(apiService: ctx.read<ApiService>()),
+        ),
+        Provider<OrderRepository>(
+          create: (ctx) => OrderRepository(apiService: ctx.read<ApiService>()),
+        ),
+
         BlocProvider(
-          create: (context) => AuthBloc(context.read<AppState>())
+          create: (context) => AuthBloc(context.read<AppState>(), context.read<AuthRepository>())
             ..add(const AuthAppStarted()),
         ),
       ],

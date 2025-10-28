@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/profile/presentation/FAQ/faq_screen.dart';
 import 'package:prontow_flutter_app/features/profile/presentation/profile_setup_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,10 +9,10 @@ import '../../../core/state/app_state.dart';
 import '../../auth/logic/auth_bloc.dart';
 import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
-import 'address_list_screen.dart';
-import 'kyc_screen.dart';
-import 'privacy_policy_screen.dart';
-import 'terms_conditions_screen.dart';
+import 'Address/address_list_screen.dart';
+import 'KYC/kyc_screen.dart';
+import 'Privacy&Policy/privacy_policy_screen.dart';
+import 'Terms&Conditions/terms_conditions_screen.dart';
 
 const Color _backgroundColor = Color(0xFFF5F7FA);
 const Color _cardColor = Colors.white;
@@ -142,6 +143,17 @@ class ProfileScreen extends StatelessWidget {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const TermsConditionsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                _MenuItem(
+                  assetIcon: 'assets/profile/faq.png',
+                  label: 'FAQ',
+                  onTap: (context) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>ProfileFaqScreen(),
                       ),
                     );
                   },
@@ -381,7 +393,7 @@ class _MenuSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFF0F0F5)),
       ),

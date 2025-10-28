@@ -90,7 +90,7 @@ class _GameFilterScreenState extends State<GameFilterScreen> {
     {'label': 'Relevance', 'value': 'Relevance', 'iconWidget': const Icon(Icons.swap_vert),},
     {'label': 'Trending', 'value': 'Trending', 'iconWidget': Image.asset('assets/tranding.png', width: 24, height: 24),},
     {'label': 'Recently Added', 'value': 'RecentlyAdded', 'iconWidget': const Icon(Icons.replay),},
-    {'label': 'Best Price', 'value': 'BestPrice', 'iconWidget': const Icon(Icons.currency_rupee),},
+    {'label': 'Best Price', 'value': 'BestPrice', 'iconWidget': Image.asset('assets/g_logo.png', width: 24, height: 24),},
   ];
 
   Map<String, dynamic>? _selected;
