@@ -27,7 +27,7 @@ class OtpScreen extends StatefulWidget {
 
 class _OtpScreenState extends State<OtpScreen> {
   final List<TextEditingController> _otpControllers = List.generate(
-    6,
+    4,
     (_) => TextEditingController(),
   );
   Timer? _timer;
@@ -72,6 +72,10 @@ class _OtpScreenState extends State<OtpScreen> {
   void _resendOtp(BuildContext context) {
     if (!_canResend) {
       return;
+    }
+    // Clear OTP fields when requesting new OTP
+    for (final controller in _otpControllers) {
+      controller.clear();
     }
     context.read<AuthBloc>().add(const AuthRequestOtp());
     _startTimer();
@@ -121,7 +125,7 @@ class _OtpScreenState extends State<OtpScreen> {
             filled: false,
           ),
           onChanged: (value) {
-            if (value.isNotEmpty && index < 5) {
+            if (value.isNotEmpty && index < 3) {
               FocusScope.of(context).nextFocus();
             } else if (value.isEmpty && index > 0) {
               FocusScope.of(context).previousFocus();
@@ -161,6 +165,17 @@ class _OtpScreenState extends State<OtpScreen> {
                         SnackBar(
                           content: Text(state.errorMessage!),
                           backgroundColor: Colors.red,
+                          duration: const Duration(seconds: 5),
+                          action: state.errorMessage!.contains('expired') || 
+                                 state.errorMessage!.contains('not generated')
+                              ? SnackBarAction(
+                                  label: 'Request New OTP',
+                                  textColor: Colors.white,
+                                  onPressed: () {
+                                    _resendOtp(context);
+                                  },
+                                )
+                              : null,
                         ),
                       );
                     }
@@ -176,7 +191,7 @@ class _OtpScreenState extends State<OtpScreen> {
                       children: [
                         const SizedBox(height: 24),
                         Text(
-                          'A 6 Digit OTP has Sent to your Number',
+                          'A 4 Digit OTP has Sent to your Number',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(
                             fontSize: 18,
@@ -211,7 +226,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(
-                            6,
+                            4,
                             (index) => _buildOtpField(index),
                           ),
                         ),

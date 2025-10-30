@@ -76,12 +76,77 @@ class ApiService {
     }
   }
 
+  Future<dynamic> delete(String path, {Map<String, String>? headers}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = {...defaultHeaders, ...?headers};
+    final sw = Stopwatch()..start();
+    try {
+      if (enableLogging) {
+        developer.log('API DELETE -> $uri', name: 'ApiService');
+        developer.log('Headers: ${jsonEncode(combinedHeaders)}', name: 'ApiService');
+      }
+      final response = await http.delete(uri, headers: combinedHeaders);
+      sw.stop();
+      if (enableLogging) {
+        developer.log('Response (${sw.elapsedMilliseconds}ms) [${response.statusCode}]: ${response.body}', name: 'ApiService');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      sw.stop();
+      if (enableLogging) {
+        developer.log('DELETE ERROR (${sw.elapsedMilliseconds}ms): $e', name: 'ApiService', error: e, stackTrace: st);
+      }
+      rethrow;
+    }
+  }
+
+  Future<dynamic> put(String path, {Map<String, String>? headers, dynamic body}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = {...defaultHeaders, ...?headers};
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final sw = Stopwatch()..start();
+    try {
+      if (enableLogging) {
+        developer.log('API PUT -> $uri', name: 'ApiService');
+        developer.log('Headers: ${jsonEncode(combinedHeaders)}', name: 'ApiService');
+        developer.log('Body: ${encodedBody ?? '<empty>'}', name: 'ApiService');
+      }
+      final response = await http.put(
+        uri,
+        headers: combinedHeaders,
+        body: encodedBody,
+      );
+      sw.stop();
+      if (enableLogging) {
+        developer.log('Response (${sw.elapsedMilliseconds}ms) [${response.statusCode}]: ${response.body}', name: 'ApiService');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      sw.stop();
+      if (enableLogging) {
+        developer.log('PUT ERROR (${sw.elapsedMilliseconds}ms): $e', name: 'ApiService', error: e, stackTrace: st);
+      }
+      rethrow;
+    }
+  }
+
   dynamic _handleResponse(http.Response response) {
     final status = response.statusCode;
     if (status >= 200 && status < 300) {
       if (response.body.isEmpty) return null;
       return jsonDecode(response.body);
     }
+    
+    // Try to parse error response as JSON for better error messages
+    try {
+      final errorJson = jsonDecode(response.body);
+      if (errorJson is Map && errorJson.containsKey('message')) {
+        throw ApiException('HTTP ${response.statusCode}: ${errorJson['message']}');
+      }
+    } catch (_) {
+      // If JSON parsing fails, use the raw body
+    }
+    
     throw ApiException('HTTP ${response.statusCode}: ${response.body}');
   }
 }

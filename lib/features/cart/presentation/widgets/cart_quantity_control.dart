@@ -96,12 +96,12 @@ class CartQuantityControl extends StatelessWidget {
         padding: EdgeInsets.zero,
         icon: isLoading
             ? const SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                ),
-              )
+          width: 16,
+          height: 16,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+          ),
+        )
             : Icon(icon, size: 16),
         color: primaryColor,
       ),
@@ -113,7 +113,7 @@ class CartQuantityControl extends StatelessWidget {
       await cart.incrementItem(itemId);
     } catch (e) {
       if (!context.mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

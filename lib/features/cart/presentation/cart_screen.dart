@@ -7,7 +7,6 @@ import '../../dashboard/presentation/home_screen.dart';
 import '../../order/presentation/wallet_payment_screen.dart';
 
 const Color _primaryGreen = Color(0xFF1A5A0A);
-const Color _dangerRed = Color(0xFFDC3545);
 const Color _lightBackground = Color(0xFFF5F7FA);
 
 class CartScreen extends StatefulWidget {
@@ -51,7 +50,7 @@ class _CartScreenState extends State<CartScreen> {
     final cartItems = appState.cartItems;
     final totalItems = cartItems.fold<int>(
       0,
-      (count, item) => count + item.quantity,
+          (count, item) => count + item.quantity,
     );
 
     return Scaffold(
@@ -112,35 +111,35 @@ class _CartScreenState extends State<CartScreen> {
                       duration: const Duration(milliseconds: 300),
                       child: _showPlaceOrderButton
                           ? ElevatedButton(
-                              onPressed: () {
-                                final amountToPay = appState.total;
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => WalletPaymentScreen(
-                                      amountToPay: amountToPay,
-                                    ),
-                                  ),
-                                );
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _primaryGreen,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 15,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(32),
-                                ),
-                                minimumSize: const Size.fromHeight(52),
+                        onPressed: () {
+                          final amountToPay = appState.total;
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => WalletPaymentScreen(
+                                amountToPay: amountToPay,
                               ),
-                              child: Text(
-                                'Place Order',
-                                style: GoogleFonts.poppins(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            )
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primaryGreen,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(32),
+                          ),
+                          minimumSize: const Size.fromHeight(52),
+                        ),
+                        child: Text(
+                          'Place Order',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      )
                           : const SizedBox.shrink(),
                     ),
                   ],
@@ -259,7 +258,7 @@ class _CartItemTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment:
-                    MainAxisAlignment.center, // 🔹 Center all vertically
+                MainAxisAlignment.center, // 🔹 Center all vertically
                 children: [
                   // 🧾 Name + Delete (aligned perfectly in one row)
                   Row(
@@ -390,9 +389,9 @@ class _CartItemTile extends StatelessWidget {
                               icon: Icons.remove,
                               onTap: item.quantity > 1
                                   ? () => appState.updateCartQuantity(
-                                      item.id,
-                                      item.quantity - 1,
-                                    )
+                                item.id,
+                                item.quantity - 1,
+                              )
                                   : null,
                               size: 14,
                               padding: 2,

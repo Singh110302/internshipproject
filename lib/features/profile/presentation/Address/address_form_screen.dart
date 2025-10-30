@@ -412,9 +412,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           token: token,
         );
 
-        // Map server response into local SavedAddress fields. We store the server _id as id.
-        final serverId = resp['_id']?.toString();
-        final serverStreet = resp['street']?.toString() ?? street;
+        // Convert the Address object to our local SavedAddress format
+        final serverId = resp.id;
+        final serverStreet = resp.street;
 
         final saved = state.addOrUpdateAddress(
           id: serverId,

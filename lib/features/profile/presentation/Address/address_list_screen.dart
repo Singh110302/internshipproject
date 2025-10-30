@@ -39,7 +39,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
 
       final list = await repo.listAddresses(token: token);
       final appState = Provider.of<AppState>(context, listen: false);
-      appState.updateAddressesFromServer(list);
+      appState.updateAddressesFromServer(list.map((addr) => addr.toJson()).toList());
     } catch (_) {
       // ignore errors; fallback to local addresses
     } finally {

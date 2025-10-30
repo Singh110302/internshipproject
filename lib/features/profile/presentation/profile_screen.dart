@@ -420,8 +420,8 @@ class _MenuItem {
   const _MenuItem({
     required this.assetIcon,
     required this.label,
-    this.isDividerAccent = false,
     this.onTap,
+    this.isDividerAccent = false,
   });
 
   final String assetIcon;

@@ -14,7 +14,6 @@ import '../../common/widgets/primary_bottom_nav.dart';
 
 // Colors
 const Color _primaryDark = Color(0xFF1A5A0A);
-const Color _floatingButtonColor = Color(0xFF00A381);
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.initialIndex = 0});
@@ -647,9 +646,8 @@ class _HomeScreenState extends State<HomeScreen> {
           cardHeight * 0.3,
           cardHeight * 0.55,
         );
-        final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
+
         final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
-        final double titleSpacing = clampValue(cardHeight * 0.015, 2, 10);
         final double spacingScale = clampValue(cardHeight / 300, 0.5, 1.0);
         final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
         final double buttonBottomPadding = clampValue(

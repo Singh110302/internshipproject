@@ -6,11 +6,17 @@ import 'core/services/api_service.dart';
 import 'features/game/data/game_repository.dart';
 import 'features/game/presentation/providers/game_provider.dart';
 import 'features/product/data/product_repository.dart';
+import 'features/product/data/providers/product_service.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/address/data/address_repository.dart';
 import 'features/order/data/order_repository.dart';
+import 'features/order/data/providers/order_service.dart';
 import 'features/cart/data/cart_repository.dart';
 import 'features/cart/data/cart_service.dart';
+import 'features/wallet/data/wallet_repository.dart';
+import 'features/wallet/data/providers/wallet_service.dart';
+import 'features/categories/data/category_repository.dart';
+import 'features/categories/data/providers/category_service.dart';
 import 'features/auth/logic/auth_bloc.dart';
 import 'features/auth/logic/auth_event.dart';
 import 'features/auth/logic/auth_state.dart';
@@ -49,17 +55,35 @@ class MyApp extends StatelessWidget {
         Provider<ProductRepository>(
           create: (ctx) => ProductRepository(apiService: ctx.read<ApiService>()),
         ),
+        ChangeNotifierProvider(
+          create: (ctx) => ProductService(repository: ctx.read<ProductRepository>()),
+        ),
         Provider<AddressRepository>(
           create: (ctx) => AddressRepository(apiService: ctx.read<ApiService>()),
         ),
         Provider<OrderRepository>(
           create: (ctx) => OrderRepository(apiService: ctx.read<ApiService>()),
         ),
+        ChangeNotifierProvider(
+          create: (ctx) => OrderService(repository: ctx.read<OrderRepository>()),
+        ),
         Provider<CartRepository>(
           create: (ctx) => CartRepository(apiService: ctx.read<ApiService>()),
         ),
         ChangeNotifierProvider(
           create: (ctx) => CartService(repository: ctx.read<CartRepository>()),
+        ),
+        Provider<WalletRepository>(
+          create: (ctx) => WalletRepository(apiService: ctx.read<ApiService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => WalletService(repository: ctx.read<WalletRepository>()),
+        ),
+        Provider<CategoryRepository>(
+          create: (ctx) => CategoryRepository(apiService: ctx.read<ApiService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => CategoryService(repository: ctx.read<CategoryRepository>()),
         ),
 
         BlocProvider(

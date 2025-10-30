@@ -1,4 +1,6 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
+import 'models/order_model.dart';
 
 class OrderRepository {
   final ApiService apiService;
@@ -7,42 +9,131 @@ class OrderRepository {
 
   /// Create an order on the server.
   /// POST /api/orders with body { addressId }
-  /// Returns the parsed JSON response as Map<String, dynamic>.
-  Future<Map<String, dynamic>> createOrder(String addressId, {String? token}) async {
-    final headers = <String, String>{};
-    if (token != null && token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
+  /// Returns the created Order object.
+  Future<Order> createOrder({
+    required String addressId,
+    String? token,
+  }) async {
+    try {
+      // Get token from SharedPreferences if not provided
+      String? authToken = token;
+      if (authToken == null) {
+        final prefs = await SharedPreferences.getInstance();
+        authToken = prefs.getString('auth_token');
+      }
+
+      // Build headers
+      final headers = <String, String>{};
+      if (authToken != null && authToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $authToken';
+      }
+
+      final json = await apiService.post(
+        '/api/orders',
+        headers: headers,
+        body: {
+          'addressId': addressId,
+        },
+      );
+
+      if (json == null) {
+        throw Exception('Empty response from create order endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'Create order failed');
+      }
+
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid response format: data is not a map');
+      }
+
+      return Order.fromJson(data);
+    } catch (e) {
+      throw Exception('Error creating order: $e');
     }
-
-    final json = await apiService.post(
-      '/api/orders',
-      headers: headers,
-      body: {
-        'addressId': addressId,
-      },
-    );
-
-    if (json == null) throw Exception('Empty response from create order endpoint');
-    final data = json is Map<String, dynamic> ? Map<String, dynamic>.from(json) : <String, dynamic>{};
-    return data;
   }
 
   /// List orders for the authenticated user. GET /api/orders
-  Future<List<Map<String, dynamic>>> listOrders({String? token}) async {
-    final headers = <String, String>{};
-    if (token != null && token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
-    }
+  Future<List<Order>> listOrders({String? token}) async {
+    try {
+      // Get token from SharedPreferences if not provided
+      String? authToken = token;
+      if (authToken == null) {
+        final prefs = await SharedPreferences.getInstance();
+        authToken = prefs.getString('auth_token');
+      }
 
-    final json = await apiService.get('/api/orders', headers: headers);
-    if (json == null) throw Exception('Empty response from list orders endpoint');
-    final bool status = json['status'] == true;
-    if (!status) throw Exception(json['message']?.toString() ?? 'List orders failed');
+      // Build headers
+      final headers = <String, String>{};
+      if (authToken != null && authToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $authToken';
+      }
 
-    final data = json['data'];
-    if (data is List) {
-      return data.map((e) => e is Map ? Map<String, dynamic>.from(e) : <String, dynamic>{}).toList();
+      final json = await apiService.get('/api/orders', headers: headers);
+      
+      if (json == null) {
+        throw Exception('Empty response from list orders endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'List orders failed');
+      }
+
+      final data = json['data'];
+      if (data is List) {
+        return data
+            .map((item) => Order.fromJson(item as Map<String, dynamic>))
+            .toList();
+      }
+
+      return [];
+    } catch (e) {
+      throw Exception('Error listing orders: $e');
     }
-    return <Map<String, dynamic>>[];
+  }
+
+  /// Get order by ID
+  Future<Order> getOrderById({
+    required String orderId,
+    String? token,
+  }) async {
+    try {
+      // Get token from SharedPreferences if not provided
+      String? authToken = token;
+      if (authToken == null) {
+        final prefs = await SharedPreferences.getInstance();
+        authToken = prefs.getString('auth_token');
+      }
+
+      // Build headers
+      final headers = <String, String>{};
+      if (authToken != null && authToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $authToken';
+      }
+
+      final json = await apiService.get('/api/orders/$orderId', headers: headers);
+
+      if (json == null) {
+        throw Exception('Empty response from get order endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'Get order failed');
+      }
+
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid response format: data is not a map');
+      }
+
+      return Order.fromJson(data);
+    } catch (e) {
+      throw Exception('Error getting order: $e');
+    }
   }
 }

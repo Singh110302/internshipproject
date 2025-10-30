@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/state/app_state.dart';
 import '../features/order/presentation/order_success_screen.dart';
 import '../features/order/data/order_repository.dart';
+import '../features/order/data/models/order_model.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
 
@@ -95,29 +96,46 @@ class CheckoutScreen extends StatelessWidget {
                   // Call server to create order
                   try {
                     final orderRepo = Provider.of<OrderRepository>(context, listen: false);
-                    final resp = await orderRepo.createOrder(addressId, token: token);
-
-                    final success = resp['status'] == true;
-                    final message = resp['message']?.toString() ?? '';
-
-                    if (!success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(message.isNotEmpty ? message : 'Failed to place order', style: GoogleFonts.poppins())),
-                      );
-                      return;
-                    }
+                    
+                    // createOrder now returns an Order object directly
+                    final createdOrder = await orderRepo.createOrder(
+                      addressId: addressId,
+                      token: token,
+                    );
 
                     // On success, create local order and navigate to success screen
                     final order = appState.placeOrder();
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) => OrderSuccessScreen(order: order),
-                      ),
-                    );
+                    
+                    // Show success message
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Order placed successfully!',
+                            style: GoogleFonts.poppins(),
+                          ),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                      
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => OrderSuccessScreen(order: order),
+                        ),
+                      );
+                    }
                   } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error placing order: ${e.toString()}', style: GoogleFonts.poppins())),
-                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Error placing order: ${e.toString()}',
+                            style: GoogleFonts.poppins(),
+                          ),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
                     return;
                   }
                 },

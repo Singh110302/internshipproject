@@ -1,4 +1,5 @@
 import '../../../core/services/api_service.dart';
+import 'models/user_model.dart';
 
 class AuthOtpResponse {
   final int otp;
@@ -12,32 +13,36 @@ class AuthRepository {
 
   AuthRepository({required this.apiService});
 
-  /// Requests an OTP for the given phone number.
-  /// Calls POST /api/auth/login with body { "phoneNumber": "..." }
   Future<AuthOtpResponse> requestOtp(String phoneNumber) async {
-    final json = await apiService.post('/api/auth/login', body: {
-      'phoneNumber': phoneNumber,
-    });
+    try {
+      final json = await apiService.post('/api/auth/login', body: {
+        'phoneNumber': phoneNumber,
+      });
 
-    if (json == null) {
-      throw Exception('Empty response from auth endpoint');
+      if (json == null) {
+        throw Exception('Empty response from auth endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        final msg = json['message']?.toString() ?? 'Unknown error from auth';
+        throw Exception(msg);
+      }
+
+      final data = json['data'] ?? {};
+      final otp = data['otp'] is num ? (data['otp'] as num).toInt() : int.tryParse(data['otp']?.toString() ?? '') ?? 0;
+      final isNew = data['isNew'] == true;
+
+      return AuthOtpResponse(otp: otp, isNew: isNew);
+    } catch (e) {
+      // Re-throw with original error for better debugging
+      rethrow;
     }
-
-    final bool status = json['status'] == true;
-    if (!status) {
-      final msg = json['message']?.toString() ?? 'Unknown error from auth';
-      throw Exception(msg);
-    }
-
-    final data = json['data'] ?? {};
-    final otp = data['otp'] is num ? (data['otp'] as num).toInt() : int.tryParse(data['otp']?.toString() ?? '') ?? 0;
-    final isNew = data['isNew'] == true;
-
-    return AuthOtpResponse(otp: otp, isNew: isNew);
   }
 
-  /// Verify OTP for a phone number. Calls POST /api/auth/otp/verify
-  /// Returns a map with 'user' and 'token' on success.
+  /// Verify OTP for a phone number
+  /// Returns a map containing the token and user data
+  /// Example: { token: string, user: User }
   Future<Map<String, dynamic>> verifyOtp(String phoneNumber, int otp) async {
     final json = await apiService.post('/api/auth/otp/verify', body: {
       'phoneNumber': phoneNumber,
@@ -52,7 +57,12 @@ class AuthRepository {
 
     final data = json['data'] ?? {};
     final token = data['token']?.toString();
-    final user = data['user'] is Map ? Map<String, dynamic>.from(data['user'] as Map) : <String, dynamic>{};
+    if (token == null) throw Exception('Token not found in response');
+    
+    final userJson = data['user'];
+    if (userJson == null) throw Exception('User data not found in response');
+    
+    final user = User.fromJson(userJson as Map<String, dynamic>);
 
     return {
       'token': token,
@@ -62,7 +72,7 @@ class AuthRepository {
 
   /// Update user profile. Requires Authorization header (token).
   /// Calls POST /api/profile with body { firstName, dateofBirth }
-  Future<Map<String, dynamic>> updateProfile(String firstName, String dateOfBirth, {String? token}) async {
+  Future<User> updateProfile(String firstName, String dateOfBirth, {String? token}) async {
     final headers = <String, String>{};
     if (token != null) headers['Authorization'] = 'Bearer $token';
 
@@ -75,12 +85,13 @@ class AuthRepository {
     final bool status = json['status'] == true;
     if (!status) throw Exception(json['message']?.toString() ?? 'Profile update failed');
 
-    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
-    return data;
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) throw Exception('Invalid response format: data is not a map');
+    
+    return User.fromJson(data);
   }
 
-  /// Fetch current user profile. Calls GET /api/profile with optional Authorization header.
-  /// Returns the `data` object from the response as a Map.
+ 
   Future<Map<String, dynamic>> getProfile({String? token}) async {
     final headers = <String, String>{};
     if (token != null) headers['Authorization'] = 'Bearer $token';
@@ -90,7 +101,9 @@ class AuthRepository {
     final bool status = json['status'] == true;
     if (!status) throw Exception(json['message']?.toString() ?? 'Get profile failed');
 
-    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) throw Exception('Invalid response format: data is not a map');
+    
     return data;
   }
 }

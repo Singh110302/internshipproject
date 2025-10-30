@@ -40,7 +40,7 @@ class _OrderScreenState extends State<OrderScreen> {
       } catch (_) {}
 
       final list = await orderRepo.listOrders(token: token);
-      appState.updateOrdersFromServer(list);
+      appState.updateOrdersFromServer(list.cast<Map<String, dynamic>>());
     } catch (_) {
       // ignore errors for now; UI will show local orders if any
     } finally {

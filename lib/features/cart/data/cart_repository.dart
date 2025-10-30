@@ -1,10 +1,17 @@
+import 'package:http/http.dart';
+
 import '../../../core/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CartRepository {
   final ApiService apiService;
 
-  CartRepository({required this.apiService});
+  CartRepository({
+    ApiService? apiService,
+  }) : this.apiService = apiService ?? ApiService(
+    baseUrl: 'http://13.61.23.154:5000',
+    enableLogging: true
+  );
 
   /// Add a product to the cart. POST /api/cart
   /// Requires authentication token.
@@ -118,5 +125,82 @@ class CartRepository {
       return data.map((e) => e is Map ? Map<String, dynamic>.from(e) : <String, dynamic>{}).toList();
     }
     return [];
+  }
+
+  /// Select an address for the cart. POST /api/cart/select-address
+  /// Requires authentication token.
+  /// Body: { addressId: string }
+  Future<Map<String, dynamic>> selectCartAddress({
+    required String addressId,
+    String? token,
+  }) async {
+    // Ensure we have an auth token
+    if (token == null) {
+      final prefs = await SharedPreferences.getInstance();
+      token = prefs.getString('auth_token');
+      if (token == null) {
+        throw Exception('Authentication required');
+      }
+    }
+
+    final headers = {
+      'Authorization': 'Bearer $token',
+    };
+
+    final body = {
+      'addressId': addressId,
+    };
+
+    final json = await apiService.post(
+      '/api/cart/select-address',
+      headers: headers,
+      body: body,
+    );
+
+    if (json == null) {
+      throw Exception('Empty response from select cart address endpoint');
+    }
+
+    final bool status = json['status'] == true;
+    if (!status) {
+      throw Exception(json['message']?.toString() ?? 'Select cart address failed');
+    }
+
+    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
+    return data;
+  }
+
+  /// Empty/Clear the cart. DELETE /api/cart
+  /// Requires authentication token.
+  Future<Map<String, dynamic>> emptyCart({String? token}) async {
+    // Ensure we have an auth token
+    if (token == null) {
+      final prefs = await SharedPreferences.getInstance();
+      token = prefs.getString('auth_token');
+      if (token == null) {
+        throw Exception('Authentication required');
+      }
+    }
+
+    final headers = {
+      'Authorization': 'Bearer $token',
+    };
+
+    final json = await apiService.delete(
+      '/api/cart',
+      headers: headers,
+    );
+
+    if (json == null) {
+      throw Exception('Empty response from clear cart endpoint');
+    }
+
+    final bool status = json['status'] == true;
+    if (!status) {
+      throw Exception(json['message']?.toString() ?? 'Clear cart failed');
+    }
+
+    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
+    return data;
   }
 }

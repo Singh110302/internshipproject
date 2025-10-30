@@ -687,7 +687,7 @@ class AppState extends ChangeNotifier {
 
   /// Replace local addresses with server-provided addresses.
   /// Each server address should contain fields like _id, label, street, city, state, country, zip, createdAt.
-  void updateAddressesFromServer(List<Map<String, dynamic>> serverAddresses) {
+  void updateAddressesFromServer(List<dynamic> serverAddresses) {
     _addresses.clear();
     for (final srv in serverAddresses) {
       try {

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/state/app_state.dart';
 import '../data/auth_repository.dart';
+import '../data/models/user_model.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
 
@@ -130,6 +131,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         errorMessage: () => null,
       ),
     );
+    print(state.mobileNumber);
   }
 
   Future<void> _onRequestOtp(
@@ -149,10 +151,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     try {
       final result = await _authRepository.requestOtp(state.mobileNumber);
-      // result contains otp and isNew; we simply transition to otpSent.
       emit(state.copyWith(isLoading: false, status: AuthStatus.otpSent));
     } catch (e) {
-      emit(state.copyWith(isLoading: false, errorMessage: () => e.toString()));
+      String errorMsg = e.toString();
+
+      if (errorMsg.contains('E11000 duplicate key error') || errorMsg.contains('duplicate')) {
+        errorMsg = 'Server error: This phone number might already be registered. Please contact support or try a different number.';
+      } else if (errorMsg.contains('HTTP 500')) {
+        errorMsg = 'Server error occurred. Please try again later.';
+      } else if (errorMsg.contains('HTTP')) {
+        // Extract just the message part if available
+        final match = RegExp(r'HTTP \d+: (.+)').firstMatch(errorMsg);
+        if (match != null && match.group(1) != null) {
+          errorMsg = match.group(1)!;
+        }
+      }
+      emit(state.copyWith(isLoading: false, errorMessage: () => errorMsg));
     }
   }
 
@@ -186,7 +200,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final resp = await _authRepository.verifyOtp(state.mobileNumber, otpParsed);
 
       final token = resp['token']?.toString();
-      final user = resp['user'] as Map<String, dynamic>? ?? {};
+      final userObj = resp['user'];
+      
+      // Handle both User object and Map
+      Map<String, dynamic> user;
+      if (userObj is User) {
+        user = userObj.toJson();
+      } else if (userObj is Map<String, dynamic>) {
+        user = userObj;
+      } else {
+        user = {};
+      }
 
       // Build profile map expected by the app
       final profile = <String, String?>{
@@ -213,10 +237,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (isNew) {
         emit(state.copyWith(isLoading: false, status: AuthStatus.profileNeeded, profile: profile));
       } else {
+        // User is authenticated, navigate to home
         emit(state.copyWith(isLoading: false, status: AuthStatus.authenticated, profile: profile));
       }
     } catch (e) {
-      emit(state.copyWith(isLoading: false, errorMessage: () => e.toString()));
+      String errorMsg = e.toString();
+      // Provide more user-friendly error messages for OTP verification
+      if (errorMsg.contains('OTP not generated') || errorMsg.contains('OTP expired')) {
+        errorMsg = 'OTP has expired or not been generated. Please request a new OTP.';
+      } else if (errorMsg.contains('Invalid OTP') || errorMsg.contains('incorrect')) {
+        errorMsg = 'Invalid OTP. Please check and try again.';
+      } else if (errorMsg.contains('HTTP 400')) {
+        errorMsg = 'Invalid request. Please try requesting a new OTP.';
+      } else if (errorMsg.contains('HTTP 500')) {
+        errorMsg = 'Server error occurred. Please try again later.';
+      } else if (errorMsg.contains('HTTP')) {
+        // Extract just the message part if available
+        final match = RegExp(r'HTTP \d+: (.+)').firstMatch(errorMsg);
+        if (match != null && match.group(1) != null) {
+          errorMsg = match.group(1)!;
+        }
+      }
+      emit(state.copyWith(isLoading: false, errorMessage: () => errorMsg));
     }
   }
 

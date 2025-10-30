@@ -93,7 +93,6 @@ class PrimaryBottomNav extends StatelessWidget {
 
 class _NavButton extends StatelessWidget {
   const _NavButton({
-    super.key,
     this.assetIconPath,
     required this.label,
     required this.isActive,

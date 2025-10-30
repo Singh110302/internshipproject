@@ -22,7 +22,7 @@ class AddToCartButton extends StatelessWidget {
     return Consumer<CartService>(
       builder: (context, cart, child) {
         final isLoading = cart.isLoading;
-        final hasError = cart.error != null;
+
 
         return ElevatedButton(
           onPressed: isLoading ? null : () => _handleAddToCart(context, cart),
@@ -39,20 +39,20 @@ class AddToCartButton extends StatelessWidget {
           ),
           child: isLoading
               ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                )
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            ),
+          )
               : Text(
-                  text ?? 'Add to Cart',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+            text ?? 'Add to Cart',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         );
       },
     );
@@ -62,7 +62,7 @@ class AddToCartButton extends StatelessWidget {
     try {
       await cart.addToCart(productId);
       if (!context.mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -73,7 +73,7 @@ class AddToCartButton extends StatelessWidget {
       );
     } catch (e) {
       if (!context.mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
