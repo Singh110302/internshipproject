@@ -71,12 +71,12 @@ class AuthRepository {
   }
 
   /// Update user profile. Requires Authorization header (token).
-  /// Calls POST /api/profile with body { firstName, dateofBirth }
+  /// Calls PUT /api/profile with body { firstName, dateofBirth }
   Future<User> updateProfile(String firstName, String dateOfBirth, {String? token}) async {
     final headers = <String, String>{};
     if (token != null) headers['Authorization'] = 'Bearer $token';
 
-    final json = await apiService.post('/api/profile', headers: headers, body: {
+    final json = await apiService.put('/api/profile', headers: headers, body: {
       'firstName': firstName,
       'dateofBirth': dateOfBirth,
     });

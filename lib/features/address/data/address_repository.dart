@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import '../../../core/services/api_service.dart';
 import 'models/address_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,7 +31,7 @@ class AddressRepository {
       'Authorization': 'Bearer $token',
     };
 
-    final body = {
+    final Map<String, dynamic> body = {
       'label': label,
       'street': street,
       'city': city,
@@ -42,11 +40,23 @@ class AddressRepository {
       'zip': zip,
     };
 
+    // Add latitude and longitude as separate fields if location is provided
     if (location != null) {
-      body['location'] = jsonEncode(Location.fromLatLng(
-        lat: location['lat'] ?? 0.0,
-        lng: location['lng'] ?? 0.0,
-      ));
+      final lat = location['latitude'] ?? location['lat'];
+      final lng = location['longitude'] ?? location['lng'];
+      
+      if (lat != null && lng != null) {
+        // Convert to double and validate range
+        final latitude = (lat is num) ? lat.toDouble() : double.tryParse(lat.toString()) ?? 0.0;
+        final longitude = (lng is num) ? lng.toDouble() : double.tryParse(lng.toString()) ?? 0.0;
+        
+        // Only add if coordinates are valid (not 0,0 and within valid range)
+        if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+          // Send as strings as backend might expect string representation
+          body['latitude'] = latitude.toString();
+          body['longitude'] = longitude.toString();
+        }
+      }
     }
 
     final json = await apiService.post('/api/addresses', headers: headers, body: body);
@@ -74,24 +84,30 @@ class AddressRepository {
       'Authorization': 'Bearer $token',
     };
 
-    try {
-      final json = await apiService.get('/api/addresses', headers: headers);
-      if (json == null) throw Exception('Empty response from list addresses endpoint');
-      final bool status = json['status'] == true;
-      if (!status) throw Exception(json['message']?.toString() ?? 'List addresses failed');
-
-      final data = json['data'];
-      if (data is List) {
-        return data.map((item) => Address.fromJson(item as Map<String, dynamic>)).toList();
-      }
+    final json = await apiService.get('/api/addresses', headers: headers);
+    
+    if (json == null) {
       return <Address>[];
-    } catch (e) {
-      final msg = e.toString();
-      if (msg.contains('404') || msg.contains('No addresses found')) {
+    }
+    
+    final bool status = json['status'] == true;
+    
+    // If status is false and message indicates no addresses, return empty list
+    if (!status) {
+      final message = json['message']?.toString() ?? '';
+      if (message.toLowerCase().contains('no addresses found') || 
+          message.toLowerCase().contains('not found')) {
         return <Address>[];
       }
-      rethrow;
+      throw Exception(message.isNotEmpty ? message : 'List addresses failed');
     }
+
+    final data = json['data'];
+    if (data is List) {
+      return data.map((item) => Address.fromJson(item as Map<String, dynamic>)).toList();
+    }
+    
+    return <Address>[];
   }
 
   /// Update an existing address. PUT /api/addresses/:id
@@ -121,7 +137,7 @@ class AddressRepository {
       'Authorization': 'Bearer $token',
     };
 
-    final body = {
+    final Map<String, dynamic> body = {
       'label': label,
       'street': street,
       'city': city,
@@ -130,11 +146,10 @@ class AddressRepository {
       'zip': zip,
     };
 
+    // Add latitude and longitude as separate fields if location is provided
     if (location != null) {
-      body['location'] = jsonEncode(Location.fromLatLng(
-        lat: location['lat'] ?? 0.0,
-        lng: location['lng'] ?? 0.0,
-      ));
+      body['latitude'] = location['latitude'] ?? location['lat'] ?? 0.0;
+      body['longitude'] = location['longitude'] ?? location['lng'] ?? 0.0;
     }
 
     if (isDefault != null) {

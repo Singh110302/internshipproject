@@ -75,12 +75,19 @@ class OrderRepository {
       final json = await apiService.get('/api/orders', headers: headers);
       
       if (json == null) {
-        throw Exception('Empty response from list orders endpoint');
+        return [];
       }
 
       final bool status = json['status'] == true;
+      
+      // If status is false and message indicates no orders, return empty list
       if (!status) {
-        throw Exception(json['message']?.toString() ?? 'List orders failed');
+        final message = json['message']?.toString() ?? '';
+        if (message.toLowerCase().contains('no orders found') || 
+            message.toLowerCase().contains('not found')) {
+          return [];
+        }
+        throw Exception(message.isNotEmpty ? message : 'List orders failed');
       }
 
       final data = json['data'];

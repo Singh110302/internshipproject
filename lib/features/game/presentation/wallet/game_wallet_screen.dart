@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/game/presentation/wallet/withdraw_history.dart';
 import 'package:provider/provider.dart';
-import '../../../core/state/app_state.dart';
-import 'game_dashboard_screen.dart';
+import '../../../../core/state/app_state.dart';
+import '../gamezone/game_dashboard_screen.dart';
 import 'game_play_history_screen.dart';
 import 'game_tds_dashboard_screen.dart';
 import 'game_transactions_screen.dart';
@@ -75,6 +76,13 @@ class _GameWalletScreenState extends State<GameWalletScreen> {
               _buildQuickLinkTile(
                 context: context,
                 label: 'Withdrawal History',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const WithdrawalHistoryScreen(),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 12),
               _buildQuickLinkTile(

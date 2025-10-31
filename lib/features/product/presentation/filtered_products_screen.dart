@@ -351,20 +351,7 @@ class _FilteredProductsScreenState extends State<FilteredProductsScreen> {
             // Product image
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                product.image,
-                width: 80,
-                height: 80,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 80,
-                    height: 80,
-                    color: Colors.grey[300],
-                    child: const Icon(Icons.image_not_supported),
-                  );
-                },
-              ),
+              child: _buildProductImage(product.image, 80, 80),
             ),
             const SizedBox(width: 12),
 
@@ -456,7 +443,7 @@ class _FilteredProductsScreenState extends State<FilteredProductsScreen> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        product.category.name,
+                        product.category?.name ?? 'Uncategorized',
                         style: TextStyle(
                           fontSize: 12,
                           color: Colors.grey[600],
@@ -484,6 +471,48 @@ class _FilteredProductsScreenState extends State<FilteredProductsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildProductImage(String imageUrl, double width, double height) {
+    // Check if the image URL is valid (not empty and not an example URL)
+    final bool isValidUrl = imageUrl.isNotEmpty && 
+                           !imageUrl.contains('example.com') &&
+                           Uri.tryParse(imageUrl) != null;
+    
+    if (isValidUrl) {
+      return Image.network(
+        imageUrl,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _buildFallbackImage(width, height);
+        },
+      );
+    } else {
+      // Use fallback image for invalid URLs
+      return _buildFallbackImage(width, height);
+    }
+  }
+
+  Widget _buildFallbackImage(double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      color: Colors.grey[300],
+      child: Image.asset(
+        'assets/notebook.png',
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            width: width,
+            height: height,
+            color: Colors.grey[300],
+            child: const Icon(Icons.image_not_supported),
+          );
+        },
       ),
     );
   }

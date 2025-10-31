@@ -1,7 +1,6 @@
-import 'package:http/http.dart';
-
 import '../../../core/services/api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'models/cart_models.dart';
 
 class CartRepository {
   final ApiService apiService;
@@ -16,7 +15,8 @@ class CartRepository {
   /// Add a product to the cart. POST /api/cart
   /// Requires authentication token.
   /// Body: { productId: string }
-  Future<Map<String, dynamic>> addToCart({
+  /// Returns the updated Cart object
+  Future<Cart> addToCart({
     required String productId,
     String? token,
   }) async {
@@ -52,13 +52,18 @@ class CartRepository {
       throw Exception(json['message']?.toString() ?? 'Add to cart failed');
     }
 
-    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
-    return data;
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Invalid response format: data is not a map');
+    }
+
+    return Cart.fromJson(data);
   }
 
   /// Increment item quantity in cart. POST /api/cart/:itemId/increment
   /// Requires authentication token.
-  Future<Map<String, dynamic>> incrementCartItem({
+  /// Returns the updated Cart object
+  Future<Cart> incrementCartItem({
     required String itemId,
     String? token,
   }) async {
@@ -90,13 +95,103 @@ class CartRepository {
       throw Exception(json['message']?.toString() ?? 'Increment cart item failed');
     }
 
-    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
-    return data;
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Invalid response format: data is not a map');
+    }
+
+    return Cart.fromJson(data);
+  }
+
+  /// Decrement item quantity in cart. POST /api/cart/:itemId/decrement
+  /// Requires authentication token.
+  /// Returns the updated Cart object
+  Future<Cart> decrementCartItem({
+    required String itemId,
+    String? token,
+  }) async {
+    // Ensure we have an auth token
+    if (token == null) {
+      final prefs = await SharedPreferences.getInstance();
+      token = prefs.getString('auth_token');
+      if (token == null) {
+        throw Exception('Authentication required');
+      }
+    }
+
+    final headers = {
+      'Authorization': 'Bearer $token',
+    };
+
+    final json = await apiService.post(
+      '/api/cart/$itemId/decrement',
+      headers: headers,
+      // No body needed for decrement
+    );
+
+    if (json == null) {
+      throw Exception('Empty response from decrement cart item endpoint');
+    }
+
+    final bool status = json['status'] == true;
+    if (!status) {
+      throw Exception(json['message']?.toString() ?? 'Decrement cart item failed');
+    }
+
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Invalid response format: data is not a map');
+    }
+
+    return Cart.fromJson(data);
+  }
+
+  /// Remove an item from cart. DELETE /api/cart/:itemId
+  /// Requires authentication token.
+  /// Returns the updated Cart object
+  Future<Cart> removeCartItem({
+    required String itemId,
+    String? token,
+  }) async {
+    // Ensure we have an auth token
+    if (token == null) {
+      final prefs = await SharedPreferences.getInstance();
+      token = prefs.getString('auth_token');
+      if (token == null) {
+        throw Exception('Authentication required');
+      }
+    }
+
+    final headers = {
+      'Authorization': 'Bearer $token',
+    };
+
+    final json = await apiService.delete(
+      '/api/cart/$itemId',
+      headers: headers,
+    );
+
+    if (json == null) {
+      throw Exception('Empty response from remove cart item endpoint');
+    }
+
+    final bool status = json['status'] == true;
+    if (!status) {
+      throw Exception(json['message']?.toString() ?? 'Remove cart item failed');
+    }
+
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Invalid response format: data is not a map');
+    }
+
+    return Cart.fromJson(data);
   }
 
   /// Get cart contents. GET /api/cart
   /// Requires authentication token.
-  Future<List<Map<String, dynamic>>> getCart({String? token}) async {
+  /// Returns the Cart object
+  Future<Cart?> getCart({String? token}) async {
     // Ensure we have an auth token
     if (token == null) {
       final prefs = await SharedPreferences.getInstance();
@@ -111,26 +206,60 @@ class CartRepository {
     };
 
     final json = await apiService.get('/api/cart', headers: headers);
+    
+    print('GET CART RESPONSE: $json'); // Debug log
+    
     if (json == null) {
-      throw Exception('Empty response from get cart endpoint');
+      print('GET CART: Response is null');
+      return null;
     }
 
     final bool status = json['status'] == true;
+    
+    // Handle "no cart found" gracefully
     if (!status) {
-      throw Exception(json['message']?.toString() ?? 'Get cart failed');
+      final message = json['message']?.toString() ?? '';
+      print('GET CART: Status is false, message: $message');
+      if (message.toLowerCase().contains('no cart found') || 
+          message.toLowerCase().contains('not found') ||
+          message.toLowerCase().contains('cart is empty')) {
+        return null;
+      }
+      throw Exception(message.isNotEmpty ? message : 'Get cart failed');
     }
 
     final data = json['data'];
-    if (data is List) {
-      return data.map((e) => e is Map ? Map<String, dynamic>.from(e) : <String, dynamic>{}).toList();
+    
+    print('GET CART DATA: $data'); // Debug log
+    print('GET CART DATA TYPE: ${data.runtimeType}'); // Debug log
+    
+    // Handle null or invalid data
+    if (data == null) {
+      print('GET CART: Data is null');
+      return null;
     }
-    return [];
+    
+    if (data is! Map<String, dynamic>) {
+      print('GET CART: Data is not a Map, type is ${data.runtimeType}');
+      return null;
+    }
+
+    try {
+      final cart = Cart.fromJson(data);
+      print('GET CART: Successfully parsed cart with ${cart.items.length} items');
+      return cart;
+    } catch (e, stackTrace) {
+      print('GET CART ERROR: Failed to parse cart: $e');
+      print('STACK TRACE: $stackTrace');
+      rethrow;
+    }
   }
 
   /// Select an address for the cart. POST /api/cart/select-address
   /// Requires authentication token.
   /// Body: { addressId: string }
-  Future<Map<String, dynamic>> selectCartAddress({
+  /// Returns the updated Cart object
+  Future<Cart> selectCartAddress({
     required String addressId,
     String? token,
   }) async {
@@ -166,13 +295,18 @@ class CartRepository {
       throw Exception(json['message']?.toString() ?? 'Select cart address failed');
     }
 
-    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
-    return data;
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Invalid response format: data is not a map');
+    }
+
+    return Cart.fromJson(data);
   }
 
   /// Empty/Clear the cart. DELETE /api/cart
   /// Requires authentication token.
-  Future<Map<String, dynamic>> emptyCart({String? token}) async {
+  /// Returns the updated (empty) Cart object
+  Future<Cart> emptyCart({String? token}) async {
     // Ensure we have an auth token
     if (token == null) {
       final prefs = await SharedPreferences.getInstance();
@@ -200,7 +334,11 @@ class CartRepository {
       throw Exception(json['message']?.toString() ?? 'Clear cart failed');
     }
 
-    final data = json['data'] is Map ? Map<String, dynamic>.from(json['data'] as Map) : <String, dynamic>{};
-    return data;
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw Exception('Invalid response format: data is not a map');
+    }
+
+    return Cart.fromJson(data);
   }
 }

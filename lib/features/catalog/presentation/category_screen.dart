@@ -301,8 +301,8 @@ class _ListingProductCard extends StatelessWidget {
       'discountLabel': discount,
       'rating': product.rating,
       'reviews': product.reviews,
-      'image': product.image,
-      'gallery': <String>[product.image],
+      'image': 'assets/notebook.png',
+      'gallery': <String>['assets/notebook.png'],
       'description': _buildDescription(product),
     };
   }
@@ -324,7 +324,7 @@ class _ListingProductCard extends StatelessWidget {
         }
 
         final double imageHeight = clampValue(
-          cardHeight * 0.44,
+          cardHeight * 0.44,  
           cardHeight * 0.3,
           cardHeight * 0.55,
         );

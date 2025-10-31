@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/providers/product_service.dart';
 import '../data/models/product_models.dart';
+import '../../cart/data/cart_service.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -205,23 +206,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             // Product image
             ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-              child: Image.network(
-                product.image,
-                height: 140,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    height: 140,
-                    color: Colors.grey[300],
-                    child: const Icon(
-                      Icons.image_not_supported,
-                      size: 50,
-                      color: Colors.grey,
-                    ),
-                  );
-                },
-              ),
+              child: _buildProductImage(product.image, double.infinity, 140),
             ),
 
             // Product details
@@ -319,13 +304,29 @@ class _ProductsScreenState extends State<ProductsScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${product.productName} added to cart'),
-                        duration: const Duration(seconds: 1),
-                      ),
-                    );
+                  onPressed: () async {
+                    try {
+                      await context.read<CartService>().addToCart(product.id);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('${product.productName} added to cart'),
+                            duration: const Duration(seconds: 1),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Failed to add: ${e.toString()}'),
+                            duration: const Duration(seconds: 2),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
@@ -383,22 +384,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 // Product image
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    product.image,
-                    height: 250,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        height: 250,
-                        color: Colors.grey[300],
-                        child: const Icon(
-                          Icons.image_not_supported,
-                          size: 80,
-                        ),
-                      );
-                    },
-                  ),
+                  child: _buildProductImage(product.image, double.infinity, 250),
                 ),
                 const SizedBox(height: 16),
 
@@ -411,7 +397,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     ),
                     const SizedBox(width: 8),
                     Chip(
-                      label: Text(product.category.name),
+                      label: Text(product.category?.name ?? 'Uncategorized'),
                       backgroundColor: Colors.green[100],
                     ),
                   ],
@@ -505,14 +491,30 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('${product.productName} added to cart'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
+                    onPressed: () async {
+                      try {
+                        await context.read<CartService>().addToCart(product.id);
+                        if (context.mounted) {
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${product.productName} added to cart'),
+                              backgroundColor: Colors.green,
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to add: ${e.toString()}'),
+                              backgroundColor: Colors.red,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
@@ -535,6 +537,52 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildProductImage(String imageUrl, double width, double height) {
+    // Check if the image URL is valid (not empty and not an example URL)
+    final bool isValidUrl = imageUrl.isNotEmpty && 
+                           !imageUrl.contains('example.com') &&
+                           Uri.tryParse(imageUrl) != null;
+    
+    if (isValidUrl) {
+      return Image.network(
+        imageUrl,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return _buildFallbackImage(width, height);
+        },
+      );
+    } else {
+      // Use fallback image for invalid URLs
+      return _buildFallbackImage(width, height);
+    }
+  }
+
+  Widget _buildFallbackImage(double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      color: Colors.grey[300],
+      child: Image.asset(
+        'assets/notebook.png',
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            width: width,
+            height: height,
+            color: Colors.grey[300],
+            child: Icon(
+              Icons.image_not_supported,
+              size: height > 100 ? 80 : 50,
+              color: Colors.grey,
+            ),
+          );
+        },
       ),
     );
   }

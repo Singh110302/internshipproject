@@ -28,7 +28,7 @@ class Product {
   final String id;
   final String brandName;
   final String productName;
-  final Category category;
+  final Category? category; // Made nullable
   final double mrp;
   final int stock;
   final String discount;
@@ -39,7 +39,7 @@ class Product {
     required this.id,
     required this.brandName,
     required this.productName,
-    required this.category,
+    this.category, // Made nullable
     required this.mrp,
     required this.stock,
     required this.discount,
@@ -52,7 +52,9 @@ class Product {
       id: json['_id'] as String,
       brandName: json['brandName'] as String,
       productName: json['productName'] as String,
-      category: Category.fromJson(json['category'] as Map<String, dynamic>),
+      category: json['category'] != null 
+          ? Category.fromJson(json['category'] as Map<String, dynamic>)
+          : null, // Handle null category
       mrp: (json['mrp'] as num).toDouble(),
       stock: json['stock'] as int,
       discount: json['discount'] as String,
@@ -65,7 +67,7 @@ class Product {
         '_id': id,
         'brandName': brandName,
         'productName': productName,
-        'category': category.toJson(),
+        'category': category?.toJson(), // Handle null category
         'mrp': mrp,
         'stock': stock,
         'discount': discount,

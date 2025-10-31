@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/models/game_event.dart';
-import '../../../core/state/app_state.dart';
+import '../../../../core/models/game_event.dart';
+import '../../../../core/state/app_state.dart';
 import 'game_event_trade_screen.dart' hide AppState;
-import '../widgets/order_book_table.dart';
+import '../../widgets/order_book_table.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _yesBlue = Color(0xFF1F8CFF);

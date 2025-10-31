@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:prontow_flutter_app/features/game/presentation/game_leaderboard_screen.dart';
-import 'package:prontow_flutter_app/features/game/presentation/how_to_play.dart';
-import 'package:prontow_flutter_app/features/game/presentation/opino_rules.dart';
+import 'package:prontow_flutter_app/features/game/presentation/more/game_leaderboard_screen.dart';
+import 'package:prontow_flutter_app/features/game/presentation/more/how_to_play.dart';
+import 'package:prontow_flutter_app/features/game/presentation/more/opino_rules.dart';
 
-import 'game_dashboard_screen.dart';
+import '../gamezone/game_dashboard_screen.dart';
 
 class MoreOptionScreen extends StatelessWidget {
   const MoreOptionScreen({super.key});

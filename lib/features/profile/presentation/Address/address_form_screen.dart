@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
-import '../../../../features/address/data/address_repository.dart';
-import '../../../../features/address/data/address_repository.dart' as _addr_repo_import;
+import '../../../../features/address/data/providers/address_service.dart';
 
 import '../../../../core/state/app_state.dart';
 
@@ -369,11 +367,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     }
 
     final state = context.read<AppState>();
+    final addressService = context.read<AddressService>();
 
     // Prepare payload for server. We map local fields into API fields.
     final label = _typeLabel(_selectedType);
     final street = '${_floorController.text.trim()} ${_buildingController.text.trim()} ${_landmarkController.text.trim()}'.trim();
-  // Try to get city/state/zip from controllers; fallback to stored profile if empty.
   final profile = state.userProfile;
   final city = _cityController.text.trim().isNotEmpty
     ? _cityController.text.trim()
@@ -388,17 +386,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     ? _zipController.text.trim()
     : (profile['zip'] ?? '');
 
-    // Try to call server to add address; fallback to local save on failure.
+    // Use AddressService to add address
     () async {
-      String? token;
       try {
-        final prefs = await SharedPreferences.getInstance();
-        token = prefs.getString('auth_token');
-      } catch (_) {}
-
-      try {
-        final repo = context.read<AddressRepository>();
-        final resp = await repo.addAddress(
+        await addressService.addAddress(
           label: label,
           street: street,
           city: city,
@@ -409,40 +400,32 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             'latitude': 28.4744,  // Default latitude for Greater Noida
             'longitude': 77.5040, // Default longitude for Greater Noida
           },
-          token: token,
         );
 
-        // Convert the Address object to our local SavedAddress format
-        final serverId = resp.id;
-        final serverStreet = resp.street;
-
-        final saved = state.addOrUpdateAddress(
-          id: serverId,
-          type: _selectedType,
-          floor: '',
-          building: serverStreet,
-          landmark: '',
-          receiverName: _receiverNameController.text,
-          receiverPhone: _receiverPhoneController.text,
-        );
-
-        Navigator.of(context).pop(saved);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Address saved successfully!',
+                style: GoogleFonts.poppins(),
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.of(context).pop(true);
+        }
       } catch (e) {
-        // On error, fallback to local save
-        final saved = state.addOrUpdateAddress(
-          id: widget.address?.id,
-          type: _selectedType,
-          floor: _floorController.text,
-          building: _buildingController.text,
-          landmark: _landmarkController.text,
-          receiverName: _receiverNameController.text,
-          receiverPhone: _receiverPhoneController.text,
-        );
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Address saved locally. Server add failed: ${e.toString()}')),
-        );
-        Navigator.of(context).pop(saved);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to save address: ${e.toString()}',
+                style: GoogleFonts.poppins(),
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     }();
   }

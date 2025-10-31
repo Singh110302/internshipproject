@@ -132,9 +132,25 @@ class ApiService {
 
   dynamic _handleResponse(http.Response response) {
     final status = response.statusCode;
+    
+    // Success responses (2xx)
     if (status >= 200 && status < 300) {
       if (response.body.isEmpty) return null;
       return jsonDecode(response.body);
+    }
+    
+    // Special handling for 404 - try to parse JSON response first
+    if (status == 404) {
+      try {
+        final errorJson = jsonDecode(response.body);
+        // If it's a valid JSON with status and message, return it
+        // This allows the repository to handle "no data" scenarios gracefully
+        if (errorJson is Map && errorJson.containsKey('status')) {
+          return errorJson;
+        }
+      } catch (_) {
+        // If JSON parsing fails, throw standard error
+      }
     }
     
     // Try to parse error response as JSON for better error messages
@@ -143,8 +159,9 @@ class ApiService {
       if (errorJson is Map && errorJson.containsKey('message')) {
         throw ApiException('HTTP ${response.statusCode}: ${errorJson['message']}');
       }
-    } catch (_) {
-      // If JSON parsing fails, use the raw body
+    } catch (e) {
+      // If JSON parsing fails or already threw ApiException, continue
+      if (e is ApiException) rethrow;
     }
     
     throw ApiException('HTTP ${response.statusCode}: ${response.body}');

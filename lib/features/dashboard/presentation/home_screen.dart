@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:prontow_flutter_app/features/game/presentation/game_zone_screen.dart';
+import 'package:prontow_flutter_app/features/game/presentation/gamezone/game_zone_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../cart/data/cart_service.dart';
 import '../../cart/presentation/cart_screen.dart';
 import '../../../screens/product_detail_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -11,6 +13,8 @@ import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../common/widgets/primary_bottom_nav.dart';
+import '../../product/data/product_service.dart';
+import '../../product/data/models/product_models.dart';
 
 // Colors
 const Color _primaryDark = Color(0xFF1A5A0A);
@@ -117,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  Widget getHomeTabContent() {
+  Widget getHomeTabContentWithProducts(BuildContext context, List<Map<String, dynamic>> products) {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -129,9 +133,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 1. Profile Picture Placeholder
                 GestureDetector(
                   onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                    );
+                    if (context.mounted) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                      );
+                    }
                   },
                   child: Container(
                     width: 30,
@@ -176,14 +182,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 const Spacer(),
 
                 // 4. Right Side Icons
-                _buildCircleIcon(
-                  Icons.shopping_cart,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const CartScreen()),
+                Consumer<CartService>(
+                  builder: (context, cartService, _) {
+                    return _buildCircleIcon(
+                      Icons.shopping_cart,
+                      badgeCount: cartService.itemCount,
+                      onTap: () {
+                        if (context.mounted) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const CartScreen()),
+                          );
+                        }
+                      },
                     );
                   },
-                ), // Wallet Icon
+                ), // Cart Icon
                 const SizedBox(width: 10),
                 Consumer<AppState>(
                   builder: (context, appState, _) {
@@ -191,11 +204,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       Icons.notifications_none,
                       badgeCount: appState.unreadNotificationCount,
                       onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const NotificationsScreen(),
-                          ),
-                        );
+                        if (context.mounted) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          );
+                        }
                       },
                     );
                   },
@@ -247,35 +262,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
-                    ),
-
-                    Row(
-                      children: [
-                        Text(
-                          'View all',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.blue,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-
-                        Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF1A73E8),
-                            border: Border.all(color: const Color(0xFF1A73E8)),
-                          ),
-                          child: const Icon(
-                            Icons.chevron_right,
-                            size: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -376,11 +362,11 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 20),
 
           // Top 10 Items (Placeholder for horizontal list)
-          _buildItemSection('Top 10 Items', _products),
+          _buildItemSection('Top Items', products),
           const SizedBox(height: 20),
 
           // Recently Viewed (Placeholder for horizontal list)
-          _buildItemSection('Recently Viewed', _products.reversed.toList()),
+          _buildItemSection('Recently Viewed', products.reversed.toList()),
           const SizedBox(height: 20),
 
           /// Spin the Wheel Banner (Yellow section)
@@ -439,7 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const SizedBox(height: 20),
           // Trending Items (Placeholder for horizontal list)
-          _buildItemSection('Trending Items', _products),
+          _buildItemSection('Trending Items', products),
 
           const SizedBox(height: 40), // Ensure space above bottom nav
         ],
@@ -506,9 +492,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => CategoryScreen(category: category)),
-        );
+        if (context.mounted) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => CategoryScreen(category: category)),
+          );
+        }
       },
       child: Container(
         padding: const EdgeInsets.all(15),
@@ -568,41 +556,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Colors.black,
                 ),
               ),
-              const Spacer(),
-              InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: () {},
-                child: Row(
-                  children: [
-                    Text(
-                      'View all',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: const Color(0xFF1A73E8),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: 15,
-                      height: 15,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF1A73E8),
-                        border: Border.all(
-                          color: const Color(0xFF1A73E8),
-                          width: 1.3,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.chevron_right,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
@@ -618,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   left: index == 0 ? 16 : 8,
                   right: index == products.length - 1 ? 16 : 8,
                 ),
-                child: _buildProductCard(context, products[index]),
+                child: _buildProductCard(context, products[index], products),
               );
             },
           ),
@@ -628,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Helper for a single Product Card
-  Widget _buildProductCard(BuildContext context, Map<String, dynamic> product) {
+  Widget _buildProductCard(BuildContext context, Map<String, dynamic> product, List<Map<String, dynamic>> allProducts) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double cardHeight = constraints.maxHeight.isFinite
@@ -664,14 +617,16 @@ class _HomeScreenState extends State<HomeScreen> {
         return InkWell(
           borderRadius: BorderRadius.circular(22),
           onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ProductDetailScreen(
-                  product: product,
-                  relatedProducts: _products,
+            if (context.mounted) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ProductDetailScreen(
+                    product: product,
+                    relatedProducts: allProducts,
+                  ),
                 ),
-              ),
-            );
+              );
+            }
           },
           child: Container(
             width: 160, // reduced width for tighter layout
@@ -843,25 +798,35 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        context.read<AppState>().addItemToCart(
-                          CartItem(
-                            id: product['id'] as int,
-                            name: product['title'] as String,
-                            price: (product['price'] as num).toDouble(),
-                            mrp: (product['mrp'] as num).toDouble(),
-                            rating: (product['rating'] as num).toDouble(),
-                            reviews: (product['reviews'] as int?) ?? 0,
-                            quantity: 1,
-                          ),
-                        );
+                      onPressed: () async {
+                        try {
+                          final productId = product['_id']?.toString() ?? product['id']?.toString();
+                          if (productId == null || productId.isEmpty) {
+                            throw Exception('Product ID not found');
+                          }
+                          
+                          await context.read<CartService>().addToCart(productId);
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${product['title']} added to cart'),
-                            duration: const Duration(seconds: 1),
-                          ),
-                        );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('${product['title']} added to cart'),
+                                duration: const Duration(seconds: 1),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Failed to add to cart: ${e.toString()}'),
+                                duration: const Duration(seconds: 2),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF127432),
@@ -897,9 +862,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.white,
       // Use a SafeArea to ensure content starts below the status bar
       body: SafeArea(
-        child: _selectedIndex == 0
-            ? getHomeTabContent()
-            : _widgetOptions.elementAt(_selectedIndex),
+        child: _widgetOptions.elementAt(_selectedIndex),
       ),
       bottomNavigationBar: PrimaryBottomNav(
         currentIndex: _selectedIndex,
@@ -910,15 +873,113 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // Placeholder for the Home Tab widget content
-class HomeTab extends StatelessWidget {
+class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
 
   @override
+  State<HomeTab> createState() => _HomeTabState();
+}
+
+class _HomeTabState extends State<HomeTab> {
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+    // Schedule cart loading after the build is complete to avoid setState during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadCart();
+    });
+  }
+
+  Future<void> _loadProducts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      if (mounted) {
+        await context.read<ProductService>().loadProducts(token: token);
+      }
+    } catch (e) {
+      debugPrint('Error loading products: $e');
+      if (mounted) {
+        // Show error to user in release mode
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to load products: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+            action: SnackBarAction(
+              label: 'Retry',
+              textColor: Colors.white,
+              onPressed: _loadProducts,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadCart() async {
+    try {
+      if (mounted) {
+        await context.read<CartService>().loadCart();
+      }
+    } catch (e) {
+      debugPrint('Error loading cart: $e');
+      // Cart loading errors are handled silently as it's not critical for home screen
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Note: Calling _HomeScreenState().getHomeTabContent() like this is generally an anti-pattern
-    // but works here because getHomeTabContent doesn't rely on mutable state properties of _HomeScreenState.
-    // If you need stateful logic inside the HomeTab, consider making HomeTab a StatefulWidget
-    // or passing the necessary state/logic via arguments or providers.
-    return _HomeScreenState().getHomeTabContent();
+    return Consumer<ProductService>(
+      builder: (context, productService, child) {
+        // Show loading state
+        if (productService.isLoading && productService.products.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        // Show error state with retry
+        if (productService.error != null && productService.products.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Failed to load products',
+                  style: GoogleFonts.poppins(fontSize: 16),
+                ),
+                const SizedBox(height: 8),
+                ElevatedButton(
+                  onPressed: _loadProducts,
+                  child: Text('Retry', style: GoogleFonts.poppins()),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Convert Product objects to Map format for existing UI
+        final products = productService.products.map((product) {
+          return {
+            '_id': product.id,
+            'id': product.id,
+            'title': product.productName,
+            'price': product.mrp,
+            'mrp': product.mrp,
+            'discount': product.discount,
+            'discountLabel': product.discount.isNotEmpty ? '${product.discount} OFF' : '',
+            'rating': 4.5, // Default rating if not in API
+            'reviews': 0,
+            'image': 'assets/notebook.png',
+            'description': product.description,
+            'brandName': product.brandName,
+            'stock': product.stock,
+            'category': product.category?.name ?? 'Uncategorized', // Handle null category
+          };
+        }).toList();
+
+        return _HomeScreenState().getHomeTabContentWithProducts(context, products);
+      },
+    );
   }
 }

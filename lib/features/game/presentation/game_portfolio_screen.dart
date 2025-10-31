@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'game_dashboard_screen.dart';
+import 'gamezone/game_dashboard_screen.dart';
 
 const Color _primaryGreen = Color(0xFF55B32A);
 const Color _lightGreen = Color(0xFFE8F7E4);

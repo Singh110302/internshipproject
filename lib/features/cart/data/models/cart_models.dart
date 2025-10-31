@@ -45,6 +45,19 @@ class Product {
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
+    // Get the image URL and validate it
+    String imageUrl = json['image'] as String? ?? '';
+    
+    // Check if the image URL is valid (not empty and not an example URL)
+    final bool isValidUrl = imageUrl.isNotEmpty && 
+                           !imageUrl.contains('example.com') &&
+                           Uri.tryParse(imageUrl) != null;
+    
+    // Use safe asset path if URL is invalid
+    if (!isValidUrl) {
+      imageUrl = 'assets/notebook.png';
+    }
+
     return Product(
       id: json['_id'] as String,
       brandName: json['brandName'] as String,
@@ -61,7 +74,7 @@ class Product {
       discount: json['discount'] as String,
       packSize: json['packSize'] as String,
       description: json['description'] as String,
-      image: json['image'] as String,
+      image: imageUrl, // Use validated/safe image URL
       productStatus: json['productStatus'] as String,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
@@ -104,11 +117,52 @@ class CartItem {
   });
 
   factory CartItem.fromJson(Map<String, dynamic> json) {
-    return CartItem(
-      product: Product.fromJson(json['product'] as Map<String, dynamic>),
-      quantity: json['quantity'] as int,
-      id: json['_id'] as String,
-    );
+    try {
+      // Handle both cases: product as full object or just ID
+      Product parsedProduct;
+      final productData = json['product'];
+      
+      if (productData is Map<String, dynamic>) {
+        // Full product object
+        parsedProduct = Product.fromJson(productData);
+      } else if (productData is String) {
+        // Product is just an ID - create a minimal Product object
+        // This happens when selecting address (backend returns simplified data)
+        parsedProduct = Product(
+          id: productData,
+          brandName: '',
+          productName: 'Loading...',
+          category: '',
+          company: '',
+          mrp: 0,
+          costPrice: 0,
+          stock: 0,
+          itemCode: '',
+          gst: 0,
+          hsnCode: '',
+          size: '',
+          discount: '',
+          packSize: '',
+          description: '',
+          image: '',
+          productStatus: '',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+      } else {
+        throw Exception('Invalid product data type: ${productData.runtimeType}');
+      }
+      
+      return CartItem(
+        product: parsedProduct,
+        quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+        id: json['_id']?.toString() ?? '',
+      );
+    } catch (e) {
+      print('Error parsing CartItem from JSON: $e');
+      print('JSON data: $json');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -151,21 +205,35 @@ class Address {
   });
 
   factory Address.fromJson(Map<String, dynamic> json) {
-    return Address(
-      location: Map<String, dynamic>.from(json['location'] as Map),
-      id: json['_id'] as String,
-      user: json['user'] as String,
-      label: json['label'] as String,
-      street: json['street'] as String,
-      city: json['city'] as String,
-      state: json['state'] as String,
-      country: json['country'] as String,
-      zip: json['zip'] as String,
-      isDefault: json['isDefault'] as bool,
-      deletedAt: json['deletedAt'] != null ? DateTime.parse(json['deletedAt'] as String) : null,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
+    try {
+      return Address(
+        location: json['location'] != null && json['location'] is Map
+            ? Map<String, dynamic>.from(json['location'] as Map)
+            : {},
+        id: json['_id']?.toString() ?? '',
+        user: json['user']?.toString() ?? '',
+        label: json['label']?.toString() ?? '',
+        street: json['street']?.toString() ?? '',
+        city: json['city']?.toString() ?? '',
+        state: json['state']?.toString() ?? '',
+        country: json['country']?.toString() ?? '',
+        zip: json['zip']?.toString() ?? '',
+        isDefault: json['isDefault'] == true,
+        deletedAt: json['deletedAt'] != null 
+            ? DateTime.tryParse(json['deletedAt'].toString())
+            : null,
+        createdAt: json['createdAt'] != null
+            ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
+            : DateTime.now(),
+        updatedAt: json['updatedAt'] != null
+            ? DateTime.tryParse(json['updatedAt'].toString()) ?? DateTime.now()
+            : DateTime.now(),
+      );
+    } catch (e) {
+      print('Error parsing Address from JSON: $e');
+      print('JSON data: $json');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -204,18 +272,68 @@ class Cart {
   });
 
   factory Cart.fromJson(Map<String, dynamic> json) {
-    return Cart(
-      id: json['_id'] as String,
-      user: json['user'] as String,
-      items: (json['items'] as List)
-          .map((item) => CartItem.fromJson(item as Map<String, dynamic>))
-          .toList(),
-      selectedAddress: json['selectedAddress'] != null
-          ? Address.fromJson(json['selectedAddress'] as Map<String, dynamic>)
-          : null,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
+    try {
+      // Parse items list safely
+      final itemsList = json['items'];
+      List<CartItem> parsedItems = [];
+      
+      if (itemsList != null && itemsList is List) {
+        parsedItems = itemsList
+            .map((item) {
+              if (item is Map<String, dynamic>) {
+                return CartItem.fromJson(item);
+              }
+              return null;
+            })
+            .whereType<CartItem>()
+            .toList();
+      }
+
+      // Handle selectedAddress being either String (ID) or full object
+      Address? parsedAddress;
+      final addressData = json['selectedAddress'];
+      
+      if (addressData != null) {
+        if (addressData is Map<String, dynamic>) {
+          // Full address object
+          parsedAddress = Address.fromJson(addressData);
+        } else if (addressData is String) {
+          // Address is just an ID - create minimal Address object
+          parsedAddress = Address(
+            location: {},
+            id: addressData,
+            user: json['user']?.toString() ?? '',
+            label: 'Selected Address',
+            street: '',
+            city: '',
+            state: '',
+            country: '',
+            zip: '',
+            isDefault: false,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          );
+        }
+      }
+
+      return Cart(
+        id: json['_id']?.toString() ?? '',
+        user: json['user']?.toString() ?? '',
+        items: parsedItems,
+        selectedAddress: parsedAddress,
+        createdAt: json['createdAt'] != null 
+            ? DateTime.parse(json['createdAt'] as String)
+            : DateTime.now(),
+        updatedAt: json['updatedAt'] != null
+            ? DateTime.parse(json['updatedAt'] as String)
+            : DateTime.now(),
+      );
+    } catch (e) {
+      // Log the error for debugging
+      print('Error parsing Cart from JSON: $e');
+      print('JSON data: $json');
+      rethrow;
+    }
   }
 
   Map<String, dynamic> toJson() => {

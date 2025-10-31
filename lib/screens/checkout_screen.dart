@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/state/app_state.dart';
 import '../features/order/presentation/order_success_screen.dart';
 import '../features/order/data/order_repository.dart';
+import '../features/order/data/providers/order_service.dart';
 import '../features/order/data/models/order_model.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
@@ -95,10 +96,10 @@ class CheckoutScreen extends StatelessWidget {
 
                   // Call server to create order
                   try {
-                    final orderRepo = Provider.of<OrderRepository>(context, listen: false);
+                    final orderService = Provider.of<OrderService>(context, listen: false);
                     
-                    // createOrder now returns an Order object directly
-                    final createdOrder = await orderRepo.createOrder(
+                    // createOrder now returns an Order object and updates the service state
+                    final createdOrder = await orderService.createOrder(
                       addressId: addressId,
                       token: token,
                     );

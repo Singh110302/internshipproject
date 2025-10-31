@@ -6,9 +6,11 @@ import 'core/services/api_service.dart';
 import 'features/game/data/game_repository.dart';
 import 'features/game/presentation/providers/game_provider.dart';
 import 'features/product/data/product_repository.dart';
-import 'features/product/data/providers/product_service.dart';
+import 'features/product/data/product_service.dart';
 import 'features/auth/data/auth_repository.dart';
+import 'features/auth/presentation/providers/user_service.dart';
 import 'features/address/data/address_repository.dart';
+import 'features/address/data/providers/address_service.dart';
 import 'features/order/data/order_repository.dart';
 import 'features/order/data/providers/order_service.dart';
 import 'features/cart/data/cart_repository.dart';
@@ -52,6 +54,9 @@ class MyApp extends StatelessWidget {
         Provider<AuthRepository>(
           create: (ctx) => AuthRepository(apiService: ctx.read<ApiService>()),
         ),
+        ChangeNotifierProvider(
+          create: (ctx) => UserService(repository: ctx.read<AuthRepository>()),
+        ),
         Provider<ProductRepository>(
           create: (ctx) => ProductRepository(apiService: ctx.read<ApiService>()),
         ),
@@ -60,6 +65,9 @@ class MyApp extends StatelessWidget {
         ),
         Provider<AddressRepository>(
           create: (ctx) => AddressRepository(apiService: ctx.read<ApiService>()),
+        ),
+        ChangeNotifierProvider(
+          create: (ctx) => AddressService(repository: ctx.read<AddressRepository>()),
         ),
         Provider<OrderRepository>(
           create: (ctx) => OrderRepository(apiService: ctx.read<ApiService>()),

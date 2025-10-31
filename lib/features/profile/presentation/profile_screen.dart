@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prontow_flutter_app/features/profile/presentation/FAQ/faq_screen.dart';
 import 'package:prontow_flutter_app/features/profile/presentation/profile_setup_screen.dart';
+import 'package:prontow_flutter_app/features/profile/presentation/edit_profile_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -70,7 +71,7 @@ class ProfileScreen extends StatelessWidget {
               email: _fallback(profile['email']),
               onTap: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
+                  MaterialPageRoute(builder: (_) => const EditProfileScreen()),
                 );
               },
             ),

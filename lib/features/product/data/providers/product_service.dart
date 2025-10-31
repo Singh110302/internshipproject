@@ -187,7 +187,7 @@ class ProductService extends ChangeNotifier {
 
   /// Get products by category
   List<Product> getProductsByCategory(String categoryId) {
-    return _products.where((product) => product.category.id == categoryId).toList();
+    return _products.where((product) => product.category?.id == categoryId).toList();
   }
 
   /// Get products by brand

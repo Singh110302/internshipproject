@@ -3,6 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../profile/presentation/Address/address_list_screen.dart';
+import '../data/cart_service.dart';
+import '../data/models/cart_models.dart' as cart_models;
 import '../../dashboard/presentation/home_screen.dart';
 import '../../order/presentation/wallet_payment_screen.dart';
 
@@ -24,6 +27,10 @@ class _CartScreenState extends State<CartScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_handleScroll);
+    // Load cart from API when screen opens
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CartService>().loadCart();
+    });
   }
 
   void _handleScroll() {
@@ -44,14 +51,21 @@ class _CartScreenState extends State<CartScreen> {
     super.dispose();
   }
 
+  double _calculateTotal(List<cart_models.CartItem> items) {
+    return items.fold(0.0, (total, item) => total + (item.product.costPrice * item.quantity));
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final cartItems = appState.cartItems;
+    final cartService = context.watch<CartService>();
+    final cartItems = cartService.items;
     final totalItems = cartItems.fold<int>(
       0,
-          (count, item) => count + item.quantity,
+      (count, item) => count + item.quantity,
     );
+    final isLoading = cartService.isLoading;
+    final error = cartService.error;
 
     return Scaffold(
       backgroundColor: _lightBackground,
@@ -78,74 +92,194 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ),
         centerTitle: true,
+        actions: [
+          if (cartItems.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 16.0),
+              child: IconButton(
+                icon: const Icon(
+                  Icons.delete_sweep,
+                  color: Colors.red,
+                  size: 24,
+                ),
+                onPressed: () async {
+                  // Show confirmation dialog
+                  final bool? confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (BuildContext context) {
+                      return AlertDialog(
+                        title: Text(
+                          'Clear Cart',
+                          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                        ),
+                        content: Text(
+                          'Are you sure you want to remove all items from your cart?',
+                          style: GoogleFonts.poppins(),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(false),
+                            child: Text(
+                              'Cancel',
+                              style: GoogleFonts.poppins(color: Colors.grey),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            child: Text(
+                              'Clear',
+                              style: GoogleFonts.poppins(color: Colors.red),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+
+                  if (confirmed == true && context.mounted) {
+                    try {
+                      await context.read<CartService>().clearCart();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Cart cleared successfully',
+                              style: GoogleFonts.poppins(),
+                            ),
+                            backgroundColor: Colors.green,
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Failed to clear cart: ${e.toString()}',
+                              style: GoogleFonts.poppins(),
+                            ),
+                            backgroundColor: Colors.red,
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                      }
+                    }
+                  }
+                },
+                tooltip: 'Clear Cart',
+              ),
+            ),
+        ],
       ),
       body: Container(
         color: Colors.white,
         child: Stack(
           children: [
-            SingleChildScrollView(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: 20),
-                  _AddressCard(appState: appState),
-                  const SizedBox(height: 16),
-                  if (cartItems.isEmpty)
-                    const _EmptyCartState()
-                  else ...[
-                    for (final item in cartItems)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _CartItemTile(item: item),
-                      ),
-                    const SizedBox(height: 8),
-                    const _CouponCard(),
+            if (isLoading && cartItems.isEmpty)
+              const Center(
+                child: CircularProgressIndicator(color: _primaryGreen),
+              )
+            else if (error != null && cartItems.isEmpty)
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
                     const SizedBox(height: 16),
-                    _SummaryCard(appState: appState, totalItems: totalItems),
+                    Text(
+                      'Failed to load cart',
+                      style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      child: Text(
+                        error,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[600]),
+                      ),
+                    ),
                     const SizedBox(height: 20),
-                    // 🛒 Place Order button
-                    AnimatedOpacity(
-                      opacity: _showPlaceOrderButton ? 1.0 : 0.0,
-                      duration: const Duration(milliseconds: 300),
-                      child: _showPlaceOrderButton
-                          ? ElevatedButton(
-                        onPressed: () {
-                          final amountToPay = appState.total;
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => WalletPaymentScreen(
-                                amountToPay: amountToPay,
-                              ),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryGreen,
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 15,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(32),
-                          ),
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        child: Text(
-                          'Place Order',
-                          style: GoogleFonts.poppins(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      )
-                          : const SizedBox.shrink(),
+                    ElevatedButton(
+                      onPressed: () => cartService.loadCart(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryGreen,
+                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                      ),
+                      child: Text('Retry', style: GoogleFonts.poppins(color: Colors.white)),
                     ),
                   ],
-                ],
+                ),
+              )
+            else
+              SingleChildScrollView(
+                controller: _scrollController,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: 20),
+                    _AddressCard(appState: appState, cartService: cartService),
+                    const SizedBox(height: 16),
+                    if (cartItems.isEmpty)
+                      const _EmptyCartState()
+                    else ...[
+                      for (final item in cartItems)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _CartItemTile(item: item, cartService: cartService),
+                        ),
+                      const SizedBox(height: 8),
+                      const _CouponCard(),
+                      const SizedBox(height: 16),
+                      _SummaryCard(
+                        cartService: cartService,
+                        totalItems: totalItems,
+                        selectedAddress: cartService.selectedAddress,
+                      ),
+                      const SizedBox(height: 20),
+                      // 🛒 Place Order button
+                      AnimatedOpacity(
+                        opacity: _showPlaceOrderButton ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 300),
+                        child: _showPlaceOrderButton
+                            ? ElevatedButton(
+                          onPressed: () {
+                            final amountToPay = _calculateTotal(cartItems);
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => WalletPaymentScreen(
+                                  amountToPay: amountToPay,
+                                ),
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _primaryGreen,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 15,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(32),
+                            ),
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                          child: Text(
+                            'Place Order',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        )
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -155,14 +289,17 @@ class _CartScreenState extends State<CartScreen> {
 
 ///Address Card
 class _AddressCard extends StatelessWidget {
-  const _AddressCard({required this.appState});
+  const _AddressCard({required this.appState, required this.cartService});
 
   final AppState appState;
+  final CartService cartService;
 
   @override
   Widget build(BuildContext context) {
-    final profile = appState.userProfile;
-    final address = profile['address'] ?? 'Update your address from profile';
+    final selectedAddress = cartService.selectedAddress;
+    final address = selectedAddress != null
+        ? '${selectedAddress.street}, ${selectedAddress.city}, ${selectedAddress.state} ${selectedAddress.zip}'
+        : 'Select delivery address';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -171,8 +308,8 @@ class _AddressCard extends StatelessWidget {
         border: Border.all(
           color: Colors.grey.shade400,
           width: 1,
-        ), // Grey border
-        borderRadius: BorderRadius.circular(12), // Rounded corners
+        ),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -184,8 +321,44 @@ class _AddressCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           GestureDetector(
-            onTap: () {
-              // Handle address change here
+            onTap: () async {
+              // Navigate to address list screen for selection
+              final result = await Navigator.of(context).push<String>(
+                MaterialPageRoute(
+                  builder: (_) => const AddressListScreen(isSelectMode: true),
+                ),
+              );
+              
+              // If an address was selected, update cart
+              if (result != null && context.mounted) {
+                try {
+                  await context.read<CartService>().selectAddress(result);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Address updated',
+                          style: GoogleFonts.poppins(),
+                        ),
+                        backgroundColor: Colors.green,
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Failed to update address: ${e.toString()}',
+                          style: GoogleFonts.poppins(),
+                        ),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              }
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -195,7 +368,7 @@ class _AddressCard extends StatelessWidget {
                 border: Border.all(color: Colors.grey.shade400),
               ),
               child: Text(
-                'Change address',
+                selectedAddress == null ? 'Select' : 'Change',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -211,16 +384,17 @@ class _AddressCard extends StatelessWidget {
 }
 
 class _CartItemTile extends StatelessWidget {
-  const _CartItemTile({required this.item});
+  const _CartItemTile({required this.item, required this.cartService});
 
-  final CartItem item;
+  final cart_models.CartItem item;
+  final CartService cartService;
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.read<AppState>();
-    final priceText = item.price.toStringAsFixed(0);
-    final mrpText = item.mrp.toStringAsFixed(0);
-    final discountText = _buildDiscountLabel(item);
+    final product = item.product;
+    final priceText = product.costPrice.toStringAsFixed(0);
+    final mrpText = product.mrp.toStringAsFixed(0);
+    final discountPercentage = _calculateDiscount(product.mrp, product.costPrice);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 1),
@@ -248,7 +422,14 @@ class _CartItemTile extends StatelessWidget {
                 width: 85,
                 height: 40,
                 color: Colors.grey.shade200,
-                child: Image.asset('assets/notebook.png', fit: BoxFit.cover),
+                child: Image.asset(
+                  product.image,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.image_not_supported_outlined,
+                    color: Colors.grey,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -257,18 +438,16 @@ class _CartItemTile extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment:
-                MainAxisAlignment.center, // 🔹 Center all vertically
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // 🧾 Name + Delete (aligned perfectly in one row)
+                  // 🧾 Name + Delete
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment
-                        .center, // 🔹 Align text & icon symmetrically
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Text(
-                          item.name,
+                          product.productName,
                           style: GoogleFonts.poppins(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -286,25 +465,49 @@ class _CartItemTile extends StatelessWidget {
                           color: Colors.redAccent,
                           size: 16,
                         ),
-                        onPressed: () => appState.removeItemFromCart(item.id),
+                        onPressed: () async {
+                          try {
+                            await context.read<CartService>().removeItem(item.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Item removed from cart',
+                                    style: GoogleFonts.poppins(),
+                                  ),
+                                  backgroundColor: Colors.green,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Failed to remove item: ${e.toString()}',
+                                    style: GoogleFonts.poppins(),
+                                  ),
+                                  backgroundColor: Colors.red,
+                                  duration: const Duration(seconds: 3),
+                                ),
+                              );
+                            }
+                          }
+                        },
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 2), // 🔹 Reduced vertical spacing
-                  // ⭐ Rating + Reviews
-                  Row(
-                    children: [
-                      const Icon(Icons.star, size: 13, color: Colors.amber),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${item.rating.toStringAsFixed(1)} ${_formatReviewCount(item.reviews)}',
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  
+                  // Brand name
+                  Text(
+                    product.brandName,
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      color: Colors.grey[600],
+                    ),
                   ),
 
                   const SizedBox(height: 2),
@@ -323,107 +526,148 @@ class _CartItemTile extends StatelessWidget {
                   // 💰 Price Row
                   Row(
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/icons/prontow_coin.png',
-                            height: 14,
-                            width: 14,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            priceText,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 6),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/icons/prontow_coin.png',
-                            height: 13,
-                            width: 13,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            mrpText,
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              color: Colors.grey,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (_buildDiscountLabel(item) != null) ...[
-                        const SizedBox(width: 5),
-                        Text(
-                          _buildDiscountLabel(item)!,
-                          style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            color: Colors.grey[700],
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                      // ➕➖ Quantity Control Buttons
-                      SizedBox(width: 30),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Color(0xFF09580C),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Color(0xFF09580C)),
-                        ),
+                      Flexible(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            _QuantityButton(
-                              icon: Icons.remove,
-                              onTap: item.quantity > 1
-                                  ? () => appState.updateCartQuantity(
-                                item.id,
-                                item.quantity - 1,
-                              )
-                                  : null,
-                              size: 14,
-                              padding: 2,
-                              // Reduced icon size
+                            Image.asset(
+                              'assets/icons/prontow_coin.png',
+                              height: 14,
+                              width: 14,
                             ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
+                            const SizedBox(width: 3),
+                            Flexible(
                               child: Text(
-                                item.quantity.toString(),
+                                priceText,
                                 style: GoogleFonts.poppins(
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 10,
-                                  color: Colors.black,
+                                  color: Colors.black87,
                                 ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                            _QuantityButton(
-                              icon: Icons.add,
-                              onTap: () => appState.updateCartQuantity(
-                                item.id,
-                                item.quantity + 1,
-                              ),
-                              size: 14,
-                              padding: 2, // Reduced icon size
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              'assets/icons/prontow_coin.png',
+                              height: 13,
+                              width: 13,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(width: 2),
+                            Flexible(
+                              child: Text(
+                                mrpText,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (discountPercentage > 0) ...[
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            '${discountPercentage}% off',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: Colors.grey[700],
+                              fontWeight: FontWeight.w500,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ],
+                  ),
+                  
+                  // ➕➖ Quantity Control Buttons
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF09580C),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0xFF09580C)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _QuantityButton(
+                          icon: Icons.remove,
+                          onTap: item.quantity > 1
+                              ? () async {
+                                  try {
+                                    await context.read<CartService>().decrementItem(item.id);
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Failed to update quantity: ${e.toString()}',
+                                            style: GoogleFonts.poppins(),
+                                          ),
+                                          backgroundColor: Colors.red,
+                                          duration: const Duration(seconds: 3),
+                                        ),
+                                      );
+                                    }
+                                  }
+                                }
+                              : null,
+                          size: 14,
+                          padding: 2,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            item.quantity.toString(),
+                            style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 10,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        _QuantityButton(
+                          icon: Icons.add,
+                          onTap: () async {
+                            try {
+                              await cartService.incrementItem(item.id);
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Failed to update quantity: ${e.toString()}',
+                                      style: GoogleFonts.poppins(),
+                                    ),
+                                    backgroundColor: Colors.red,
+                                    duration: const Duration(seconds: 3),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          size: 14,
+                          padding: 2,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -434,17 +678,10 @@ class _CartItemTile extends StatelessWidget {
     );
   }
 
-  static String _formatReviewCount(int reviews) {
-    if (reviews >= 1000) {
-      return '(${(reviews / 1000).toStringAsFixed(1)}K)';
-    }
-    return '($reviews)';
-  }
-
-  String? _buildDiscountLabel(CartItem item) {
-    if (item.mrp <= 0) return null;
-    final discountPercentage = 100 - ((item.price / item.mrp) * 100);
-    return discountPercentage > 0 ? '${discountPercentage.round()}% off' : null;
+  int _calculateDiscount(double mrp, double costPrice) {
+    if (mrp <= 0) return 0;
+    final discountPercentage = 100 - ((costPrice / mrp) * 100);
+    return discountPercentage > 0 ? discountPercentage.round() : 0;
   }
 }
 
@@ -573,23 +810,31 @@ class _CouponCard extends StatelessWidget {
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.appState, required this.totalItems});
+  const _SummaryCard({
+    required this.cartService,
+    required this.totalItems,
+    required this.selectedAddress,
+  });
 
-  final AppState appState;
+  final CartService cartService;
   final int totalItems;
+  final cart_models.Address? selectedAddress;
 
   static const _primaryGreen = Color(0xFF1A5A0A);
   static const _dangerRed = Color(0xFFE53935);
 
   @override
   Widget build(BuildContext context) {
-    final profile = appState.userProfile;
-    final totalPrice = appState.subtotal;
-    final discountAmount = appState.discount;
-    final platformFee = appState.platformFee;
-    final deliveryCharge = appState.deliveryCharge;
+    final items = cartService.items;
+    final subtotal = items.fold(0.0, (sum, item) => sum + (item.product.costPrice * item.quantity));
+    final mrpTotal = items.fold(0.0, (sum, item) => sum + (item.product.mrp * item.quantity));
+    final discountAmount = mrpTotal - subtotal;
+    
+    // These would come from backend in real implementation
+    final platformFee = 10.0;
+    final deliveryCharge = subtotal > 500 ? 0.0 : 40.0;
     final deliveryIsFree = deliveryCharge == 0;
-    final totalAmount = appState.total;
+    final totalAmount = subtotal + platformFee + deliveryCharge;
     final itemLabel = totalItems == 1 ? 'ITEM' : 'ITEMS';
 
     return Container(
@@ -602,64 +847,75 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // User Info Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: _primaryGreen.withOpacity(0.1),
-                  shape: BoxShape.circle,
+          // Address Info Row
+          if (selectedAddress != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _primaryGreen.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.location_on, color: _primaryGreen, size: 20),
                 ),
-                child: const Icon(Icons.person_outline, color: _primaryGreen),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile['firstName'] ?? 'Guest User',
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        selectedAddress!.label,
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 18,
-                          color: Colors.grey,
+                      const SizedBox(height: 4),
+                      Text(
+                        '${selectedAddress!.street}, ${selectedAddress!.city}, ${selectedAddress!.state} ${selectedAddress!.zip}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.grey[700],
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            profile['address'] ??
-                                'Add your address from profile',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: Colors.grey[700],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.warning_amber, color: Colors.orange, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Please select a delivery address',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: Colors.orange[800],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
 
           const SizedBox(height: 16),
           const Divider(),
           const SizedBox(height: 12),
 
           // Price Details with coin icon
-          _SummaryRowWithIcon(label: 'Total price', value: totalPrice),
+          _SummaryRowWithIcon(label: 'Total price', value: subtotal),
           _SummaryRowWithIcon(
             label: 'Discount',
             value: discountAmount,

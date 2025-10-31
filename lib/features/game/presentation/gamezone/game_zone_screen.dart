@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../dashboard/presentation/home_screen.dart';
+import 'package:prontow_flutter_app/features/game/presentation/gamezone/spin_wheel.dart';
+import '../../../dashboard/presentation/home_screen.dart';
 import 'game_dashboard_screen.dart';
 
 
@@ -103,9 +104,16 @@ class GameZoneScreen extends StatelessWidget {
               children: [
                 // Spin The Wheel
                 Expanded(
-                  child: _GameFeatureCard(
-                    asset: 'assets/game/spin1.png', // replace with your asset
-                    label: 'Spin The Wheel',
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (context) => SpinWinScreen()), // Replace with your screen
+                      );
+                    },
+                    child: _GameFeatureCard(
+                      asset: 'assets/game/spin1.png', // replace with your asset
+                      label: 'Spin The Wheel',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
