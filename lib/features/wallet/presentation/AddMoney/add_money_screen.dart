@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../data/providers/wallet_service.dart';
 import 'transaction_screen.dart';
 
 class AddMoneyScreen extends StatefulWidget {
@@ -301,12 +304,12 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
               fontSize: 16,
             ),
           ),
+          ),
         ),
-      ),
-    );
+      );
   }
 
-  void _onSubmit() {
+  Future<void> _onSubmit() async {
     final amount = double.tryParse(_amountController.text.trim());
 
     if (amount == null || amount <= 0) {
@@ -316,6 +319,7 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
       return;
     }
 
+    // Navigate to confirmation screen instead of calling API directly
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => TransactionScreen(

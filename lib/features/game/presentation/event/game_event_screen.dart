@@ -169,7 +169,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                           ),),
                           const SizedBox(width: 4),
                           Image.asset(
-                            'assets/g_logo.png',
+                            'assets/game/g_logo_new.png',
                             width: 18,
                             height: 18,
                           ),
@@ -208,7 +208,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                           ),
                           const SizedBox(width: 4),
                           Image.asset(
-                            'assets/g_logo.png',
+                            'assets/game/g_logo_new.png',
                             width: 18,
                             height: 18,
                           ),

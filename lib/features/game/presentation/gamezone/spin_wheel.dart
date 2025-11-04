@@ -44,7 +44,7 @@ class SpinWinScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
               child: Row(
                 children: [
-                  Image.asset('assets/g_logo.png', width: 22, height: 22),
+                  Image.asset('assets/game/g_logo_new.png', width: 22, height: 22),
                   const SizedBox(width: 3),
                   Text(userTokens.toString(),
                       style: const TextStyle(

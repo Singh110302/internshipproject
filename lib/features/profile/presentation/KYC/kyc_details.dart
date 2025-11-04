@@ -20,7 +20,7 @@ class _KycGeneralDetailsScreenState extends State<KycGeneralDetailsScreen> {
         icon: const Icon(Icons.arrow_back),
         onPressed: () => Navigator.of(context).maybePop(),
       )),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
@@ -74,6 +74,7 @@ class _KycGeneralDetailsScreenState extends State<KycGeneralDetailsScreen> {
                       child: const Text("Continue"),
                     ),
                   ),
+                  const SizedBox(height: 24), // Extra bottom padding for better UX
                 ],
               ),
             ),

@@ -40,7 +40,7 @@ class AddressRepository {
       'zip': zip,
     };
 
-    // Add latitude and longitude as separate fields if location is provided
+    // Add location object with lat/lng as per API structure
     if (location != null) {
       final lat = location['latitude'] ?? location['lat'];
       final lng = location['longitude'] ?? location['lng'];
@@ -49,12 +49,13 @@ class AddressRepository {
         // Convert to double and validate range
         final latitude = (lat is num) ? lat.toDouble() : double.tryParse(lat.toString()) ?? 0.0;
         final longitude = (lng is num) ? lng.toDouble() : double.tryParse(lng.toString()) ?? 0.0;
-        
-        // Only add if coordinates are valid (not 0,0 and within valid range)
+
         if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
-          // Send as strings as backend might expect string representation
-          body['latitude'] = latitude.toString();
-          body['longitude'] = longitude.toString();
+          // Send location as nested object: { "location": { "lat": 12.23, "lng": 22.645 } }
+          body['location'] = {
+            'lat': latitude,
+            'lng': longitude,
+          };
         }
       }
     }
@@ -92,7 +93,6 @@ class AddressRepository {
     
     final bool status = json['status'] == true;
     
-    // If status is false and message indicates no addresses, return empty list
     if (!status) {
       final message = json['message']?.toString() ?? '';
       if (message.toLowerCase().contains('no addresses found') || 
@@ -146,10 +146,22 @@ class AddressRepository {
       'zip': zip,
     };
 
-    // Add latitude and longitude as separate fields if location is provided
+    // Add location object with lat/lng as per API structure
     if (location != null) {
-      body['latitude'] = location['latitude'] ?? location['lat'] ?? 0.0;
-      body['longitude'] = location['longitude'] ?? location['lng'] ?? 0.0;
+      final lat = location['latitude'] ?? location['lat'];
+      final lng = location['longitude'] ?? location['lng'];
+      
+      if (lat != null && lng != null) {
+        final latitude = (lat is num) ? lat.toDouble() : double.tryParse(lat.toString()) ?? 0.0;
+        final longitude = (lng is num) ? lng.toDouble() : double.tryParse(lng.toString()) ?? 0.0;
+
+        if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+          body['location'] = {
+            'lat': latitude,
+            'lng': longitude,
+          };
+        }
+      }
     }
 
     if (isDefault != null) {
@@ -180,7 +192,7 @@ class AddressRepository {
     required String id,
     String? token,
   }) async {
-    // Ensure we have an auth token
+
     if (token == null) {
       final prefs = await SharedPreferences.getInstance();
       token = prefs.getString('auth_token');

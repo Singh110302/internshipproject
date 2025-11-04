@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/providers/product_service.dart';
 import '../data/models/product_models.dart';
+import '../../cart/data/cart_service.dart';
 
 
 class FilteredProductsScreen extends StatefulWidget {
@@ -457,14 +458,29 @@ class _FilteredProductsScreenState extends State<FilteredProductsScreen> {
 
             // Add to cart button
             IconButton(
-              onPressed: () {
-                // Handle add to cart
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${product.productName} added to cart'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
+              onPressed: () async {
+                try {
+                  await context.read<CartService>().addToCart(product.id);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${product.productName} added to cart'),
+                        duration: const Duration(seconds: 1),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Failed to add to cart: ${e.toString()}'),
+                        duration: const Duration(seconds: 2),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
               },
               icon: const Icon(Icons.shopping_cart_outlined),
               color: Colors.blue,

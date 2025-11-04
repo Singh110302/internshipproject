@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:prontow_flutter_app/features/game/presentation/event/game_details.dart';
 import 'package:prontow_flutter_app/features/game/presentation/more/more_options.dart';
 import 'package:provider/provider.dart';
+import '../../../wallet/presentation/wallet_screen.dart';
 import '../providers/game_provider.dart';
 import '../../../../core/models/game_event.dart';
 import '../../../../core/state/app_state.dart';
@@ -46,7 +47,6 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final gameProvider = context.watch<GameProvider>();
-    // Prefer events from GameProvider (fetched from API). Fall back to AppState if empty.
     final events = gameProvider.events.isNotEmpty ? appState.gameEvents : appState.gameEvents;
     final balance = appState.gameBalance;
 
@@ -67,36 +67,6 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const _HeroBanner(),
-              /**    _QuickLauncherRow(
-                  onHistoryTap: () {
-                  Navigator.of(context).push(
-                  MaterialPageRoute(
-                  builder: (_) => const GamePlayHistoryScreen(),
-                  ),
-                  );
-                  },
-                  onTransactionsTap: () {
-                  Navigator.of(context).push(
-                  MaterialPageRoute(
-                  builder: (_) => const GameTransactionsScreen(),
-                  ),
-                  );
-                  },
-                  onTdsTap: () {
-                  Navigator.of(context).push(
-                  MaterialPageRoute(
-                  builder: (_) => const GameTdsDashboardScreen(),
-                  ),
-                  );
-                  },
-                  onLeaderboardTap: () {
-                  Navigator.of(context).push(
-                  MaterialPageRoute(
-                  builder: (_) => const GameLeaderboardScreen(),
-                  ),
-                  );
-                  },
-                  ), **/
               const SizedBox(height: 10),
               _SectionHeader(
                 title: 'Trending',
@@ -192,30 +162,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                         color: Color(0xFF09580C),
                       ),
                     ),
-                  )///Filter Button
-                  /*
-                  TextButton.icon(
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const GameFilterScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.tune_rounded,
-                      color: _dashboardGreen,
-                    ),
-                    label: Text(
-                      'Filter',
-                      style: GoogleFonts.poppins(
-                        color: _dashboardGreen,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-
-                   */
+                  )
                 ],
               ),
               const SizedBox(height: 35),
@@ -255,7 +202,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
             // Already on Game
           } else if (index == 3) {
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => GameWalletScreen()),
+              MaterialPageRoute(builder: (context) => WalletScreen(sourceScreen: 'game')),
                   (route) => false,
             );
           } else if (index == 4) {
@@ -299,12 +246,12 @@ class _GameDashboardAppBar extends StatelessWidget {
               children: [
                 // Game currency icon and count
                 _WalletBadge(
-                  icon: 'assets/g_logo.png', // replace with your asset
+                  icon: 'assets/game/g_logo_new.png', // replace with your asset
                   count: 500,
                 ),
                 const SizedBox(width: 16),
                 _WalletBadge(
-                  icon: 'assets/g_logo.png', // replace with your asset
+                  icon: 'assets/game/g_logo_new.png', // replace with your asset
                   count: 218,
                 ),
               ],
@@ -381,125 +328,6 @@ class _AvatarButton extends StatelessWidget {
   }
 }
 
-///Balance card
-class _BalanceChip extends StatelessWidget {
-  const _BalanceChip({required this.balance, required this.onAddCash});
-
-  final double balance;
-  final VoidCallback onAddCash;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      // <--- Wrap with Stack to allow positioning
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          height: 28,
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.only(
-              topRight: Radius.circular(20.0),
-              bottomRight: Radius.circular(20.0),
-              topLeft: Radius.circular(0.0),
-              bottomLeft: Radius.circular(0.0),
-            ),
-
-            gradient: const LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0x0020A457), Color(0xFF20A457), Color(0xFF0B5B29)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF0B5B29).withOpacity(0.2),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.only(left: 16, top: 0, bottom: 0),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              GestureDetector(
-                onTap: onAddCash,
-                child: Text(
-                  _formatBalance(balance),
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              GestureDetector(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const GameWalletScreen()),
-                  );
-                },
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF45D57B), Color(0xFF0B5B29)],
-                    ),
-                  ),
-
-                  child: Center(
-                    child: Image.asset(
-                      'assets/icons/games/games_wallet.png',
-                      width: 18,
-                      height: 18,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-///Appbar Icons
-class _IconCircleButton extends StatelessWidget {
-  const _IconCircleButton({required this.onTap, this.assetPath});
-
-  final String? assetPath;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: Colors.transparent,
-          shape: BoxShape.circle,
-        ),
-        child: assetPath != null
-            ? Image.asset(
-          assetPath!,
-          width: 30,
-          height: 30,
-          fit: BoxFit.contain,
-        )
-            : const Icon(Icons.help_outline, size: 30, color: Colors.black54),
-      ),
-    );
-  }
-}
-
 /// Match Banner
 class _HeroBanner extends StatelessWidget {
   const _HeroBanner();
@@ -515,112 +343,6 @@ class _HeroBanner extends StatelessWidget {
           height: 100,
           width: 380,
           fit: BoxFit.fitWidth,
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickLauncherRow extends StatelessWidget {
-  const _QuickLauncherRow({
-    required this.onHistoryTap,
-    required this.onTransactionsTap,
-    required this.onTdsTap,
-    required this.onLeaderboardTap,
-  });
-
-  final VoidCallback onHistoryTap;
-  final VoidCallback onTransactionsTap;
-  final VoidCallback onTdsTap;
-  final VoidCallback onLeaderboardTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final buttons = [
-      _LauncherButton(
-        icon: Icons.history_rounded,
-        label: 'History',
-        onTap: onHistoryTap,
-      ),
-      _LauncherButton(
-        icon: Icons.receipt_long_outlined,
-        label: 'Transactions',
-        onTap: onTransactionsTap,
-      ),
-      _LauncherButton(
-        icon: Icons.account_balance_wallet_outlined,
-        label: 'TDS',
-        onTap: onTdsTap,
-      ),
-      _LauncherButton(
-        icon: Icons.emoji_events_outlined,
-        label: 'Leaderboard',
-        onTap: onLeaderboardTap,
-      ),
-    ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: buttons
-            .map(
-              (button) => Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: button,
-          ),
-        )
-            .toList(),
-      ),
-    );
-  }
-}
-
-class _LauncherButton extends StatelessWidget {
-  const _LauncherButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        width: 110,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _tileBorder),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: _dashboardGreen),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -739,7 +461,7 @@ class _CategoryChips extends StatelessWidget {
                         iconAsset,
                         height: 18,
                         width: 18,
-                        fit: BoxFit.contain,
+                        fit: BoxFit.cover,
                       ),
                     ),
                   ],
@@ -912,7 +634,7 @@ class _GameEventCard extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           )),
-                          Image.asset('assets/g_logo.png', width: 15, height: 15),
+                          Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                           const SizedBox(width: 2),
                           Text('${event.priceYes.toStringAsFixed(1)}',
                             style: GoogleFonts.poppins(
@@ -940,7 +662,7 @@ class _GameEventCard extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           )),
-                          Image.asset('assets/g_logo.png', width: 15, height: 15,),
+                          Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                           const SizedBox(width: 2),
                           Text('${event.priceYes.toStringAsFixed(1)}',
                             style: GoogleFonts.poppins(
@@ -965,7 +687,7 @@ class _GameEventCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '${event.priceYes.toStringAsFixed(1)} → ',
@@ -975,7 +697,7 @@ class _GameEventCard extends StatelessWidget {
                           color: const Color(0xFF09580C),
                         ),
                       ),
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '10',
@@ -990,7 +712,7 @@ class _GameEventCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '${event.priceNo.toStringAsFixed(1)} → ',
@@ -1000,7 +722,7 @@ class _GameEventCard extends StatelessWidget {
                           color: const Color(0xFF09580C),
                         ),
                       ),
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '10',

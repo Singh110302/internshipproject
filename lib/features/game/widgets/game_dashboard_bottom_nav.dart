@@ -19,7 +19,7 @@ class GameDashboardBottomNav extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: SizedBox(
-        height: 92,
+        height: 90,
         child: Stack(
           alignment: Alignment.bottomCenter,
           children: [
@@ -46,7 +46,7 @@ class GameDashboardBottomNav extends StatelessWidget {
                     isActive: currentIndex == 1,
                     onTap: () => onTap(1),
                   ),
-                  const SizedBox(width: 88),
+                  const SizedBox(width: 40),
                   _NavButton(
                     assetIconPath: 'assets/wallet_das.png',
                     label: 'Wallet',
@@ -63,8 +63,8 @@ class GameDashboardBottomNav extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: 5,
-              left: 0,
+              top:0,
+              left: 10,
               right: 0,
               child: Center(
                 child: GestureDetector(
@@ -72,17 +72,17 @@ class GameDashboardBottomNav extends StatelessWidget {
                   child: Column(
                     children: [
                       Container(
-                        width: 55,
-                        height: 55,
+                        width: 60,
+                        height: 60,
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           color: Color(0xFF1E1F24),
                         ),
                         child: Center(
                           child: Image.asset(
-                            'assets/g_logo.png',
-                            width: 35,
-                            height: 35,
+                            'assets/game/g_logo_new.png',
+                            width: 40,
+                            height: 40,
                           ),
                         ),
                       ),
@@ -101,10 +101,15 @@ class GameDashboardBottomNav extends StatelessWidget {
               ),
             ),
           ],
+
         ),
+
       ),
+
     );
+
   }
+
 }
 
 class _NavButton extends StatelessWidget {

@@ -7,14 +7,14 @@ import '../../../../core/state/app_state.dart';
 const Color _primaryGreen = Color(0xFF0B5B29);
 const List<String> _statusFilters = ['All', 'Success', 'Pending', 'Failed'];
 
-class GameTransactionsScreen extends StatefulWidget {
-  const GameTransactionsScreen({super.key});
+class TransactionsHistoryScreen extends StatefulWidget {
+  const TransactionsHistoryScreen({super.key});
 
   @override
-  State<GameTransactionsScreen> createState() => _GameTransactionsScreenState();
+  State<TransactionsHistoryScreen> createState() => _TransactionsHistoryScreenState();
 }
 
-class _GameTransactionsScreenState extends State<GameTransactionsScreen>
+class _TransactionsHistoryScreenState extends State<TransactionsHistoryScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final List<String> _transactionTypes = ['Account', 'Add Cash', 'Withdraw'];

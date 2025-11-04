@@ -243,9 +243,9 @@ class _EventQuickCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Image.asset(
-                  'assets/g_logo.png',
-                  width: 16,
-                  height: 16,
+                  'assets/game/g_logo_new.png',
+                  width: 20,
+                  height: 20,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -415,9 +415,9 @@ class _SummaryRow extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Image.asset(
-                'assets/g_logo.png',
-                width: 16,
-                height: 16,
+                'assets/game/g_logo_new.png',
+                width: 20,
+                height: 20,
               ),
               const SizedBox(width: 4),
               Text(
@@ -480,7 +480,6 @@ class _ProfileToggleCard extends StatelessWidget {
   final Color color;
   final bool editable;
 
-  // --- Helper Widget: Value/Button Controls (Price & Quantity) ---
   Widget _buildValueControls({
     required String label,
     required double currentValue,
@@ -490,9 +489,9 @@ class _ProfileToggleCard extends StatelessWidget {
     required bool isEnabled,
     required ValueChanged<double> onValueChanged,
     required bool
-    isPriceControl, // true for Price (+/-), false for Quantity (Edit)
-  }) {
-    // Button for +/- or Edit
+    isPriceControl,
+  })
+  {
     Widget _buildButton(IconData icon, Color bgColor, VoidCallback? onPressed) {
       return Container(
         width: 30,
@@ -613,7 +612,6 @@ class _ProfileToggleCard extends StatelessWidget {
     );
   }
 
-  // --- Main Build Method ---
   @override
   Widget build(BuildContext context) {
     final bool controlsEnabled = enabled && editable;
@@ -639,7 +637,6 @@ class _ProfileToggleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ------------------ TOGGLE & TITLE ROW ------------------
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -706,7 +703,6 @@ class _ProfileToggleCard extends StatelessWidget {
             isPriceControl: false,
           ),
 
-          // ------------------ DESCRIPTION/INFO BOX ------------------
           _buildDescriptionBox(description, color),
         ],
       ),
@@ -836,9 +832,9 @@ class _BalanceFooter extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Image.asset(
-          'assets/g_logo.png',
-          width: 16,
-          height: 16,
+          'assets/game/g_logo_new.png',
+          width: 20,
+          height: 20,
         ),
         const SizedBox(width: 4),
         Text(

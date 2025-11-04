@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-import '../../../core/models/game_event.dart';
 import '../../../core/state/app_state.dart';
 
 const Color _titleBarColor = Color(0xFFE9FBE3);

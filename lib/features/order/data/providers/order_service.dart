@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../address/data/models/address_model.dart';
 import '../order_repository.dart';
 import '../models/order_model.dart';
 
@@ -20,7 +21,7 @@ class OrderService extends ChangeNotifier {
 
   /// Create a new order
   Future<Order> createOrder({
-    required String addressId,
+    required Address address,
     String? token,
   }) async {
     _isLoading = true;
@@ -29,7 +30,7 @@ class OrderService extends ChangeNotifier {
 
     try {
       final order = await repository.createOrder(
-        addressId: addressId,
+        address: address,
         token: token,
       );
 

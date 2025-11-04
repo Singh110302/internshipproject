@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-import '../core/state/app_state.dart';
+import 'package:provider/provider.dart';
+import '../features/cart/data/cart_service.dart';
+import '../features/cart/presentation/cart_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({
@@ -47,7 +48,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
+            Icons.arrow_back_outlined,
             color: Colors.black87,
             size: 18,
           ),
@@ -61,6 +62,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             color: Colors.black87,
           ),
         ),
+        actions: [
+          Consumer<CartService>(
+            builder: (context, cartService, _) {
+              return _buildCartIcon(cartService.itemCount);
+            },
+          ),
+          const SizedBox(width: 20),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
@@ -118,18 +127,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Widget _buildHeroGallery(TextStyle textTheme) {
     final radius = const BorderRadius.only(
-      topLeft: Radius.circular(20),
-      topRight: Radius.circular(20),
-      bottomLeft: Radius.circular(0),
-      bottomRight: Radius.circular(0),
+      topLeft: Radius.circular(22),
+      topRight: Radius.circular(22),
+      bottomLeft: Radius.circular(22),
+      bottomRight: Radius.circular(22),
     );
-
     return Stack(
       children: [
         ClipRRect(
           borderRadius: radius,
           child: AspectRatio(
-            aspectRatio: 1.05,
+            aspectRatio: 1.33,
             child: PageView.builder(
               itemCount: _gallery.length,
               onPageChanged: (value) => setState(() => _currentPage = value),
@@ -149,8 +157,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
         ),
         Positioned(
-          top: 18,
-          right: 18,
+          top: 10,
+          right: 15,
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: () => setState(() => _isFavourite = !_isFavourite),
@@ -168,7 +176,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 _isFavourite ? Icons.favorite : Icons.favorite_border,
                 color: _isFavourite
                     ? const Color(0xFFEB4D8A)
-                    : Colors.grey.shade600,
+                    : Colors.white,
+                size: 26,
               ),
             ),
           ),
@@ -335,20 +344,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Quantity',
-          style: textTheme.copyWith(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
-        const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFDDDDDD)),
           ),
           child: DropdownButtonHideUnderline(
@@ -371,7 +371,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   setState(() => _quantity = value);
                 }
               },
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded,size: 38,),
             ),
           ),
         ),
@@ -384,20 +384,53 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ElevatedButton(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  '${widget.product['title']} added to cart ($_quantity pc)',
-                ),
-                duration: const Duration(seconds: 1),
-              ),
-            );
+          onPressed: () async {
+            try {
+              final productId = widget.product['_id']?.toString() ?? widget.product['id']?.toString();
+              print('[ProductDetail] Adding to cart: ${widget.product['title']}');
+              print('[ProductDetail] Product ID: $productId');
+              
+              if (productId == null || productId.isEmpty) {
+                throw Exception('Product ID not found');
+              }
+
+              // Add the item to cart using CartService
+              await context.read<CartService>().addToCart(productId);
+
+              // Check for errors
+              final cartService = context.read<CartService>();
+              if (cartService.error != null) {
+                throw Exception('Cart service error: ${cartService.error}');
+              }
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '${widget.product['title']} added to cart',
+                    ),
+                    duration: const Duration(seconds: 1),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
+            } catch (e) {
+              print('[ProductDetail] Error adding to cart: $e');
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Failed to add to cart: ${e.toString()}'),
+                    duration: const Duration(seconds: 2),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF1A5A0A),
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 13),
             shape: const StadiumBorder(),
           ),
           child: Text(
@@ -414,7 +447,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF3D5AFE),
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 13),
             shape: const StadiumBorder(),
           ),
           child: Text(
@@ -464,6 +497,66 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           children: items.map((item) => _ConfidenceTile(item: item)).toList(),
         ),
       ],
+    );
+  }
+
+  /// Build cart icon with badge for AppBar
+  Widget _buildCartIcon(int itemCount) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CartScreen()),
+        );
+      },
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.07),
+                  blurRadius: 10,
+                  offset: const Offset(2, 3),
+                ),
+              ],
+            ),
+            child: Image.asset(
+              'assets/icons/cart.png', 
+              width: 24, 
+              height: 24,
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.shopping_cart_outlined,
+                size: 24,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          if (itemCount > 0)
+            Positioned(
+              right: -6,
+              top: -6,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.redAccent,
+                ),
+                child: Text(
+                  itemCount.toString(),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -734,32 +827,44 @@ class _SuggestionCard extends StatelessWidget {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        context.read<AppState>().addItemToCart(
-                          CartItem(
-                            id: item['id'] as int,
-                            name: item['title'] as String,
-                            price: (item['price'] as num).toDouble(),
-                            mrp: (item['mrp'] as num).toDouble(),
-                            rating: (item['rating'] as num).toDouble(),
-                            reviews: (item['reviews'] as int?) ?? 0,
-                            quantity: 1,
-                          ),
-                        );
+                      onPressed: () async {
+                        try {
+                          final productId = item['_id']?.toString() ?? item['id']?.toString();
+                          
+                          if (productId == null || productId.isEmpty) {
+                            throw Exception('Product ID not found');
+                          }
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${item['title']} added to cart'),
-                            duration: const Duration(seconds: 1),
-                          ),
-                        );
+                          await context.read<CartService>().addToCart(productId);
+
+                          final cartService = context.read<CartService>();
+                          if (cartService.error != null) {
+                            throw Exception('Cart service error: ${cartService.error}');
+                          }
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${item['title']} added to cart'),
+                              duration: const Duration(seconds: 1),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to add to cart: ${e.toString()}'),
+                              duration: const Duration(seconds: 2),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF127432),
                         foregroundColor: Colors.white,
                         elevation: 5,
-                        padding: EdgeInsets.symmetric(
-                          vertical: buttonVerticalPadding,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
@@ -781,3 +886,4 @@ class _SuggestionCard extends StatelessWidget {
     );
   }
 }
+

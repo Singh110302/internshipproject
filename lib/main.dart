@@ -6,7 +6,7 @@ import 'core/services/api_service.dart';
 import 'features/game/data/game_repository.dart';
 import 'features/game/presentation/providers/game_provider.dart';
 import 'features/product/data/product_repository.dart';
-import 'features/product/data/product_service.dart';
+import 'features/product/data/providers/product_service.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/presentation/providers/user_service.dart';
 import 'features/address/data/address_repository.dart';
@@ -19,6 +19,7 @@ import 'features/wallet/data/wallet_repository.dart';
 import 'features/wallet/data/providers/wallet_service.dart';
 import 'features/categories/data/category_repository.dart';
 import 'features/categories/data/providers/category_service.dart';
+import 'features/common/services/location_service.dart';
 import 'features/auth/logic/auth_bloc.dart';
 import 'features/auth/logic/auth_event.dart';
 import 'features/auth/logic/auth_state.dart';
@@ -79,7 +80,10 @@ class MyApp extends StatelessWidget {
           create: (ctx) => CartRepository(apiService: ctx.read<ApiService>()),
         ),
         ChangeNotifierProvider(
-          create: (ctx) => CartService(repository: ctx.read<CartRepository>()),
+          create: (ctx) => CartService(
+            repository: ctx.read<CartRepository>(),
+            addressService: ctx.read<AddressService>(),
+          ),
         ),
         Provider<WalletRepository>(
           create: (ctx) => WalletRepository(apiService: ctx.read<ApiService>()),
@@ -92,6 +96,9 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (ctx) => CategoryService(repository: ctx.read<CategoryRepository>()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => LocationService(),
         ),
 
         BlocProvider(

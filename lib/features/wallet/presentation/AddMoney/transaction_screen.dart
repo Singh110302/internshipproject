@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
-import '../../../core/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../data/providers/wallet_service.dart';
 
 class TransactionScreen extends StatefulWidget {
-  const TransactionScreen({super.key, required this.amount, this.promoCode});
+  const TransactionScreen({
+    super.key, 
+    required this.amount, 
+    this.promoCode,
+    this.txnRef,
+    this.newBalance,
+  });
 
   final double amount;
   final String? promoCode;
+  final String? txnRef;
+  final double? newBalance;
 
   @override
   State<TransactionScreen> createState() => _TransactionScreenState();
@@ -19,6 +27,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
   String _selectedMethod = 'Card';
   DateTime? _successDate;
   bool _hasCompleted = false;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -115,7 +124,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: _hasCompleted ? null : _onConfirm,
+                onPressed: (_hasCompleted || _isLoading) ? null : _onConfirm,
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   backgroundColor: Color(0xFFF7F9F6),
@@ -123,13 +132,22 @@ class _TransactionScreenState extends State<TransactionScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text(
-                  'Confirm & Proceed',
-                  style: GoogleFonts.poppins(
-                    color: Colors.black,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.black54),
+                        ),
+                      )
+                    : Text(
+                        'Confirm & Proceed',
+                        style: GoogleFonts.poppins(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
             ),
             const SizedBox(height: 30),
@@ -208,7 +226,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
     );
   }
 
-  void _onConfirm() {
+  void _onConfirm() async {
     final amount = double.tryParse(_amountController.text.trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -217,20 +235,63 @@ class _TransactionScreenState extends State<TransactionScreen> {
       return;
     }
 
-    context.read<AppState>().addWalletTopUp(
-          amount: amount,
-          paymentMethod: _selectedMethod,
-          promoCode: widget.promoCode,
-        );
-
+    // Set loading state
     setState(() {
-      _hasCompleted = true;
-      _successDate = DateTime.now();
+      _isLoading = true;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Wallet updated successfully.')),
-    );
+    try {
+      // Get auth token
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+
+      // Call the add money API
+      final result = await context.read<WalletService>().addMoney(
+        amount: amount,
+        description: "Wallet top-up via ${_selectedMethod.toLowerCase()}",
+        token: token,
+      );
+
+      // Update UI to show success
+      setState(() {
+        _hasCompleted = true;
+        _successDate = DateTime.now();
+        _isLoading = false;
+      });
+
+      // Show success message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] ?? 'Wallet updated successfully!',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      // Reset loading state
+      setState(() {
+        _isLoading = false;
+      });
+
+      // Show error message
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to add money: ${e.toString()}',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
   }
 
   static String _formatDate(DateTime date) {

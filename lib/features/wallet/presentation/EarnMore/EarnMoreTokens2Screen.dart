@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-// Define some common colors used in the design
 const Color _lightGreyBackground = Color(0xFFF0F0F0); // Background color of the whole screen
-const Color _primaryGreen = Color(0xFF4CAF50); // Green for the "Refer Now" button
+
 const Color _lightGreenCard = Color(0xFFE8F5E9); // Light green for the cards
 const Color _darkGreenText = Color(0xFF1A5A0A); // Very dark green for emphasis
 const Color _darkerGreyText = Color(0xFF424242); // Darker grey for main body text
@@ -22,9 +21,7 @@ class EarnFreeTokens2Screen extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () {
-            // Implement back navigation
-          },
+            onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           'Earn More Winning Game Tokens',
@@ -119,7 +116,7 @@ class EarnFreeTokens2Screen extends StatelessWidget {
                   const SizedBox(height: 15),
                   _buildRewardRow(
                     label: 'Game tokens (Free)',
-                    iconPath: 'assets/g_logo.png', // Assuming asset path
+                    iconPath: 'assets/g_logo1.png', // Assuming asset path
                     value: '100',
                   ),
                 ],
@@ -203,7 +200,7 @@ class EarnFreeTokens2Screen extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Image.asset(iconPath, width: 24, height: 24), // Reward icon
+        Image.asset(iconPath,height: 30,width: 30,), // Reward icon
         const SizedBox(width: 8),
         Text(
           value,

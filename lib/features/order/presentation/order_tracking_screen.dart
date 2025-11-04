@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/state/app_state.dart';
+import '../data/providers/order_service.dart';
+import '../data/models/order_model.dart';
 import '../../common/widgets/primary_bottom_nav.dart';
 import '../../dashboard/presentation/home_screen.dart';
 
@@ -20,174 +21,169 @@ class OrderTrackingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final order = appState.getOrderById(orderId);
+    return Consumer<OrderService>(
+      builder: (context, orderService, child) {
+        // Find the order by ID
+        Order? order;
+        try {
+          order = orderService.orders.firstWhere(
+            (o) => o.id == orderId,
+          );
+        } catch (e) {
+          // Order not found
+        }
 
-    if (order == null) {
-      return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leadingWidth: 70,
-          leading: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _RoundIconButton(
-              icon: Icons.arrow_back_rounded,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-          title: Text(
-            'Track Your order',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: Colors.black,
-            ),
-          ),
-          centerTitle: true,
-        ),
-        body: Center(
-          child: Text(
-            'Order not found.',
-            style: GoogleFonts.poppins(color: Colors.grey[600]),
-          ),
-        ),
-      );
-    }
-
-    final estimatedDelivery = _estimatedDelivery(order);
-    final statusLabel = _statusLabel(order.currentStage);
-    final orderDateLabel = _formatDate(order.createdAt);
-    final items = order.items;
-    final itemImages = [
-      'assets/icons/diamonds.png',
-      'assets/gemstones.png',
-      'assets/prontowlogo.png',
-    ];
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        leadingWidth: 70,
-        leading: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _RoundIconButton(
-            icon: Icons.arrow_back_rounded,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ),
-        title: Text(
-          'Track Your order',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Colors.black,
-          ),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                _OrderItemCard(
-                  item: items[i],
-                  orderId: order.id,
-                  orderDate: orderDateLabel,
-                  statusLabel: statusLabel,
-                  estimatedDelivery: estimatedDelivery,
-                  imagePath: itemImages[i % itemImages.length],
-                  onCancel: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Cancel flow coming soon.',
-                          style: GoogleFonts.poppins(),
-                        ),
-                      ),
-                    );
-                  },
+        if (order == null) {
+          return Scaffold(
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              leadingWidth: 70,
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _RoundIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-                const SizedBox(height: 18),
-              ],
-              if (items.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _cardBorder),
-                    color: Colors.white,
-                  ),
-                  child: Center(
-                    child: Text(
-                      'No items associated with this order.',
-                      style: GoogleFonts.poppins(color: Colors.black54),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
-              Text(
-                'Delivery Tracker',
+              ),
+              title: Text(
+                'Track Your order',
                 style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: Colors.black,
                 ),
               ),
-              const SizedBox(height: 20),
-              _DeliveryTracker(
-                milestones: order.timeline,
-                estimatedDelivery: estimatedDelivery,
+              centerTitle: true,
+            ),
+            body: Center(
+              child: Text(
+                'Order not found.',
+                style: GoogleFonts.poppins(color: Colors.grey[600]),
               ),
+            ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            leadingWidth: 70,
+            leading: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _RoundIconButton(
+                icon: Icons.arrow_back_rounded,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            title: Text(
+              'Track Your order',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
+              ),
+            ),
+            centerTitle: true,
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Order Items - directly showing item cards
+                  for (var i = 0; i < order.items.length; i++) ...[
+                    _buildOrderItemCard(order.items[i], i, order),
+                    const SizedBox(height: 18),
+                  ],
+                  
+                  // Delivery Tracker
+                  Text(
+                    'Delivery Tracker',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _buildDeliveryTracker(order),
+                ],
+              ),
+            ),
+          ),
+          bottomNavigationBar: PrimaryBottomNav(
+            currentIndex: 1,
+            onTap: (index) {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => HomeScreen(initialIndex: index)),
+                (route) => false,
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOrderInfoCard(Order order) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _cardBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Order #${order.id.substring(order.id.length - 8)}',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
+              ),
+              _buildStatusChip(order.status),
             ],
           ),
-        ),
-      ),
-      bottomNavigationBar: PrimaryBottomNav(
-        currentIndex: 1,
-        onTap: (index) {
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => HomeScreen(initialIndex: index)),
-            (route) => false,
-          );
-        },
+          const SizedBox(height: 12),
+          _InfoRow(label: 'Order Date', value: _formatDate(order.createdAt)),
+          _InfoRow(label: 'Total Amount', value: '₹${order.finalPrice.toStringAsFixed(2)}'),
+          _InfoRow(label: 'Items', value: '${order.totalItems} items'),
+          if (order.status != 'Cancelled')
+            _InfoRow(
+              label: 'Estimated Delivery', 
+              value: _formatDate(_getEstimatedDelivery(order))
+            ),
+        ],
       ),
     );
   }
-}
 
-class _OrderItemCard extends StatelessWidget {
-  const _OrderItemCard({
-    required this.item,
-    required this.orderId,
-    required this.orderDate,
-    required this.statusLabel,
-    required this.estimatedDelivery,
-    required this.imagePath,
-    required this.onCancel,
-  });
-
-  final CartItem item;
-  final String orderId;
-  final String orderDate;
-  final String statusLabel;
-  final DateTime estimatedDelivery;
-  final String imagePath;
-  final VoidCallback onCancel;
-
-  @override
-  Widget build(BuildContext context) {
-    final totalAmount = item.lineTotal;
-    final itemRating = item.rating.toStringAsFixed(1);
-    final estimatedLabel = _formatTimelineDate(estimatedDelivery);
-    final formattedOrderId = orderId.isEmpty || orderId.startsWith('#')
-        ? orderId
-        : '#$orderId';
-
+  Widget _buildOrderItemCard(OrderItem item, int index, Order order) {
+    // Get image based on first word of product name (e.g., "Blue Sapphire Stone" -> "blue" -> gemstones.png)
+    final firstWord = item.productName.split(' ').first.toLowerCase();
+    final imagePath = _getImagePathByProductName(firstWord);
+    
+    final rating = 4.7; // Sample rating - you can get this from product data
+    final orderIdDisplay = '#${order.id.substring(order.id.length - 8)}';
+    final estimatedDelivery = _getEstimatedDelivery(order);
+    
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -205,6 +201,7 @@ class _OrderItemCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Gemstone Image
           Container(
             width: 60,
             height: 80,
@@ -220,22 +217,24 @@ class _OrderItemCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
+          
+          // Item Details
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.name,
+                  item.productName,
                   style: GoogleFonts.poppins(
-                    fontSize: 10,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Colors.black,
                   ),
                 ),
-                const SizedBox(height: 10),
-                _InfoRow(label: 'Order ID', value: formattedOrderId),
-                _InfoRow(label: 'Order Date', value: orderDate),
-                _InfoRow(label: 'Status', value: statusLabel),
+                const SizedBox(height: 8),
+                _InfoRowSmall(label: 'Order ID', value: orderIdDisplay),
+                _InfoRowSmall(label: 'Order Date', value: _formatDateShort(order.createdAt)),
+                _InfoRowSmall(label: 'Status', value: order.status),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -254,7 +253,7 @@ class _OrderItemCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 3),
                     Text(
-                      totalAmount.toStringAsFixed(0),
+                      '${(item.price * item.quantity).toStringAsFixed(0)}',
                       style: GoogleFonts.poppins(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -267,16 +266,19 @@ class _OrderItemCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
+          
+          // Right side - Rating, Delivery, Cancel
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              // Rating
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(Icons.star, color: Color(0xFFFFC107), size: 18),
                   const SizedBox(width: 4),
                   Text(
-                    itemRating,
+                    rating.toString(),
                     style: GoogleFonts.poppins(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -286,6 +288,8 @@ class _OrderItemCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 18),
+              
+              // Estimated Delivery
               Text(
                 'Estimated Delivery:',
                 style: GoogleFonts.poppins(fontSize: 9, color: Colors.black54),
@@ -293,7 +297,7 @@ class _OrderItemCard extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               Text(
-                estimatedLabel,
+                _formatDateShort(estimatedDelivery),
                 style: GoogleFonts.poppins(
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
@@ -301,24 +305,37 @@ class _OrderItemCard extends StatelessWidget {
                 ),
                 textAlign: TextAlign.right,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
+              
+              // Cancel Button
               SizedBox(
                 width: 96,
-                child: OutlinedButton(
-                  onPressed: onCancel,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _accentRed,
-                    side: const BorderSide(color: _accentRed, width: 1.4),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
+                child: Builder(
+                  builder: (context) => OutlinedButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Cancel flow coming soon.',
+                            style: GoogleFonts.poppins(),
+                          ),
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _accentRed,
+                      side: const BorderSide(color: _accentRed, width: 1.4),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    'Cancel',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                    child: Text(
+                      'Cancel',
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -329,10 +346,371 @@ class _OrderItemCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildDeliveryTracker(Order order) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        // Package Icon at top
+        Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_primaryGreen, Color(0xFF2EBE72)],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: _primaryGreen.withOpacity(0.25),
+                offset: const Offset(0, 10),
+                blurRadius: 18,
+              ),
+            ],
+          ),
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              color: Colors.transparent,
+              shape: BoxShape.circle,
+            ),
+            child: Image.asset('assets/icons/Package.png', color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 28),
+        
+        // Timeline Steps
+        _buildTimelineStep(
+          title: 'Packed',
+          date: 'Sep 30, 2025',
+          isCompleted: true,
+          isCurrent: false,
+          showConnectorBelow: true,
+          connectorBelowActive: true,
+        ),
+        
+        _buildTimelineStep(
+          title: 'Shipping',
+          date: 'Oct 2, 2025',
+          subtitle: 'In Transit',
+          isCompleted: false,
+          isCurrent: true,
+          showConnectorAbove: true,
+          showConnectorBelow: true,
+          connectorAboveActive: true,
+          connectorBelowActive: false,
+        ),
+        
+        _buildTimelineStep(
+          title: 'Delivered',
+          trailingTitle: 'Delivered',
+          trailingDate: 'Oct 5, 2025',
+          trailingSubtitle: 'Expected',
+          isCompleted: false,
+          isCurrent: false,
+          showConnectorAbove: true,
+          connectorAboveActive: false,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTimelineStep({
+    required String title,
+    String? date,
+    String? subtitle,
+    String? trailingTitle,
+    String? trailingDate,
+    String? trailingSubtitle,
+    required bool isCompleted,
+    required bool isCurrent,
+    bool showConnectorAbove = false,
+    bool showConnectorBelow = false,
+    bool connectorAboveActive = false,
+    bool connectorBelowActive = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: SizedBox(
+        height: 96,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left side - Title and details
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Checkbox
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isCompleted ? _activeLineColor : _inactiveLineColor,
+                        width: 2,
+                      ),
+                      color: Colors.white,
+                    ),
+                    child: isCompleted
+                        ? const Icon(Icons.check, size: 18, color: _activeLineColor)
+                        : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: 12),
+                  
+                  // Title and date
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black,
+                          ),
+                        ),
+                        if (date != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            date,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            
+            // Center - Timeline indicator
+            SizedBox(
+              width: 44,
+              child: Column(
+                children: [
+                  // Connector above
+                  if (showConnectorAbove)
+                    Expanded(
+                      child: Container(
+                        width: 4,
+                        margin: const EdgeInsets.only(bottom: 4),
+                        decoration: connectorAboveActive
+                            ? const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [_activeLineColor, Color(0xFF63E27C)],
+                                ),
+                              )
+                            : BoxDecoration(color: _inactiveLineColor),
+                      ),
+                    ),
+                  
+                  // Timeline dot
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      border: Border.all(
+                        color: isCompleted || isCurrent
+                            ? _activeLineColor
+                            : _inactiveLineColor,
+                        width: 3,
+                      ),
+                      boxShadow: isCurrent
+                          ? [
+                              BoxShadow(
+                                color: _glowColor.withOpacity(0.5),
+                                blurRadius: 18,
+                                spreadRadius: 1,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ),
+                  
+                  // Connector below
+                  if (showConnectorBelow)
+                    Expanded(
+                      child: Container(
+                        width: 4,
+                        margin: const EdgeInsets.only(top: 4),
+                        decoration: connectorBelowActive
+                            ? const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [_activeLineColor, Color(0xFF63E27C)],
+                                ),
+                              )
+                            : BoxDecoration(color: _inactiveLineColor),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            
+            // Right side - Trailing content
+            Expanded(
+              child: trailingTitle != null || trailingDate != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        if (trailingTitle != null)
+                          Text(
+                            trailingTitle,
+                            style: GoogleFonts.poppins(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                            ),
+                          ),
+                        if (trailingDate != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            trailingDate,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                            textAlign: TextAlign.right,
+                          ),
+                        ],
+                        if (trailingSubtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            trailingSubtitle,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                            textAlign: TextAlign.right,
+                          ),
+                        ],
+                      ],
+                    )
+                  : const SizedBox(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusChip(String status) {
+    Color backgroundColor;
+    Color textColor;
+
+    switch (status) {
+      case 'Pending':
+        backgroundColor = Colors.orange[100]!;
+        textColor = Colors.orange[900]!;
+        break;
+      case 'Confirmed':
+        backgroundColor = Colors.blue[100]!;
+        textColor = Colors.blue[900]!;
+        break;
+      case 'Shipped':
+        backgroundColor = Colors.purple[100]!;
+        textColor = Colors.purple[900]!;
+        break;
+      case 'Delivered':
+        backgroundColor = Colors.green[100]!;
+        textColor = Colors.green[900]!;
+        break;
+      case 'Cancelled':
+        backgroundColor = Colors.red[100]!;
+        textColor = Colors.red[900]!;
+        break;
+      default:
+        backgroundColor = Colors.grey[100]!;
+        textColor = Colors.grey[900]!;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          color: textColor,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  DateTime _getEstimatedDelivery(Order order) {
+    return order.createdAt.add(const Duration(days: 5));
+  }
+
+  String _formatDateShort(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  String _getImagePathByProductName(String firstWord) {
+    // Map first word of product name to appropriate image
+    switch (firstWord) {
+      case 'blue':
+      case 'sapphire':
+      case 'emerald':
+      case 'green':
+      case 'ruby':
+      case 'red':
+      case 'amethyst':
+      case 'purple':
+      case 'topaz':
+      case 'yellow':
+      case 'garnet':
+        return 'assets/gemstones.png'; // Colored gemstones
+      case 'diamond':
+      case 'white':
+      case 'crystal':
+      case 'platinum':
+      case 'silver':
+        return 'assets/icons/diamonds.png'; // Diamond and precious metals
+      case 'gold':
+      case 'golden':
+      case 'coin':
+      case 'medal':
+        return 'assets/prontowlogo.png'; // Gold and branded items
+      case 'book':
+      case 'notebook':
+        return 'assets/books.png'; // Books
+      case 'wallet':
+        return 'assets/icons/wallet_icon.png'; // Wallet items
+      default:
+        return 'assets/gemstones.png'; // Default fallback to gemstones
+    }
+  }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+class _InfoRowSmall extends StatelessWidget {
+  const _InfoRowSmall({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -364,341 +742,34 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-class _DeliveryTracker extends StatelessWidget {
-  const _DeliveryTracker({
-    required this.milestones,
-    required this.estimatedDelivery,
-  });
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
 
-  final List<OrderMilestone> milestones;
-  final DateTime estimatedDelivery;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    final filtered = milestones
-        .where((milestone) => milestone.stage != OrderStage.placed)
-        .toList();
-
-    if (filtered.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 32),
-        alignment: Alignment.center,
-        child: Text(
-          'No delivery updates yet.',
-          style: GoogleFonts.poppins(color: Colors.black54),
-        ),
-      );
-    }
-
-    final firstPendingIndex = filtered.indexWhere(
-      (milestone) => !milestone.isCompleted,
-    );
-    final currentIndex = firstPendingIndex == -1
-        ? filtered.length - 1
-        : firstPendingIndex;
-
-    OrderMilestone? deliveredEntry;
-    for (final milestone in filtered) {
-      if (milestone.stage == OrderStage.delivered) {
-        deliveredEntry = milestone;
-        break;
-      }
-    }
-    deliveredEntry ??= filtered.last;
-    final rightTitle = 'Delivered';
-    final rightDate = deliveredEntry.completedAt != null
-        ? deliveredEntry.completedAt!
-        : estimatedDelivery;
-    final rightCaption = deliveredEntry.isCompleted ? 'Completed' : 'Expected';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [_primaryGreen, Color(0xFF2EBE72)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: _primaryGreen.withOpacity(0.25),
-                offset: const Offset(0, 10),
-                blurRadius: 18,
-              ),
-            ],
-          ),
-          child: Container(
-            margin: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              color: Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-            child: Image.asset('assets/icons/Package.png', color: Colors.white),
-          ),
-        ),
-        const SizedBox(height: 28),
-        for (var index = 0; index < filtered.length; index++)
-          _TimelineRow(
-            title: _stageLabel(filtered[index].stage),
-            leftDetails: _leftDetails(filtered[index], estimatedDelivery),
-            trailingTitle: index == filtered.length - 1 ? rightTitle : null,
-            trailingDetails: index == filtered.length - 1
-                ? [_formatTimelineDate(rightDate), rightCaption]
-                : const [],
-            isCompleted: filtered[index].isCompleted,
-            isCurrent: index == currentIndex,
-            showConnectorAbove: index != 0,
-            showConnectorBelow: index != filtered.length - 1,
-            connectorAboveActive: index > 0
-                ? filtered[index - 1].isCompleted
-                : false,
-            connectorBelowActive: index == filtered.length - 1
-                ? filtered[index].isCompleted
-                : filtered[index].isCompleted || index == currentIndex,
-          ),
-      ],
-    );
-  }
-
-  List<String> _leftDetails(OrderMilestone milestone, DateTime estimated) {
-    final details = <String>[];
-    final date = milestone.completedAt ?? estimated;
-    details.add(_formatTimelineDate(date));
-
-    switch (milestone.stage) {
-      case OrderStage.placed:
-        break;
-      case OrderStage.packed:
-        break;
-      case OrderStage.shipped:
-        details.add('In Transit');
-        break;
-      case OrderStage.delivered:
-        details.add(milestone.isCompleted ? 'Completed' : 'In Transit');
-        break;
-    }
-    return details;
-  }
-}
-
-class _TimelineRow extends StatelessWidget {
-  const _TimelineRow({
-    required this.title,
-    required this.leftDetails,
-    required this.isCompleted,
-    required this.isCurrent,
-    required this.showConnectorAbove,
-    required this.showConnectorBelow,
-    required this.connectorAboveActive,
-    required this.connectorBelowActive,
-    this.trailingTitle,
-    this.trailingDetails = const [],
-  });
-
-  final String title;
-  final List<String> leftDetails;
-  final String? trailingTitle;
-  final List<String> trailingDetails;
-  final bool isCompleted;
-  final bool isCurrent;
-  final bool showConnectorAbove;
-  final bool showConnectorBelow;
-  final bool connectorAboveActive;
-  final bool connectorBelowActive;
-
-  @override
-  Widget build(BuildContext context) {
-    final titleStyle = GoogleFonts.poppins(
-      fontSize: 16,
-      fontWeight: FontWeight.w600,
-      color: Colors.black,
-    );
-    final detailStyle = GoogleFonts.poppins(
-      fontSize: 12,
-      color: Colors.black54,
-    );
-    final trailingTitleStyle = GoogleFonts.poppins(
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
-      color: Colors.black,
-    );
-    final trailingDetailStyle = GoogleFonts.poppins(
-      fontSize: 12,
-      color: Colors.black54,
-    );
-
     return Padding(
-      padding: const EdgeInsets.only(bottom: 28),
-      child: SizedBox(
-        height: 96,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _StageCheck(isActive: isCompleted || isCurrent),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: titleStyle),
-                        const SizedBox(height: 6),
-                        for (var i = 0; i < leftDetails.length; i++)
-                          Padding(
-                            padding: EdgeInsets.only(
-                              bottom: i == leftDetails.length - 1 ? 0 : 4,
-                            ),
-                            child: Text(leftDetails[i], style: detailStyle),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 44,
-              child: _TimelineIndicator(
-                showConnectorAbove: showConnectorAbove,
-                showConnectorBelow: showConnectorBelow,
-                connectorAboveActive: connectorAboveActive,
-                connectorBelowActive: connectorBelowActive,
-                isCompleted: isCompleted,
-                isCurrent: isCurrent,
-              ),
-            ),
-            Expanded(
-              child: trailingTitle == null && trailingDetails.isEmpty
-                  ? const SizedBox()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(trailingTitle ?? '', style: trailingTitleStyle),
-                        const SizedBox(height: 6),
-                        for (var i = 0; i < trailingDetails.length; i++)
-                          Padding(
-                            padding: EdgeInsets.only(
-                              bottom: i == trailingDetails.length - 1 ? 0 : 4,
-                            ),
-                            child: Text(
-                              trailingDetails[i],
-                              style: trailingDetailStyle,
-                              textAlign: TextAlign.right,
-                            ),
-                          ),
-                      ],
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StageCheck extends StatelessWidget {
-  const _StageCheck({required this.isActive});
-
-  final bool isActive;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isActive ? _activeLineColor : _inactiveLineColor,
-          width: 2,
-        ),
-        color: Colors.white,
-      ),
-      child: isActive
-          ? const Icon(Icons.check, size: 18, color: _activeLineColor)
-          : const SizedBox.shrink(),
-    );
-  }
-}
-
-class _TimelineIndicator extends StatelessWidget {
-  const _TimelineIndicator({
-    required this.showConnectorAbove,
-    required this.showConnectorBelow,
-    required this.connectorAboveActive,
-    required this.connectorBelowActive,
-    required this.isCompleted,
-    required this.isCurrent,
-  });
-
-  final bool showConnectorAbove;
-  final bool showConnectorBelow;
-  final bool connectorAboveActive;
-  final bool connectorBelowActive;
-  final bool isCompleted;
-  final bool isCurrent;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 96,
-      child: Column(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _connector(showConnectorAbove, connectorAboveActive),
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-              border: Border.all(
-                color: isCompleted || isCurrent
-                    ? _activeLineColor
-                    : _inactiveLineColor,
-                width: 3,
+          Text(
+            '$label: ',
+            style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600]),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Colors.black,
               ),
-              boxShadow: isCurrent
-                  ? [
-                      BoxShadow(
-                        color: _glowColor.withOpacity(0.5),
-                        blurRadius: 18,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
             ),
           ),
-          _connector(showConnectorBelow, connectorBelowActive),
         ],
-      ),
-    );
-  }
-
-  Widget _connector(bool show, bool active) {
-    if (!show) {
-      return const Expanded(child: SizedBox());
-    }
-    return Expanded(
-      child: Container(
-        width: 4,
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        decoration: active
-            ? const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [_activeLineColor, Color(0xFF63E27C)],
-                ),
-              )
-            : BoxDecoration(color: _inactiveLineColor),
       ),
     );
   }
@@ -729,74 +800,8 @@ class _RoundIconButton extends StatelessWidget {
   }
 }
 
-const List<String> _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-DateTime _estimatedDelivery(Order order) {
-  OrderMilestone? delivered;
-  for (final milestone in order.timeline) {
-    if (milestone.stage == OrderStage.delivered) {
-      delivered = milestone;
-      break;
-    }
-  }
-
-  if (delivered != null && delivered.completedAt != null) {
-    return delivered.completedAt!;
-  }
-
-  final anchor = order.timeline.isNotEmpty
-      ? (order.timeline.first.completedAt ?? order.createdAt)
-      : order.createdAt;
-  return anchor.add(const Duration(days: 5));
-}
-
-String _statusLabel(OrderStage stage) {
-  switch (stage) {
-    case OrderStage.placed:
-      return 'Placed';
-    case OrderStage.packed:
-      return 'Packed';
-    case OrderStage.shipped:
-      return 'In Transit';
-    case OrderStage.delivered:
-      return 'Delivered';
-  }
-}
-
-String _stageLabel(OrderStage stage) {
-  switch (stage) {
-    case OrderStage.placed:
-      return 'Placed';
-    case OrderStage.packed:
-      return 'Packed';
-    case OrderStage.shipped:
-      return 'Shipping';
-    case OrderStage.delivered:
-      return 'Delivered';
-  }
-}
-
 String _formatDate(DateTime date) {
   final day = date.day.toString().padLeft(2, '0');
   final month = date.month.toString().padLeft(2, '0');
   return '$day/$month/${date.year}';
-}
-
-String _formatTimelineDate(DateTime date) {
-  final month = _monthNames[date.month - 1];
-  final day = date.day.toString().padLeft(2, '0');
-  return '$month $day, ${date.year}';
 }

@@ -44,15 +44,8 @@ class GamePortfolioScreen extends StatelessWidget {
     final activeTrades = mockActiveTrades;
     final closedTrades = mockClosedTrades;
 
-
-    final totalInvested = activeTrades.fold<double>(
-      0,
-          (sum, trade) => sum + trade.stake,
-    );
-    // Calculate current market value of active trades
-    final currentMarketValue = activeTrades.fold<double>(
-        0, (sum, trade) => sum + (trade.currentValue ?? trade.stake));
-
+    final totalInvested = activeTrades.fold<double>(0,(sum, trade) => sum + trade.stake,);
+    final currentMarketValue = activeTrades.fold<double>(0, (sum, trade) => sum + (trade.currentValue ?? trade.stake));
     final liveGains = currentMarketValue - totalInvested;
 
     return DefaultTabController(
@@ -107,17 +100,15 @@ class _CustomTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Get the TabController provided by DefaultTabController
     final TabController controller = DefaultTabController.of(context);
     final tabs = const ['Active', 'Closed'];
-
 
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) {
         return Container(
           height: 60,
-          color: _primaryGreen, // Solid green background for the tab area
+          color: _primaryGreen,
           child: TabBar(
             indicatorColor: Colors.white,
             indicatorWeight: 4,
@@ -203,9 +194,9 @@ class _ActivePortfolioTab extends StatelessWidget {
                   prefixWidget: Padding(
                     padding: const EdgeInsets.only(right: 2.0),
                     child: Image.asset(
-                      'assets/g_logo.png',
-                      width: 14,
-                      height: 14,
+                      'assets/game/g_logo_new.png',
+                      width: 20,
+                      height: 20,
                     ),
                   ),
                 ),
@@ -215,7 +206,6 @@ class _ActivePortfolioTab extends StatelessWidget {
                   label: 'Live Gains',
                   value: gains,
                   color: _primaryGreen,
-                  // No prefix for gains or use a logo if desired
                 ),
               ],
             ),
@@ -277,31 +267,35 @@ class _ClosedPortfolioTab extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _SummaryItem(
-                  label: 'Invested',
-                  value: invested,
-                  color: Colors.black,
-                  prefixWidget: Padding(
-                    padding: const EdgeInsets.only(right: 2.0),
-                    child: Image.asset(
-                      'assets/g_logo.png',
-                      width: 14,
-                      height: 14,
+                Expanded(
+                  child: _SummaryItem(
+                    label: 'Invested',
+                    value: invested,
+                    color: Colors.black,
+                    prefixWidget: Padding(
+                      padding: const EdgeInsets.only(right: 2.0),
+                      child: Image.asset(
+                        'assets/game/g_logo_new.png',
+                        width: 20,
+                        height: 20,
+                      ),
                     ),
                   ),
                 ),
                 Container(
                     width: 1, height: 40, color: _primaryGreen.withOpacity(0.4)),
-                _SummaryItem(
-                  label: 'Returns',
-                  value: realizedGains,
-                  color: realizedGains >= 0 ? _primaryGreen : const Color(0xFFE05263),
-                  prefixWidget: Padding(
-                    padding: const EdgeInsets.only(right: 2.0),
-                    child: Image.asset(
-                      'assets/g_logo.png',
-                      width: 14,
-                      height: 14,
+                Expanded(
+                  child: _SummaryItem(
+                    label: 'Returns',
+                    value: realizedGains,
+                    color: realizedGains >= 0 ? _primaryGreen : const Color(0xFFE05263),
+                    prefixWidget: Padding(
+                      padding: const EdgeInsets.only(right: 2.0),
+                      child: Image.asset(
+                        'assets/game/g_logo_new.png',
+                        width: 20,
+                        height: 20,
+                      ),
                     ),
                   ),
                 ),
@@ -400,11 +394,9 @@ class _TradeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top: Event title row
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Event left icon (YouTube-like)
               Container(
                 width: 30,
                 height: 30,
@@ -414,7 +406,7 @@ class _TradeCard extends StatelessWidget {
                 ),
                 child: Center(
                   child: Image.asset(
-                    'assets/icons/y_logo.png', // Replace with your own asset
+                    'assets/icons/y_logo.png',
                     width: 30,
                     height: 30,
                   ),
@@ -431,7 +423,6 @@ class _TradeCard extends StatelessWidget {
                   ),
                 ),
               ),
-              // "Yes" blue rounded badge
               Container(
                 width: 50,
                 height: 50,
@@ -444,7 +435,6 @@ class _TradeCard extends StatelessWidget {
             ],
           ),
 
-          // Divider line
           Container(
             width: double.infinity,
             height: 2,
@@ -452,7 +442,6 @@ class _TradeCard extends StatelessWidget {
             color: _cardBorderColor.withOpacity(0.3),
           ),
 
-          // Bottom row: Investment, Gain
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -463,7 +452,7 @@ class _TradeCard extends StatelessWidget {
                     style: GoogleFonts.poppins(fontSize: 16, color: Colors.black87, fontWeight: FontWeight.w400),
                   ),
                   Image.asset(
-                    'assets/g_logo.png',
+                    'assets/game/g_logo_new.png',
                     width: 20,
                     height: 20,
                   ),
@@ -476,14 +465,13 @@ class _TradeCard extends StatelessWidget {
               ),
               Row(
                 children: [
-                  // Arrow gain/loss
                   Icon(
                     isGain ? Icons.arrow_drop_up_outlined : Icons.arrow_drop_down,
                     color: gainColor,
                     size: 30,
                   ),
                   Image.asset(
-                    'assets/g_logo.png',
+                    'assets/game/g_logo_new.png',
                     width: 20,
                     height: 20,
                   ),
@@ -508,15 +496,8 @@ class _TradeCard extends StatelessWidget {
 
 
 
-
-
-
-
-
-// Placeholder for GameDirection enum
 enum GameDirection { yes, no }
 
-// Placeholder for GameTrade model
 class GameTrade {
   final String eventName;
   final double stake;
@@ -533,10 +514,8 @@ class GameTrade {
   });
 }
 
-// Placeholder for EmptyPlaceholder, using the original definition
 class _EmptyPlaceholder extends StatelessWidget {
   const _EmptyPlaceholder({required this.message});
-
   final String message;
 
   @override

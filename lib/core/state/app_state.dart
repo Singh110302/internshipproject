@@ -907,6 +907,12 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Update wallet balance directly (typically from API responses)
+  void updateWalletBalance(double newBalance) {
+    _walletBalance = newBalance;
+    notifyListeners();
+  }
+
   String _nextTransactionId() {
     return 'tx_${DateTime.now().millisecondsSinceEpoch}';
   }

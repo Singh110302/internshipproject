@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
+import '../../address/data/models/address_model.dart';
 import 'models/order_model.dart';
 
 class OrderRepository {
@@ -8,10 +9,10 @@ class OrderRepository {
   OrderRepository({required this.apiService});
 
   /// Create an order on the server.
-  /// POST /api/orders with body { addressId }
+  /// POST /api/orders with complete address information
   /// Returns the created Order object.
   Future<Order> createOrder({
-    required String addressId,
+    required Address address,
     String? token,
   }) async {
     try {
@@ -28,11 +29,22 @@ class OrderRepository {
         headers['Authorization'] = 'Bearer $authToken';
       }
 
+      print('[OrderRepository] Creating order with address: ${address.id} - ${address.label}');
+      print('[OrderRepository] Sending complete address object since cart API is not available');
+
       final json = await apiService.post(
         '/api/orders',
         headers: headers,
         body: {
-          'addressId': addressId,
+          'address': {
+            'addressId': address.id,
+            'street': address.street,
+            'city': address.city,
+            'state': address.state,
+            'zip': address.zip,
+            'country': address.country,
+            'label': address.label,
+          },
         },
       );
 

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../address/data/providers/address_service.dart';
 import '../../profile/presentation/Address/address_list_screen.dart';
 import '../data/cart_service.dart';
 import '../data/models/cart_models.dart' as cart_models;
@@ -29,7 +30,9 @@ class _CartScreenState extends State<CartScreen> {
     _scrollController.addListener(_handleScroll);
     // Load cart from API when screen opens
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<CartService>().loadCart();
+      final cartService = context.read<CartService>();
+      cartService.loadCart();
+      cartService.initializeSelectedAddress(); // Initialize saved address
     });
   }
 
@@ -98,7 +101,7 @@ class _CartScreenState extends State<CartScreen> {
               padding: const EdgeInsets.only(right: 16.0),
               child: IconButton(
                 icon: const Icon(
-                  Icons.delete_sweep,
+                  Icons.delete_outline,
                   color: Colors.red,
                   size: 24,
                 ),
@@ -236,21 +239,59 @@ class _CartScreenState extends State<CartScreen> {
                       _SummaryCard(
                         cartService: cartService,
                         totalItems: totalItems,
-                        selectedAddress: cartService.selectedAddress,
+                        selectedAddress: cartService.selectedAddress != null 
+                            ? cart_models.Address(
+                                location: cartService.selectedAddress!.location?.toJson() ?? {},
+                                id: cartService.selectedAddress!.id ?? '',
+                                user: cartService.selectedAddress!.user,
+                                label: cartService.selectedAddress!.label,
+                                street: cartService.selectedAddress!.street,
+                                city: cartService.selectedAddress!.city,
+                                state: cartService.selectedAddress!.state,
+                                country: cartService.selectedAddress!.country,
+                                zip: cartService.selectedAddress!.zip,
+                                isDefault: cartService.selectedAddress!.isDefault,
+                                deletedAt: cartService.selectedAddress!.deletedAt,
+                                createdAt: cartService.selectedAddress!.createdAt ?? DateTime.now(),
+                                updatedAt: cartService.selectedAddress!.updatedAt ?? DateTime.now(),
+                              )
+                            : null,
                       ),
                       const SizedBox(height: 20),
-                      // 🛒 Place Order button
+                      // Place Order button
                       AnimatedOpacity(
                         opacity: _showPlaceOrderButton ? 1.0 : 0.0,
                         duration: const Duration(milliseconds: 300),
                         child: _showPlaceOrderButton
                             ? ElevatedButton(
                           onPressed: () {
-                            final amountToPay = _calculateTotal(cartItems);
+                            // Debug: Check if address is selected before navigation
+                            final cartService = Provider.of<CartService>(context, listen: false);
+                            print('[CartScreen] Before navigation - selectedAddress: ${cartService.selectedAddress}');
+                            
+                            // Validate address selection before proceeding
+                            if (cartService.selectedAddress == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Please select a delivery address before placing order.',
+                                    style: GoogleFonts.poppins(),
+                                  ),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                              return;
+                            }
+                            
+                            final subtotal = _calculateTotal(cartItems);
+                            final platformFee = 10.0;
+                            final deliveryCharge = subtotal > 500 ? 0.0 : 40.0;
+                            final amountToPay = subtotal + platformFee + deliveryCharge;
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => WalletPaymentScreen(
                                   amountToPay: amountToPay,
+                                  selectedAddress: cartService.selectedAddress,
                                 ),
                               ),
                             );
@@ -322,6 +363,15 @@ class _AddressCard extends StatelessWidget {
           const SizedBox(width: 12),
           GestureDetector(
             onTap: () async {
+              // Ensure addresses are loaded before navigating
+              final addressService = context.read<AddressService>();
+              print('[CartScreen] AddressService has ${addressService.addresses.length} addresses');
+              if (addressService.addresses.isEmpty) {
+                print('[CartScreen] Loading addresses...');
+                await addressService.loadAddresses();
+                print('[CartScreen] After loading: ${addressService.addresses.length} addresses');
+              }
+              
               // Navigate to address list screen for selection
               final result = await Navigator.of(context).push<String>(
                 MaterialPageRoute(
@@ -329,10 +379,14 @@ class _AddressCard extends StatelessWidget {
                 ),
               );
               
+              print('[CartScreen] Address selection returned: $result');
+              
               // If an address was selected, update cart
               if (result != null && context.mounted) {
                 try {
+                  print('[CartScreen] Calling selectAddress with: $result');
                   await context.read<CartService>().selectAddress(result);
+                  print('[CartScreen] Address selection result: ${context.read<CartService>().selectedAddress}');
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -350,10 +404,11 @@ class _AddressCard extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                          'Failed to update address: ${e.toString()}',
+                          'Failed to select address: ${e.toString()}',
                           style: GoogleFonts.poppins(),
                         ),
                         backgroundColor: Colors.red,
+                        duration: const Duration(seconds: 2),
                       ),
                     );
                   }

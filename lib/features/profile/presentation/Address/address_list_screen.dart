@@ -21,12 +21,29 @@ class _AddressListScreenState extends State<AddressListScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchAddresses();
+    // Defer the address loading until after the build is complete
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchAddresses();
+    });
   }
 
   Future<void> _fetchAddresses() async {
-    final addressService = Provider.of<AddressService>(context, listen: false);
-    await addressService.loadAddresses();
+    try {
+      final addressService = Provider.of<AddressService>(context, listen: false);
+      await addressService.loadAddresses();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to load addresses: ${e.toString()}',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -48,26 +65,31 @@ class _AddressListScreenState extends State<AddressListScreen> {
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
         child: addressService.isLoading
             ? const Center(child: CircularProgressIndicator())
-            : addresses.isEmpty
-                ? _EmptyAddressView(
-                    onAddTap: () async {
-                      final created = await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const AddressFormScreen(),
-                        ),
-                      );
-                      if (created != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Address saved successfully.',
-                              style: GoogleFonts.poppins(),
-                            ),
-                          ),
-                        );
-                      }
-                    },
+            : addressService.error != null
+                ? _ErrorView(
+                    error: addressService.error!,
+                    onRetry: _fetchAddresses,
                   )
+                : addresses.isEmpty
+                    ? _EmptyAddressView(
+                        onAddTap: () async {
+                          final created = await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const AddressFormScreen(),
+                            ),
+                          );
+                          if (created != null && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Address saved successfully.',
+                                  style: GoogleFonts.poppins(),
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                      )
                 : ListView.separated(
                     itemCount: addresses.length + 1, // ➕ one extra for the button
                     separatorBuilder: (_, __) => const SizedBox(height: 16),
@@ -272,6 +294,62 @@ class _AddressTile extends StatelessWidget {
         ],
       ),
     )
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.error, required this.onRetry});
+
+  final String error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: 64,
+            color: Colors.red[400],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Failed to load addresses',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: Colors.red[700],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            error,
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Colors.grey[600],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: onRetry,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primaryGreen,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+            child: Text(
+              'Retry',
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

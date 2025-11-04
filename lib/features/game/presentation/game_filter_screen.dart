@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-// Note: Colors are defined locally here for completeness,
-// but in the full application, they should be defined centrally.
 const Color _primaryGreen = Color(0xFF55B32A);
 const Color _lightGreen = Color(0xFFE9FDE9);
-const Color _cardBorderColor = Color(0xFFBDF8D0);
 const Color _darkGreen = Color(0xFF0B5B29);
 
 class _FilterTile extends StatelessWidget {
   const _FilterTile({
     required this.label,
-    required this.iconWidget, // <-- UPDATED: Now accepts a generic Widget
+    required this.iconWidget,
     required this.isSelected,
     required this.onTap,
   });
@@ -23,9 +20,9 @@ class _FilterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Determine primary color based on selection status
+
     final Color primaryColor = isSelected ? _darkGreen : _primaryGreen;
-    final Color labelColor = isSelected ? _darkGreen : Colors.black87; // Label color logic updated for better contrast
+    final Color labelColor = isSelected ? _darkGreen : Colors.black87;
 
     return InkWell(
       onTap: onTap,
@@ -33,11 +30,10 @@ class _FilterTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          // Use a subtle difference between selected and unselected background
           color: _lightGreen,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? _primaryGreen : Colors.grey.shade300, // Stronger border when selected
+            color: isSelected ? _primaryGreen : Colors.grey.shade300,
             width: isSelected ? 1.5 : 1.0,
           ),
         ),
@@ -90,7 +86,7 @@ class _GameFilterScreenState extends State<GameFilterScreen> {
     {'label': 'Relevance', 'value': 'Relevance', 'iconWidget': const Icon(Icons.swap_vert),},
     {'label': 'Trending', 'value': 'Trending', 'iconWidget': Image.asset('assets/tranding.png', width: 24, height: 24),},
     {'label': 'Recently Added', 'value': 'RecentlyAdded', 'iconWidget': const Icon(Icons.replay),},
-    {'label': 'Best Price', 'value': 'BestPrice', 'iconWidget': Image.asset('assets/g_logo.png', width: 24, height: 24),},
+    {'label': 'Best Price', 'value': 'BestPrice', 'iconWidget': Image.asset('assets/game/g_logo_new.png', width: 24, height: 24),},
   ];
 
   Map<String, dynamic>? _selected;
@@ -128,7 +124,6 @@ class _GameFilterScreenState extends State<GameFilterScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              // Clear action sets selection back to the first item (Relevance)
               setState(() => _selected = filters.first);
             },
             child: Text(
@@ -149,10 +144,8 @@ class _GameFilterScreenState extends State<GameFilterScreen> {
                 child: _FilterTile(
                   label: filter['label'] as String,
                   iconWidget: filter['iconWidget'] as Widget,
-                  // Check if the current filter map object matches the selected map object
                   isSelected: _selected == filter,
                   onTap: () {
-                    // Update the selected state
                     _selectFilter(filter);
                   },
                 ),
@@ -162,7 +155,6 @@ class _GameFilterScreenState extends State<GameFilterScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                // Pass the selected filter map back when "Apply Now" is pressed
                 onPressed: () => Navigator.of(context).pop(_selected),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF69CA6D),

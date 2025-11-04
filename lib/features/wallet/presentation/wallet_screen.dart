@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/TransactionHistory/transactions_history_screen.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/WithdrawHistory/withdraw_history.dart';
 import 'package:provider/provider.dart';
-
 import '../../../core/state/app_state.dart';
+import '../data/providers/wallet_service.dart';
 import '../../dashboard/presentation/home_screen.dart';
-import 'EarnMoreTokensScreen.dart';
-import 'add_money_screen.dart';
-import 'loss_protection_info_screen.dart';
-import 'transfer_options_screen.dart';
-import 'EarnMoreTokens2Screen.dart';
+import '../../game/presentation/gamezone/game_dashboard_screen.dart';
+import 'EarnMore/EarnMoreTokensScreen.dart';
+import 'AddMoney/add_money_screen.dart';
+import 'AddMoney/loss_protection_info_screen.dart';
+import 'transfer/transfer_options_screen.dart';
+import 'EarnMore/EarnMoreTokens2Screen.dart';
 
 class WalletScreen extends StatelessWidget {
-  const WalletScreen({super.key, this.onClose});
+  const WalletScreen({super.key, this.onClose, this.sourceScreen = 'home'});
 
   final VoidCallback? onClose;
+  final String sourceScreen; // 'home' or 'game'
 
   static const Color _primaryGreen = Color(0xFF1A5A0A);
   static const Color _shoppingAccent = Color(0xFF8D9713);
@@ -30,49 +34,184 @@ class WalletScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final walletBalance = appState.walletBalance;
-    final shoppingCredits = walletBalance.round();
-    final transactions = appState.walletTransactions;
-    final freeGameTokens = appState.gameWalletPromotionalBalance.round().clamp(
-      0,
-      999999,
-    );
-    final winningGameTokens = appState.gameWalletWinningsBalance.round().clamp(
-      0,
-      999999,
-    );
-    final cashWinnings = appState.gameWalletDepositBalance;
+    return Consumer2<WalletService, AppState>(
+      builder: (context, walletService, appState, child) {
+        // Show loading state if wallet is being loaded and we have no data
+        if (walletService.isLoading && walletService.wallet == null) {
+          return Scaffold(
+            backgroundColor: Colors.white,
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              centerTitle: true,
+              leading: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: _RoundIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () {
+                    if (sourceScreen == 'game') {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (context) => GameDashboardScreen()),
+                        (route) => false,
+                      );
+                    } else {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (context) => HomeScreen()),
+                        (route) => false,
+                      );
+                    }
+                  },
+                ),
+              ),
+              title: Text(
+                'Wallet',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            body: const Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: _RoundIconButton(
-            icon: Icons.arrow_back_rounded,
-            onPressed: () {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => HomeScreen()),
-                    (route) => false, // Remove all previous routes
-              );
+        if (walletService.error != null && walletService.wallet == null) {
+          return Scaffold(
+            backgroundColor: Colors.white,
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              centerTitle: true,
+              leading: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: _RoundIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+              title: Text(
+                'Wallet',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 64,
+                    color: Colors.grey[400],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Failed to load wallet',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    walletService.error ?? 'Unknown error',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Colors.grey[500],
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: () async {
+                      // Retry loading wallet
+                      await walletService.loadWallet();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primaryGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: Text(
+                      'Retry',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        
+        final wallet = walletService.wallet;
+        final walletBalance = wallet?.balance ?? 0.0;
+        final shoppingCredits = walletBalance.round();
+        final transactions = wallet?.transactions ?? [];
+        
+        // Game wallet data still comes from AppState as these are separate from main wallet
+        final freeGameTokens = appState.gameWalletPromotionalBalance.round().clamp(
+          0,
+          999999,
+        );
+        final winningGameTokens = appState.gameWalletWinningsBalance.round().clamp(
+          0,
+          999999,
+        );
+        final cashWinnings = appState.gameWalletDepositBalance;
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            centerTitle: true,
+            leading: Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: _RoundIconButton(
+                icon: Icons.arrow_back_rounded,
+                onPressed: () {
+                  if (sourceScreen == 'game') {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (context) => GameDashboardScreen()),
+                      (route) => false,
+                    );
+                  } else {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (context) => HomeScreen()),
+                      (route) => false,
+                    );
+                  }
+                },
+              ),
+            ),
+            title: Text(
+              'Wallet',
+              style: GoogleFonts.poppins(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          body: RefreshIndicator(
+            onRefresh: () async {
+              await walletService.refreshWallet();
             },
-          ),
-        ),
-        title: Text(
-          'Wallet',
-          style: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -150,12 +289,9 @@ class WalletScreen extends StatelessWidget {
                   label: 'Transactions History',
                   assetIcon: 'assets/icons/wallet_trans.png',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Transactions history is under development.',
-                          style: GoogleFonts.poppins(),
-                        ),
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => TransactionsHistoryScreen(),
                       ),
                     );
                   },
@@ -164,26 +300,16 @@ class WalletScreen extends StatelessWidget {
                   label: 'Customer Support',
                   assetIcon: 'assets/icons/wallet_support.png',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Support chat coming soon.',
-                          style: GoogleFonts.poppins(),
-                        ),
-                      ),
-                    );
+
                   },
                 ),
                 _QuickLinkData(
                   label: 'Withdrawal History',
                   assetIcon: 'assets/icons/wallet_withdraw.png',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Withdrawal history coming soon.',
-                          style: GoogleFonts.poppins(),
-                        ),
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => WithdrawalHistoryScreen(),
                       ),
                     );
                   },
@@ -192,7 +318,10 @@ class WalletScreen extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
+    );
+      },
     );
   }
 }

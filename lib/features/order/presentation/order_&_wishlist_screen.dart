@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../order/data/order_repository.dart';
-
 import '../../../core/state/app_state.dart';
+import '../data/providers/order_service.dart';
+import '../data/models/order_model.dart' as OrderModels;
+import '../../cart/data/cart_service.dart';
+
 import '../../dashboard/presentation/home_screen.dart';
 import 'order_tracking_screen.dart';
 
@@ -31,18 +33,14 @@ class _OrderScreenState extends State<OrderScreen> {
   Future<void> _fetchOrders() async {
     setState(() => _loading = true);
     try {
-      final appState = Provider.of<AppState>(context, listen: false);
-      final orderRepo = Provider.of<OrderRepository>(context, listen: false);
-      String? token;
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        token = prefs.getString('auth_token');
-      } catch (_) {}
-
-      final list = await orderRepo.listOrders(token: token);
-      appState.updateOrdersFromServer(list.cast<Map<String, dynamic>>());
-    } catch (_) {
-      // ignore errors for now; UI will show local orders if any
+      final orderService = Provider.of<OrderService>(context, listen: false);
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      
+      // Load orders using OrderService
+      await orderService.loadOrders(token: token);
+    } catch (e) {
+      debugPrint('Error loading orders: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -50,92 +48,96 @@ class _OrderScreenState extends State<OrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final orders = context.watch<AppState>().orders;
-    final ongoingOrders = orders
-        .where((order) => order.currentStage != OrderStage.delivered)
-        .toList();
-    final historyOrders = orders
-        .where((order) => order.currentStage == OrderStage.delivered)
-        .toList();
+    return Consumer<OrderService>(
+      builder: (context, orderService, child) {
+        final orders = orderService.orders;
+        final ongoingOrders = orders
+            .where((order) => !order.isDelivered)
+            .toList();
+        final historyOrders = orders
+            .where((order) => order.isDelivered)
+            .toList();
 
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        backgroundColor: _lightBackground,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          elevation: 0,
-          leading: Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: _RoundIconButton(
-              icon: Icons.arrow_back_rounded,
-              onPressed: () {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const HomeScreen()),
-                );
-              },
-            ),
-          ),
-          title: Text(
-            'My Orders',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-            ),
-          ),
-          centerTitle: true,
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(64),
-            child: Column(
-              children: [
-                TabBar(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  indicator: const UnderlineTabIndicator(
-                    borderSide: BorderSide(width: 3, color: _primaryDark),
-                    insets: EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  indicatorWeight: 3,
-                  labelColor: _primaryDark,
-                  unselectedLabelColor: Colors.grey,
-                  labelStyle: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  unselectedLabelStyle: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  tabs: const [
-                    Tab(text: 'Ongoing'),
-                    Tab(text: 'History'),
-                  ],
+        return DefaultTabController(
+          length: 2,
+          child: Scaffold(
+            backgroundColor: _lightBackground,
+            appBar: AppBar(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+              elevation: 0,
+              leading: Padding(
+                padding: const EdgeInsets.all(12.0),
+                child: _RoundIconButton(
+                  icon: Icons.arrow_back_rounded,
+                  onPressed: () {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const HomeScreen()),
+                    );
+                  },
                 ),
-                const SizedBox(height: 12),
-                Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
-              ],
-            ),
-          ),
-        ),
-        body: Container(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : TabBarView(
+              ),
+              title: Text(
+                'My Orders',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
+              ),
+              centerTitle: true,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(64),
+                child: Column(
                   children: [
-                    _OrdersList(
-                      orders: ongoingOrders,
-                      isHistory: false,
-                      emptyMessage: 'No ongoing orders yet.',
+                    TabBar(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      indicator: const UnderlineTabIndicator(
+                        borderSide: BorderSide(width: 3, color: _primaryDark),
+                        insets: EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      indicatorWeight: 3,
+                      labelColor: _primaryDark,
+                      unselectedLabelColor: Colors.grey,
+                      labelStyle: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      unselectedLabelStyle: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      tabs: const [
+                        Tab(text: 'Ongoing'),
+                        Tab(text: 'History'),
+                      ],
                     ),
-                    _OrdersList(
-                      orders: historyOrders,
-                      isHistory: true,
-                      emptyMessage: 'No past orders yet.',
-                    ),
+                    const SizedBox(height: 12),
+                    Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
                   ],
                 ),
-        ),
-      ),
+              ),
+            ),
+            body: Container(
+              child: _loading || orderService.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : TabBarView(
+                      children: [
+                        _OrdersList(
+                          orders: ongoingOrders,
+                          isHistory: false,
+                          emptyMessage: 'No ongoing orders yet.',
+                        ),
+                        _OrdersList(
+                          orders: historyOrders,
+                          isHistory: true,
+                          emptyMessage: 'No past orders yet.',
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -147,7 +149,7 @@ class _OrdersList extends StatelessWidget {
     required this.emptyMessage,
   });
 
-  final List<Order> orders;
+  final List<OrderModels.Order> orders;
   final bool isHistory;
   final String emptyMessage;
 
@@ -221,25 +223,47 @@ class WishlistScreen extends StatelessWidget {
             final item = wishlistItems[index];
             return _WishlistCard(
               item: item,
-              onAddToCart: () {
-                appState.addItemToCart(
-                  CartItem(
-                    id: item.id,
-                    name: item.title,
-                    price: item.price,
-                    mrp: item.mrp,
-                    rating: item.rating,
-                    reviews: item.reviews,
-                    quantity: 1,
-                  ),
-                );
+              onAddToCart: () async {
+                try {
+                  // Try to add to CartService using item ID
+                  await context.read<CartService>().addToCart(item.id.toString());
+                  
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${item.title} added to cart'),
+                        duration: const Duration(seconds: 1),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  // If CartService fails (likely because these are demo catalog items),
+                  // fall back to local cart for wishlist items only
+                  debugPrint('CartService failed for wishlist item, using local cart: $e');
+                  
+                  if (context.mounted) {
+                    appState.addItemToCart(
+                      CartItem(
+                        id: item.id,
+                        name: item.title,
+                        price: item.price,
+                        mrp: item.mrp,
+                        rating: item.rating,
+                        reviews: item.reviews,
+                        quantity: 1,
+                      ),
+                    );
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${item.title} added to cart'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${item.title} added to local cart'),
+                        duration: const Duration(seconds: 1),
+                        backgroundColor: Colors.orange,
+                      ),
+                    );
+                  }
+                }
               },
             );
           },
@@ -254,16 +278,16 @@ class WishlistScreen extends StatelessWidget {
 class _OrderCard extends StatelessWidget {
   const _OrderCard({required this.order, required this.isHistory});
 
-  final Order order;
+  final OrderModels.Order order;
   final bool isHistory;
 
   @override
   Widget build(BuildContext context) {
-    final statusLabel = _statusMessage(order.currentStage);
-    final statusColor = order.currentStage == OrderStage.delivered
+    final statusLabel = _statusMessage(order.status);
+    final statusColor = order.isDelivered
         ? const Color(0xFF2E7D32)
         : _primaryDark;
-    final amountText = order.total.toStringAsFixed(2);
+    final amountText = order.finalPrice.toStringAsFixed(2);
     final previewItems = order.items.take(2).toList();
 
     return Container(
@@ -425,16 +449,20 @@ class _OrderCard extends StatelessWidget {
     );
   }
 
-  static String _statusMessage(OrderStage stage) {
-    switch (stage) {
-      case OrderStage.placed:
+  static String _statusMessage(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
         return 'Order Placed';
-      case OrderStage.packed:
-        return 'Order Packed';
-      case OrderStage.shipped:
+      case 'confirmed':
+        return 'Order Confirmed';
+      case 'shipped':
         return 'Out for Delivery';
-      case OrderStage.delivered:
+      case 'delivered':
         return 'Delivered';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return status;
     }
   }
 
@@ -473,7 +501,7 @@ class _OrderCard extends StatelessWidget {
 class _OrderItemChip extends StatelessWidget {
   const _OrderItemChip({required this.item});
 
-  final CartItem item;
+  final OrderModels.OrderItem item;
 
   @override
   Widget build(BuildContext context) {
@@ -487,7 +515,7 @@ class _OrderItemChip extends StatelessWidget {
       ),
       child: Center(
         child: Text(
-          item.name.isNotEmpty ? item.name[0].toUpperCase() : '-',
+          item.productName.isNotEmpty ? item.productName[0].toUpperCase() : '-',
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w600,

@@ -20,14 +20,18 @@ class CartRepository {
     required String productId,
     String? token,
   }) async {
+    print('[CartRepository] addToCart called with productId: $productId');
+    
     // Ensure we have an auth token
     if (token == null) {
       final prefs = await SharedPreferences.getInstance();
       token = prefs.getString('auth_token');
       if (token == null) {
+        print('[CartRepository] No auth token found');
         throw Exception('Authentication required');
       }
     }
+    print('[CartRepository] Using auth token: ${token?.substring(0, 10)}...');
 
     final headers = {
       'Authorization': 'Bearer $token',
@@ -36,32 +40,40 @@ class CartRepository {
     final body = {
       'productId': productId,
     };
+    
+    print('[CartRepository] Making POST request to /api/cart with body: $body');
 
     final json = await apiService.post(
       '/api/cart',
       headers: headers,
       body: body,
     );
+    
+    print('[CartRepository] API response: $json');
 
     if (json == null) {
+      print('[CartRepository] Received null response');
       throw Exception('Empty response from add to cart endpoint');
     }
 
     final bool status = json['status'] == true;
     if (!status) {
+      print('[CartRepository] API returned status false: ${json['message']}');
       throw Exception(json['message']?.toString() ?? 'Add to cart failed');
     }
 
     final data = json['data'];
     if (data is! Map<String, dynamic>) {
+      print('[CartRepository] Invalid data format in response');
       throw Exception('Invalid response format: data is not a map');
     }
 
+    print('[CartRepository] Successfully parsed cart data');
     return Cart.fromJson(data);
   }
 
   /// Increment item quantity in cart. POST /api/cart/:itemId/increment
-  /// Requires authentication token.
+  /// Uses the item's _id (not product ID) in URL path with null body.
   /// Returns the updated Cart object
   Future<Cart> incrementCartItem({
     required String itemId,
@@ -80,10 +92,14 @@ class CartRepository {
       'Authorization': 'Bearer $token',
     };
 
+    print('[CartRepository] Incrementing cart item with ID: $itemId');
+    print('[CartRepository] URL: /api/cart/$itemId/increment');
+    print('[CartRepository] Body: null (no body)');
+
     final json = await apiService.post(
       '/api/cart/$itemId/increment',
       headers: headers,
-      // No body needed for increment
+      // No body needed - null body to match decrement pattern
     );
 
     if (json == null) {
@@ -100,11 +116,12 @@ class CartRepository {
       throw Exception('Invalid response format: data is not a map');
     }
 
+    print('[CartRepository] Successfully incremented item: ${json['message']}');
     return Cart.fromJson(data);
   }
 
   /// Decrement item quantity in cart. POST /api/cart/:itemId/decrement
-  /// Requires authentication token.
+  /// Uses the item's _id (not product ID) in URL path with null body.
   /// Returns the updated Cart object
   Future<Cart> decrementCartItem({
     required String itemId,
@@ -123,10 +140,14 @@ class CartRepository {
       'Authorization': 'Bearer $token',
     };
 
+    print('[CartRepository] Decrementing cart item with ID: $itemId');
+    print('[CartRepository] URL: /api/cart/$itemId/decrement');
+    print('[CartRepository] Body: null (no body)');
+
     final json = await apiService.post(
       '/api/cart/$itemId/decrement',
       headers: headers,
-      // No body needed for decrement
+      // No body needed - null body as specified
     );
 
     if (json == null) {
@@ -143,6 +164,7 @@ class CartRepository {
       throw Exception('Invalid response format: data is not a map');
     }
 
+    print('[CartRepository] Successfully decremented item: ${json['message']}');
     return Cart.fromJson(data);
   }
 
@@ -255,7 +277,7 @@ class CartRepository {
     }
   }
 
-  /// Select an address for the cart. POST /api/cart/select-address
+  /// Select an address for the cart. POST /api/cart/select-address  
   /// Requires authentication token.
   /// Body: { addressId: string }
   /// Returns the updated Cart object
@@ -280,27 +302,62 @@ class CartRepository {
       'addressId': addressId,
     };
 
-    final json = await apiService.post(
-      '/api/cart/select-address',
-      headers: headers,
-      body: body,
-    );
+    print('[CartRepository] Calling POST /api/cart/select-address with addressId: $addressId');
+    print('[CartRepository] Full URL will be: ${apiService.baseUrl}/api/cart/select-address');
+    print('[CartRepository] Headers: $headers');
+    print('[CartRepository] Body: $body');
+    
+    try {
+      final json = await apiService.post(
+        '/api/cart/select-address',
+        headers: headers,
+        body: body,
+      );
+      
+      if (json == null) {
+        throw Exception('Empty response from select cart address endpoint');
+      }
 
-    if (json == null) {
-      throw Exception('Empty response from select cart address endpoint');
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'Select cart address failed');
+      }
+
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid response format: data is not a map');
+      }
+
+      print('[CartRepository] Successfully selected address in cart: ${json['message']}');
+      return Cart.fromJson(data);
+      
+    } catch (postError) {
+      print('[CartRepository] POST failed, trying PUT method: $postError');
+      
+      // Try PUT as alternative
+      final json = await apiService.put(
+        '/api/cart/select-address',
+        headers: headers,
+        body: body,
+      );
+      
+      if (json == null) {
+        throw Exception('Empty response from select cart address endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'Select cart address failed');
+      }
+
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid response format: data is not a map');
+      }
+
+      print('[CartRepository] Successfully selected address in cart via PUT: ${json['message']}');
+      return Cart.fromJson(data);
     }
-
-    final bool status = json['status'] == true;
-    if (!status) {
-      throw Exception(json['message']?.toString() ?? 'Select cart address failed');
-    }
-
-    final data = json['data'];
-    if (data is! Map<String, dynamic>) {
-      throw Exception('Invalid response format: data is not a map');
-    }
-
-    return Cart.fromJson(data);
   }
 
   /// Empty/Clear the cart. DELETE /api/cart

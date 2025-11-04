@@ -25,7 +25,7 @@ class Location {
   factory Location.fromLatLng({required double lat, required double lng}) {
     return Location(
       type: 'Point',
-      coordinates: [lng, lat], // Note: GeoJSON uses [longitude, latitude] order
+      coordinates: [lng, lat],
     );
   }
 

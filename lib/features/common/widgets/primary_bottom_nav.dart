@@ -65,7 +65,7 @@ class PrimaryBottomNav extends StatelessWidget {
                       ),
                       child: Center(
                         child: Image.asset(
-                          'assets/g_logo1.png',
+                          'assets/game/g_logo_new.png',
                           width: 44,
                           height: 44,
                         ),

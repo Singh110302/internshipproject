@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../cart/data/cart_service.dart';
+import '../../wallet/data/providers/wallet_service.dart';
+import '../../address/data/models/address_model.dart';
+import '../data/providers/order_service.dart';
 import 'order_success_screen.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _mutedText = Color(0xFF6B7280);
 
 class WalletPaymentScreen extends StatelessWidget {
-  const WalletPaymentScreen({super.key, required this.amountToPay});
+  const WalletPaymentScreen({
+    super.key, 
+    required this.amountToPay,
+    this.selectedAddress,
+  });
 
   final double amountToPay;
+  final Address? selectedAddress;
 
   String _formatAmount(double value) {
     if (value == value.roundToDouble()) {
@@ -180,7 +190,7 @@ class WalletPaymentScreen extends StatelessWidget {
                 ),
               ElevatedButton(
                 onPressed: canPay
-                    ? () => _handlePayment(context, amountToPay)
+                    ? () => _confirmPayment(context)
                     : null,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
@@ -224,9 +234,14 @@ class WalletPaymentScreen extends StatelessWidget {
     );
   }
 
-  void _handlePayment(BuildContext context, double amount) {
-    final appState = Provider.of<AppState>(context, listen: false);
-    if (appState.walletBalance < amount) {
+  void _confirmPayment(BuildContext context) async {
+    final appState = context.read<AppState>();
+    final cartService = context.read<CartService>();
+    final orderService = context.read<OrderService>();
+    final walletService = context.read<WalletService>();
+    final amount = amountToPay;
+
+    if (amount > appState.walletBalance) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -238,8 +253,8 @@ class WalletPaymentScreen extends StatelessWidget {
       return;
     }
 
-    final order = appState.placeOrder();
-    if (order == null) {
+    // Check if cart has items
+    if (cartService.items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -251,12 +266,87 @@ class WalletPaymentScreen extends StatelessWidget {
       return;
     }
 
-    if (amount > 0) {
-      appState.addWalletDebit(amount: amount, title: 'Order Payment');
+    // Check if address is selected
+    print('[WalletPayment] Checking selected address...');
+    final addressToUse = selectedAddress ;
+    print('[WalletPayment] addressToUse: $addressToUse');
+    print('[WalletPayment] cartService.selectedAddress: ${cartService.selectedAddress}');
+    if (addressToUse == null) {
+      print('[WalletPayment] No address selected - showing error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please select a delivery address.',
+            style: GoogleFonts.poppins(),
+          ),
+        ),
+      );
+      return;
     }
+    print('[WalletPayment] Address selected: ${addressToUse.label}');
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
-    );
+    try {
+      // Get auth token
+      String? token;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        token = prefs.getString('auth_token');
+      } catch (_) {}
+
+      // Create order via OrderService
+      final createdOrder = await orderService.createOrder(
+        address: addressToUse,
+        token: token,
+      );
+
+      // Deduct money from wallet via API if amount > 0
+      if (amount > 0) {
+        final deductResult = await walletService.deductMoney(
+          amount: amount,
+          description: 'Payment for order #${createdOrder.id}',
+          token: token,
+        );
+        
+        // Update app state with new balance from API response
+        appState.updateWalletBalance(deductResult['balance'] as double);
+        
+        print('Wallet deduction successful: ${deductResult['message']}');
+        print('Transaction reference: ${deductResult['txnRef']}');
+      }
+
+      // Clear cart after successful order and payment
+      await cartService.clearCart();
+
+      // Show success and navigate
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Order placed and payment processed successfully!',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => OrderSuccessScreen(order: createdOrder),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error processing payment: ${e.toString()}',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }

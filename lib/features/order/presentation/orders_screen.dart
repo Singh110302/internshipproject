@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../data/providers/order_service.dart';
 import '../data/models/order_model.dart';
+import 'order_tracking_screen.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -513,6 +514,29 @@ class _OrdersScreenState extends State<OrdersScreen>
                     ),
                   ],
                 ),
+                const SizedBox(height: 20),
+
+                // Track Order Button
+                if (order.status != 'Cancelled' && order.status != 'Delivered')
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop(); // Close the modal first
+                        _navigateToTrackOrder(order);
+                      },
+                      icon: const Icon(Icons.track_changes),
+                      label: const Text('Track Order'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -544,6 +568,14 @@ class _OrdersScreenState extends State<OrdersScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _navigateToTrackOrder(Order order) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => OrderTrackingScreen(orderId: order.id),
       ),
     );
   }

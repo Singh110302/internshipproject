@@ -53,9 +53,9 @@ class EarnMoreTokensScreen extends StatelessWidget {
 
             // Top Flow Diagram
             _buildFlowDiagram(
-              startIconPath: 'assets/g_logo.png', // Assuming asset path for blue token
+              startIconPath: 'assets/g_logo1.png', // Assuming asset path for blue token
               buttonText: 'Games',
-              endIconPath: 'assets/g_logo.png', // Assuming asset path for blue token
+              endIconPath: 'assets/g_logo2.png', // Assuming asset path for blue token
               buttonColor: _greyButtonColor, // Grey button
               textColor: _darkerGreyText,
               onButtonPressed: () {
@@ -91,9 +91,9 @@ class EarnMoreTokensScreen extends StatelessWidget {
                     text: 'Play games with your Winning Games Token and earn more Winning Game Tokens.',
                     children: [
                       _buildFlowDiagram(
-                        startIconPath: 'assets/g_logo.png', // Assuming green token asset
+                        startIconPath: 'assets/g_logo1.png', // Assuming green token asset
                         buttonText: 'Games',
-                        endIconPath: 'assets/g_logo.png', // Assuming stack of tokens asset
+                        endIconPath: 'assets/g_logo2.png', // Assuming stack of tokens asset
                         buttonColor: _greyButtonColor,
                         textColor: _darkerGreyText,
                         onButtonPressed: () {
@@ -120,7 +120,7 @@ class EarnMoreTokensScreen extends StatelessWidget {
                     text: 'Spin the wheel with Winning Game Tokens and win Cash Prizes.',
                     children: [
                       _buildFlowDiagram(
-                        startIconPath: 'assets/g_logo.png', // Assuming green token asset
+                        startIconPath: 'assets/g_logo1.png', // Assuming green token asset
                         buttonText: null, // No button in this flow
                         centerWidget: Image.asset('assets/spin.png', width: 100, height: 100), // Assuming wheel icon
                         endIconPath: 'assets/money.png', // Assuming cash stack asset

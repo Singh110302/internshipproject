@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:prontow_flutter_app/features/wallet/presentation/ConvertToCredits.dart';
-import 'package:prontow_flutter_app/features/wallet/presentation/WithdrawToBank.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/transfer/ConvertToCredits.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/transfer/WithdrawToBank.dart';
 
 class TransferOptionsScreen extends StatelessWidget {
   const TransferOptionsScreen({super.key});

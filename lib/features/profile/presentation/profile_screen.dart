@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prontow_flutter_app/features/profile/presentation/FAQ/faq_screen.dart';
-import 'package:prontow_flutter_app/features/profile/presentation/profile_setup_screen.dart';
 import 'package:prontow_flutter_app/features/profile/presentation/edit_profile_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import '../../../core/state/app_state.dart';
 import '../../auth/logic/auth_bloc.dart';
+import '../../game/presentation/game_portfolio_screen.dart';
 import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import 'Address/address_list_screen.dart';
@@ -15,7 +14,6 @@ import 'KYC/kyc_screen.dart';
 import 'Privacy&Policy/privacy_policy_screen.dart';
 import 'Terms&Conditions/terms_conditions_screen.dart';
 
-const Color _backgroundColor = Color(0xFFF5F7FA);
 const Color _cardColor = Colors.white;
 const LinearGradient _profileGradient = LinearGradient(
   colors: [Color(0xFF0EA74A), Color(0xFF0B5B29)],
@@ -25,7 +23,6 @@ const LinearGradient _profileGradient = LinearGradient(
 const Color _softTileBackground = Color(0xFFE7EFFD);
 const Color _tileBorder = Color(0xFFDBE6FF);
 const Color _primaryText = Color(0xFF171928);
-const Color _mutedText = Color(0xFF5D6173);
 const Color _logoutRed = Color(0xFFFF3B30);
 
 class ProfileScreen extends StatelessWidget {
@@ -39,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
     // Assuming mobileNumber is stored in AppState after OTP
 
     return Scaffold(
-      backgroundColor: _backgroundColor,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: _cardColor,
         elevation: 0,
@@ -54,7 +51,7 @@ class ProfileScreen extends StatelessWidget {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
+            Icons.arrow_back_rounded,
             size: 18,
             color: Colors.black87,
           ),
@@ -62,7 +59,7 @@ class ProfileScreen extends StatelessWidget {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 40, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -80,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
               onWalletTap: () {
                 Navigator.of(
                   context,
-                ).push(MaterialPageRoute(builder: (_) => const WalletScreen()));
+                ).push(MaterialPageRoute(builder: (_) => const WalletScreen(sourceScreen: 'home')));
               },
               onSupportTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -103,7 +100,8 @@ class ProfileScreen extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 10),
+            Divider(thickness: 1,color: Colors.grey.shade200,),
             _MenuSection(
               items: [
                 _MenuItem(
@@ -126,6 +124,19 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
+
+                _MenuItem(
+                  assetIcon: 'assets/profile/wishlist.png',
+                  label: 'Wishlist',
+                  onTap: (context) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const WishlistScreen(),
+                      ),
+                    );
+                  },
+                ),
+
                 _MenuItem(
                   assetIcon: 'assets/profile/policy.png',
                   label: 'Privacy & Policy',
@@ -172,30 +183,30 @@ class ProfileScreen extends StatelessWidget {
                   },
                 ),
 
+                _MenuItem(
+                  assetIcon: 'assets/profile/kyc.png',
+                  label: 'My Portfolio',
+                  onTap: (context) {
+                    print("KYC Clicked");
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => GamePortfolioScreen()
+                      ),
+                    );
+                  },
+                ),
+
+                _MenuItem(
+                  assetIcon: 'assets/icons/wallet_icon.png',
+                  label: 'Log out',
+                  onTap: (context) async {
+                    await context.read<AuthBloc>().logOut();
+                    if (!context.mounted) return;
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  },
+                ),
+
               ],
-            ),
-            const SizedBox(height: 14),
-            Center(
-              child: TextButton.icon(
-                onPressed: () async {
-                  await context.read<AuthBloc>().logOut();
-                  if (!context.mounted) return;
-                  Navigator.of(context).popUntil((route) => route.isFirst);
-                },
-                icon: const Icon(
-                  Icons.power_settings_new,
-                  color: _logoutRed,
-                  size: 22,
-                ),
-                label: Text(
-                  'Log out',
-                  style: GoogleFonts.poppins(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: _primaryText.withOpacity(0.85),
-                  ),
-                ),
-              ),
             ),
           ],
         ),
@@ -222,13 +233,13 @@ class _ProfileBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           gradient: _profileGradient,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
@@ -247,7 +258,7 @@ class _ProfileBanner extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +271,7 @@ class _ProfileBanner extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 10),
                   Text(
                     email,
                     style: GoogleFonts.poppins(
@@ -272,15 +283,11 @@ class _ProfileBanner extends StatelessWidget {
               ),
             ),
             Container(
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                shape: BoxShape.circle,
-              ),
               padding: const EdgeInsets.all(8),
               child: const Icon(
                 Icons.chevron_right,
                 color: Colors.white,
-                size: 20,
+                size: 30,
               ),
             ),
           ],
@@ -306,34 +313,41 @@ class _QuickActionsRow extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: _softTileBackground,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _tileBorder),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      padding: const EdgeInsets.fromLTRB(0, 25, 10, 10),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _QuickActionTile(
-            iconPath: 'assets/profile/wallet.png', // 🪙 Wallet asset
-            label: 'Wallet',
-            onTap: onWalletTap,
+          // Each tile takes up equal width and centers itself
+          Expanded(
+            child: _QuickActionTile(
+              iconPath: 'assets/profile/wallet.png',
+              label: 'Wallet',
+              onTap: onWalletTap,
+            ),
           ),
-          _QuickActionTile(
-            iconPath: 'assets/profile/Support.png', // 💬 Support asset
-            label: 'Support',
-            onTap: onSupportTap,
+          Expanded(
+            child: _QuickActionTile(
+              iconPath: 'assets/profile/Support.png',
+              label: 'Support',
+              onTap: onSupportTap,
+            ),
           ),
-          _QuickActionTile(
-            iconPath: 'assets/profile/Payment.png', // 💳 Payments asset
-            label: 'Payments',
-            onTap: onPaymentsTap,
+          Expanded(
+            child: _QuickActionTile(
+              iconPath: 'assets/icons/thistory.png',
+              label: 'Transaction\nHistory',
+              onTap: onPaymentsTap,
+            ),
           ),
         ],
       ),
     );
   }
 }
-
 
 class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({
@@ -348,32 +362,24 @@ class _QuickActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-
-            ),
-            child: Center(
-              child: Image.asset(
-                iconPath,
-                width: 30,
-                height: 30,
-                fit: BoxFit.contain,
-              ),
-            ),
+          Image.asset(
+            iconPath,
+            width: 25,
+            height: 25,
           ),
-          const SizedBox(height: 8),
           Text(
             label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.poppins(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
               color: Colors.black87,
             ),
@@ -385,6 +391,7 @@ class _QuickActionTile extends StatelessWidget {
 }
 
 
+
 class _MenuSection extends StatelessWidget {
   const _MenuSection({required this.items});
 
@@ -393,23 +400,27 @@ class _MenuSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFF0F0F5)),
-      ),
       child: Column(
         children: [
           for (int i = 0; i < items.length; i++) ...[
             _MenuTile(item: items[i]),
-            if (i != items.length - 1)
+            if (i != items.length - 1) ...[
+              // Add extra spacing before logout item
+              if (items[i + 1].label == 'Log out') 
+                const SizedBox(height: 8),
               Divider(
                 height: 1,
-                thickness: items[i].isDividerAccent ? 2 : 1,
+                thickness: items[i].isDividerAccent ? 2 : 
+                          (items[i + 1].label == 'Log out' ? 2 : 1),
                 color: items[i].isDividerAccent
                     ? const Color(0xFF1E64F0)
-                    : const Color(0xFFE6E8F1),
+                    : (items[i + 1].label == 'Log out' 
+                        ? Colors.grey.shade300 
+                        : const Color(0xFFE6E8F1)),
               ),
+              if (items[i + 1].label == 'Log out') 
+                const SizedBox(height: 8),
+            ],
           ],
         ],
       ),
@@ -438,38 +449,45 @@ class _MenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLogout = item.label == 'Log out';
+    
     return ListTile(
       leading: Container(
-        height: 40,
-        width: 40,
+        height:20,
+        width: 30,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Center(
-          child: Image.asset(
-            item.assetIcon,
-            width: 25,
-            height: 25,
-            fit: BoxFit.contain,
-            color: item.assetIcon.endsWith('.png') &&
-                    item.assetIcon.contains('icons')
-                ? _primaryText
-                : null,
-            colorBlendMode:
-                item.assetIcon.contains('icons') ? BlendMode.srcIn : null,
-          ),
+          child: isLogout
+              ? Icon(
+                  Icons.power_settings_new,
+                  size: 20,
+                  color: _logoutRed,
+                )
+              : Image.asset(
+                  item.assetIcon,
+                  width: 25,
+                  height: 25,
+                  fit: BoxFit.contain,
+                  color: item.assetIcon.endsWith('.png') &&
+                          item.assetIcon.contains('icons')
+                      ? _primaryText
+                      : null,
+                  colorBlendMode:
+                      item.assetIcon.contains('icons') ? BlendMode.srcIn : null,
+                ),
         ),
       ),
       title: Text(
         item.label,
         style: GoogleFonts.poppins(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: _primaryText,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: isLogout ? _logoutRed : _primaryText,
         ),
       ),
-      trailing: const Icon(Icons.chevron_right, color: _mutedText),
       onTap: () => item.onTap?.call(context),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
     );

@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../../features/address/data/providers/address_service.dart';
-
 import '../../../../core/state/app_state.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
@@ -38,11 +37,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   final _formKey = GlobalKey<FormState>();
 
   late AddressType _selectedType;
-  late TextEditingController _floorController;
-  late TextEditingController _buildingController;
-  late TextEditingController _landmarkController;
-  late TextEditingController _receiverNameController;
-  late TextEditingController _receiverPhoneController;
+  late TextEditingController _labelController;
+  late TextEditingController _streetController;
   late TextEditingController _cityController;
   late TextEditingController _stateController;
   late TextEditingController _zipController;
@@ -57,14 +53,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     final address = widget.address;
     _currentLocation = widget.location;
     _selectedType = address?.type ?? AddressType.home;
-    _floorController = TextEditingController(text: address?.floor ?? '');
-    _buildingController = TextEditingController(text: address?.building ?? '');
-    _landmarkController = TextEditingController(text: address?.landmark ?? '');
-    _receiverNameController = TextEditingController(
-      text: address?.receiverName ?? '',
+    _labelController = TextEditingController(
+      text: address != null ? _typeLabel(address.type) : _typeLabel(_selectedType),
     );
-    _receiverPhoneController = TextEditingController(
-      text: address?.receiverPhone ?? '',
+    _streetController = TextEditingController(
+      text: address?.building ?? '', // Use building as street for existing addresses
     );
     _cityController = TextEditingController(text: widget.city ?? '');
     _stateController = TextEditingController(text: widget.state ?? '');
@@ -74,11 +67,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
   @override
   void dispose() {
-    _floorController.dispose();
-    _buildingController.dispose();
-    _landmarkController.dispose();
-    _receiverNameController.dispose();
-    _receiverPhoneController.dispose();
+    _labelController.dispose();
+    _streetController.dispose();
     _cityController.dispose();
     _stateController.dispose();
     _zipController.dispose();
@@ -118,7 +108,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Save address as',
+                        'Address Label',
                         style: GoogleFonts.poppins(
                           fontSize: 17,
                           fontWeight: FontWeight.w500,
@@ -133,7 +123,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                             .map(
                               (type) => ChoiceChip(
                                 label: Text(
-                                  _typeLabel(type),
+                                  _typeLabel(type).toLowerCase(),
                                   style: GoogleFonts.poppins(
                                     fontWeight: FontWeight.w500,
                                     color: _selectedType == type
@@ -151,6 +141,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                                 onSelected: (_) {
                                   setState(() {
                                     _selectedType = type;
+                                    _labelController.text = _typeLabel(type).toLowerCase();
                                   });
                                 },
                                 selectedColor: Colors.white,
@@ -167,34 +158,18 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                             )
                             .toList(),
                       ),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 20),
                       _buildTextField(
-                        controller: _floorController,
-                        label: 'Floor *',
+                        controller: _labelController,
+                        label: 'Label (home, office, etc.)',
                         validator: _requiredValidator,
                       ),
                       const SizedBox(height: 16),
                       _buildTextField(
-                        controller: _buildingController,
-                        label: 'House/Flat Number & Building Name*',
+                        controller: _streetController,
+                        label: 'Street Address *',
                         validator: _requiredValidator,
-                      ),
-                      const SizedBox(height: 16),
-                      _buildTextField(
-                        controller: _landmarkController,
-                        label: 'Landmark*',
-                        validator: _requiredValidator,
-                      ),
-                      const SizedBox(height: 16),
-                      _buildTextField(
-                        controller: _receiverNameController,
-                        label: 'Receiver Name',
-                      ),
-                      const SizedBox(height: 16),
-                      _buildTextField(
-                        controller: _receiverPhoneController,
-                        label: 'Receiver Number',
-                        keyboardType: TextInputType.phone,
+                        hintText: 'e.g., rani jhansi road delhi',
                       ),
                       const SizedBox(height: 16),
                       _buildTextField(
@@ -221,72 +196,94 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                         label: 'Country',
                       ),
                       const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: _chipBackground,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.location_on,
-                                    color: _primaryGreen,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _currentLocation != null
-                                          ? 'Location: ${_currentLocation!['latitude']?.toStringAsFixed(4)}, ${_currentLocation!['longitude']?.toStringAsFixed(4)}'
-                                          : 'No location set',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 13,
-                                        color: _chipTextColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          ElevatedButton(
-                            onPressed: _isFetchingLocation ? null : _getCurrentLocation,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _primaryGreen,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 12,
-                              ),
-                            ),
-                            child: _isFetchingLocation
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  )
-                                : const Text('Get Location'),
-                          ),
-                        ],
-                      ),
-                      if (_locationError != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          _locationError!,
-                          style: GoogleFonts.poppins(
-                            color: Colors.red,
-                            fontSize: 12,
-                          ),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.grey[50],
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: _borderColor),
                         ),
-                      ],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Location (GPS Coordinates)',
+                              style: GoogleFonts.poppins(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: _primaryGreen,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: _chipBackground,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.location_on,
+                                          color: _primaryGreen,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _currentLocation != null
+                                                ? 'Lat: ${_currentLocation!['latitude']?.toStringAsFixed(4)}, Lng: ${_currentLocation!['longitude']?.toStringAsFixed(4)}'
+                                                : 'No location set',
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 13,
+                                              color: _chipTextColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                ElevatedButton(
+                                  onPressed: _isFetchingLocation ? null : _getCurrentLocation,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _primaryGreen,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  child: _isFetchingLocation
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                          ),
+                                        )
+                                      : const Text('Get Location'),
+                                ),
+                              ],
+                            ),
+                            if (_locationError != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                _locationError!,
+                                style: GoogleFonts.poppins(
+                                  color: Colors.red,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -321,6 +318,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     required String label,
     String? Function(String?)? validator,
     TextInputType keyboardType = TextInputType.text,
+    String? hintText,
   }) {
     return TextFormField(
       controller: controller,
@@ -328,12 +326,17 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       keyboardType: keyboardType,
       style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
-        hintText: label,
+        labelText: label,
+        hintText: hintText ?? label,
         hintStyle: GoogleFonts.poppins(
           color: Colors.grey[600],
           fontWeight: FontWeight.w400,
         ),
-        floatingLabelBehavior: FloatingLabelBehavior.never,
+        labelStyle: GoogleFonts.poppins(
+          color: Colors.grey[700],
+          fontWeight: FontWeight.w500,
+        ),
+        floatingLabelBehavior: FloatingLabelBehavior.auto,
         filled: true,
         fillColor: Colors.white,
         contentPadding:
@@ -366,25 +369,30 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       return;
     }
 
-    final state = context.read<AppState>();
     final addressService = context.read<AddressService>();
 
-    // Prepare payload for server. We map local fields into API fields.
-    final label = _typeLabel(_selectedType);
-    final street = '${_floorController.text.trim()} ${_buildingController.text.trim()} ${_landmarkController.text.trim()}'.trim();
-  final profile = state.userProfile;
-  final city = _cityController.text.trim().isNotEmpty
-    ? _cityController.text.trim()
-    : (profile['city'] ?? '');
-  final st = _stateController.text.trim().isNotEmpty
-    ? _stateController.text.trim()
-    : (profile['state'] ?? '');
-  final country = _countryController.text.trim().isNotEmpty
-    ? _countryController.text.trim()
-    : (profile['country'] ?? 'India');
-  final zip = _zipController.text.trim().isNotEmpty
-    ? _zipController.text.trim()
-    : (profile['zip'] ?? '');
+    // Prepare payload exactly matching your API structure
+    final label = _labelController.text.trim().toLowerCase();
+    final street = _streetController.text.trim();
+    final city = _cityController.text.trim();
+    final state = _stateController.text.trim();
+    final country = _countryController.text.trim();
+    final zip = _zipController.text.trim();
+
+    // Format location as { lat: number, lng: number }
+    Map<String, double>? location;
+    if (_currentLocation != null) {
+      location = {
+        'lat': _currentLocation!['latitude']!,
+        'lng': _currentLocation!['longitude']!,
+      };
+    } else {
+      // Default location if none provided
+      location = {
+        'lat': 28.4744,  // Default latitude for Greater Noida
+        'lng': 77.5040,  // Default longitude for Greater Noida
+      };
+    }
 
     // Use AddressService to add address
     () async {
@@ -393,13 +401,10 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           label: label,
           street: street,
           city: city,
-          state: st,
+          state: state,
           country: country,
           zip: zip,
-          location: _currentLocation ?? {
-            'latitude': 28.4744,  // Default latitude for Greater Noida
-            'longitude': 77.5040, // Default longitude for Greater Noida
-          },
+          location: location,
         );
 
         if (mounted) {
@@ -475,8 +480,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
       setState(() {
         _currentLocation = {
-          'latitude': position.latitude,
-          'longitude': position.longitude,
+          'latitude': position.latitude,  // Keep latitude for internal use
+          'longitude': position.longitude, // Keep longitude for internal use
         };
         _locationError = null;
       });

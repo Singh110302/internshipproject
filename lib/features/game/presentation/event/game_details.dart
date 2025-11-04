@@ -55,7 +55,7 @@ class GameDetailsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Spacer(), // pushes the team-row to the bottom
+                const Spacer(),
                 Padding(
                   padding: const EdgeInsets.only(left: 28, right: 28, bottom: 10),
                   child: Row(
@@ -127,7 +127,6 @@ class GameDetailsScreen extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       fontSize: 16),
                 ),
-                // Right-side: "Yet To Bat" + Flag
                 Row(
                   children: [
                     Text(
@@ -396,7 +395,7 @@ class GameEventCard extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           )),
-                          Image.asset('assets/g_logo.png', width: 15, height: 15),
+                          Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                           const SizedBox(width: 2),
                           Text('${event.priceYes.toStringAsFixed(1)}',
                             style: GoogleFonts.poppins(
@@ -422,7 +421,7 @@ class GameEventCard extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           )),
-                          Image.asset('assets/g_logo.png', width: 15, height: 15,),
+                          Image.asset('assets/game/g_logo_new.png', width: 20, height: 20,),
                           const SizedBox(width: 2),
                           Text('${event.priceYes.toStringAsFixed(1)}',
                             style: GoogleFonts.poppins(
@@ -445,7 +444,7 @@ class GameEventCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '${event.priceYes.toStringAsFixed(1)} → ',
@@ -455,7 +454,7 @@ class GameEventCard extends StatelessWidget {
                           color: const Color(0xFF09580C),
                         ),
                       ),
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '10',
@@ -470,7 +469,7 @@ class GameEventCard extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '${event.priceNo.toStringAsFixed(1)} → ',
@@ -480,7 +479,7 @@ class GameEventCard extends StatelessWidget {
                           color: const Color(0xFF09580C),
                         ),
                       ),
-                      Image.asset('assets/g_logo.png', width: 13, height: 13),
+                      Image.asset('assets/game/g_logo_new.png', width: 20, height: 20),
                       const SizedBox(width: 2),
                       Text(
                         '10',

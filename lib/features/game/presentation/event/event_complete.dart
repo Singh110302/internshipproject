@@ -95,7 +95,7 @@ class EventCompleteScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 )),
-                            icon: Image.asset('assets/g_logo.png', height: 20),
+                            icon: Image.asset('assets/game/g_logo_new.png', height: 20),
                             label: Text('Yes 0.5', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                             onPressed: () {},
                           ),
@@ -109,7 +109,7 @@ class EventCompleteScreen extends StatelessWidget {
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 )),
-                            icon: Image.asset('assets/g_logo.png', height: 20),
+                            icon: Image.asset('assets/game/g_logo_new.png', height: 20),
                             label: Text('No 0.5', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                             onPressed: () {},
                           ),
@@ -157,7 +157,7 @@ class EventCompleteScreen extends StatelessWidget {
                               SizedBox(height: 2),
                               Row(
                                 children: [
-                                  Image.asset('assets/g_logo.png', height: 16),
+                                  Image.asset('assets/game/g_logo_new.png', height: 16),
                                   SizedBox(width: 2),
                                   Text('3.82', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF089904))),
                                 ],
@@ -293,7 +293,7 @@ class EventCompleteScreen extends StatelessWidget {
             SizedBox(height: 7),
             Row(
               children: [
-                Image.asset('assets/g_logo.png', height: 20),
+                Image.asset('assets/game/g_logo_new.png', height: 20),
                 SizedBox(width: 4),
                 Text('5.5', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
               ],
@@ -308,7 +308,7 @@ class EventCompleteScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                Image.asset('assets/g_logo.png', height: 20),
+                Image.asset('assets/game/g_logo_new.png', height: 20),
                 SizedBox(width: 4),
                 Text(idx == 0 ? '5.5' : '110', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
               ],

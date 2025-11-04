@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../../../core/state/app_state.dart';
 import '../../../screens/product_detail_screen.dart';
 import '../../search/presentation/catalog_search_screen.dart';
+import '../../cart/data/cart_service.dart';
+import '../../product/data/providers/product_service.dart';
+import '../../product/data/models/product_models.dart';
 
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key, required this.category});
@@ -105,55 +108,55 @@ class _CategoryScreenState extends State<CategoryScreen> {
     if (category == CatalogCategory.books) {
       return <String, List<_Subcategory>>{
         'Size': const <_Subcategory>[
-          _Subcategory(title: 'A4 Notebooks', image: 'assets/books.png'),
-          _Subcategory(title: 'A5 Notebooks', image: 'assets/books.png'),
-          _Subcategory(title: 'B5 Notebooks', image: 'assets/books.png'),
-          _Subcategory(title: 'Pocket Size', image: 'assets/books.png'),
+          _Subcategory(title: 'A4 Notebooks', image: 'assets/icons/bookcat.png'),
+          _Subcategory(title: 'A5 Notebooks', image: 'assets/icons/bookcat1.png'),
+          _Subcategory(title: 'B5 Notebooks', image: 'assets/icons/bookcat2.png'),
+          _Subcategory(title: 'Pocket Size', image: 'assets/icons/bookcat3.png'),
         ],
         'Paper Type': const <_Subcategory>[
-          _Subcategory(title: 'Ruled', image: 'assets/books.png'),
-          _Subcategory(title: 'Plain', image: 'assets/books.png'),
-          _Subcategory(title: 'Dotted', image: 'assets/books.png'),
+          _Subcategory(title: 'Ruled', image: 'assets/icons/bookcat.png'),
+          _Subcategory(title: 'Plain', image: 'assets/icons/bookcat1.png'),
+          _Subcategory(title: 'Dotted', image: 'assets/icons/bookcat2.png'),
         ],
         'Binding Style': const <_Subcategory>[
-          _Subcategory(title: 'Spiral', image: 'assets/books.png'),
-          _Subcategory(title: 'Hardbound', image: 'assets/books.png'),
-          _Subcategory(title: 'Softbound', image: 'assets/books.png'),
+          _Subcategory(title: 'Spiral', image: 'assets/icons/bookcat.png'),
+          _Subcategory(title: 'Hardbound', image: 'assets/icons/bookcat1.png'),
+          _Subcategory(title: 'Softbound', image: 'assets/icons/bookcat2.png'),
         ],
         'Usage / Purpose': const <_Subcategory>[
-          _Subcategory(title: 'School', image: 'assets/books.png'),
-          _Subcategory(title: 'Office', image: 'assets/books.png'),
-          _Subcategory(title: 'Personal', image: 'assets/books.png'),
+          _Subcategory(title: 'School', image: 'assets/icons/bookcat.png'),
+          _Subcategory(title: 'Office', image: 'assets/icons/bookcat1.png'),
+          _Subcategory(title: 'Personal', image: 'assets/icons/bookcat2.png'),
         ],
         'Cover Type': const <_Subcategory>[
-          _Subcategory(title: 'Hard Cover', image: 'assets/books.png'),
-          _Subcategory(title: 'Soft Cover', image: 'assets/books.png'),
+          _Subcategory(title: 'Hard Cover', image: 'assets/icons/bookcat.png'),
+          _Subcategory(title: 'Soft Cover', image: 'assets/icons/bookcat1.png'),
         ],
       };
     }
 
     return <String, List<_Subcategory>>{
       'Size': const <_Subcategory>[
-        _Subcategory(title: 'Small Gems', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Medium Gems', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Large Gems', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Small Gems', image: 'assets/gems/gem1.png'),
+        _Subcategory(title: 'Medium Gems', image: 'assets/gems/gem2.png'),
+        _Subcategory(title: 'Large Gems', image: 'assets/gems/gem3.png'),
       ],
       'Paper Type': const <_Subcategory>[
-        _Subcategory(title: 'Ruby', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Emerald', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Sapphire', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Ruby', image: 'assets/gems/gem4.png'),
+        _Subcategory(title: 'Emerald', image: 'assets/gems/gem5.png'),
+        _Subcategory(title: 'Sapphire', image: 'assets/gems/gem6.png'),
       ],
       'Binding Style': const <_Subcategory>[
-        _Subcategory(title: 'Cabochon Cut', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Faceted Cut', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Cabochon Cut', image: 'assets/gems/gem1.png'),
+        _Subcategory(title: 'Faceted Cut', image: 'assets/gems/gem2.png'),
       ],
       'Usage / Purpose': const <_Subcategory>[
-        _Subcategory(title: 'Jewellery', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Healing', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Jewellery', image: 'assets/gems/gem1.png'),
+        _Subcategory(title: 'Healing', image: 'assets/gems/gem2.png'),
       ],
       'Cover Type': const <_Subcategory>[
-        _Subcategory(title: 'Premium', image: 'assets/gemstones.png'),
-        _Subcategory(title: 'Everyday', image: 'assets/gemstones.png'),
+        _Subcategory(title: 'Premium', image: 'assets/gems/gem7.png'),
+        _Subcategory(title: 'Everyday', image: 'assets/gems/gem8.png'),
       ],
     };
   }
@@ -190,15 +193,14 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
   void initState() {
     super.initState();
     _selectedFilter = widget.filter;
+    // Load products when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProductService>().loadAllProducts();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final itemList = appState
-        .getCatalogItems(widget.category)
-        .toList(growable: false);
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: _CategoryAppBar(title: widget.subcategory),
@@ -229,20 +231,76 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                   ),
                   const SizedBox(height: 20),
                   Expanded(
-                    child: GridView.builder(
-                      itemCount: itemList.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                    child: Consumer<ProductService>(
+                      builder: (context, productService, child) {
+                        // Show loading state
+                        if (productService.isLoading && productService.products.isEmpty) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+
+                        // Show error state
+                        if (productService.error != null && productService.products.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Failed to load products',
+                                  style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  productService.error!,
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.poppins(fontSize: 14, color: Colors.red),
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton(
+                                  onPressed: () => productService.loadAllProducts(),
+                                  child: Text('Retry', style: GoogleFonts.poppins()),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        final products = productService.products;
+
+                        // Show empty state
+                        if (products.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.shopping_bag_outlined, size: 64, color: Colors.grey),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No products available',
+                                  style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[600]),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        // Show products grid
+                        return GridView.builder(
+                          itemCount: products.length,
+                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 230, // responsive
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 8,
                             childAspectRatio: 0.60,
                           ),
-                      itemBuilder: (context, index) {
-                        final item = itemList[index];
-                        return _ListingProductCard(
-                          item: item,
-                          allItems: itemList,
+                          itemBuilder: (context, index) {
+                            final product = products[index];
+                            return _ListingProductCard(
+                              item: product,
+                              allItems: products,
+                            );
+                          },
                         );
                       },
                     ),
@@ -261,49 +319,45 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
 class _ListingProductCard extends StatelessWidget {
   const _ListingProductCard({required this.item, required this.allItems});
 
-  final CatalogItem item;
-  final List<CatalogItem> allItems;
+  final Product item;
+  final List<Product> allItems;
 
-  String _formatDiscountLabel(CatalogItem product) {
-    final label = product.discountLabel?.trim();
-    if (label != null && label.isNotEmpty) {
+  String _formatDiscountLabel(Product product) {
+    final label = product.discount.trim();
+    if (label.isNotEmpty) {
       return label;
     }
 
-    final savings = (product.mrp - product.price).clamp(0, double.infinity);
-    if (savings == 0) {
-      return 'Best price';
-    }
-
-    final percent = product.mrp == 0
-        ? 0
-        : ((savings / product.mrp) * 100).clamp(0, 100).round();
-    if (percent > 0) {
-      return '$percent% off';
-    }
-
-    return 'Save ₹${savings.toStringAsFixed(0)}';
+    // Since we don't have pricing fields separated in the Product model,
+    // we'll use the discount string or show a default
+    return 'Best price';
   }
 
-  String _buildDescription(CatalogItem product) {
-    return '${product.name} is crafted with premium materials and designed to deliver reliable everyday performance. Detailed specifications will be shared soon.';
+  String _buildDescription(Product product) {
+    return product.description.isNotEmpty 
+        ? product.description
+        : '${product.productName} is crafted with premium materials and designed to deliver reliable everyday performance.';
   }
 
-  Map<String, dynamic> _buildProductPayload(CatalogItem product) {
+  Map<String, dynamic> _buildProductPayload(Product product) {
     final discount = _formatDiscountLabel(product);
 
     return {
       'id': product.id,
-      'title': product.name,
-      'price': product.price,
+      '_id': product.id,
+      'title': product.productName,
+      'price': product.mrp,
       'mrp': product.mrp,
       'discount': discount,
       'discountLabel': discount,
-      'rating': product.rating,
-      'reviews': product.reviews,
+      'rating': 4.5, // Default rating as Product model doesn't have this
+      'reviews': 0, // Default reviews
       'image': 'assets/notebook.png',
       'gallery': <String>['assets/notebook.png'],
       'description': _buildDescription(product),
+      'brandName': product.brandName,
+      'stock': product.stock,
+      'category': product.category?.name ?? 'Uncategorized',
     };
   }
 
@@ -324,8 +378,8 @@ class _ListingProductCard extends StatelessWidget {
         }
 
         final double imageHeight = clampValue(
-          cardHeight * 0.44,  
-          cardHeight * 0.3,
+          cardHeight * 0.44,
+          cardHeight * 0.31,
           cardHeight * 0.55,
         );
         final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
@@ -392,7 +446,7 @@ class _ListingProductCard extends StatelessWidget {
                           width: double.infinity,
                           color: Colors.grey[200],
                           child: Image.asset(
-                            item.image,
+                            'assets/notebook.png', // Use default image since Product model has image path
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => Container(
                               color: Colors.grey[200],
@@ -432,7 +486,7 @@ class _ListingProductCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                item.rating.toString(),
+                                '4.5', // Default rating since Product model doesn't have rating
                                 style: GoogleFonts.poppins(
                                   fontSize: 12 * textScale,
                                   fontWeight: FontWeight.w600,
@@ -472,7 +526,7 @@ class _ListingProductCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
-                                  item.price.toStringAsFixed(0),
+                                  item.mrp.toStringAsFixed(0),
                                   style: GoogleFonts.poppins(
                                     fontSize: 14 * textScale,
                                     fontWeight: FontWeight.w700,
@@ -507,7 +561,7 @@ class _ListingProductCard extends StatelessWidget {
                               child: Align(
                                 alignment: Alignment.centerRight,
                                 child: Text(
-                                  item.discountLabel ?? '20% off',
+                                  item.discount.isNotEmpty ? item.discount : '20% off',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.poppins(
@@ -522,7 +576,7 @@ class _ListingProductCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          item.name,
+                          item.productName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.poppins(
@@ -537,14 +591,38 @@ class _ListingProductCard extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
-                            onPressed: () {
-                              appState.addCatalogItemToCart(item);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('${item.name} added to cart'),
-                                  duration: const Duration(seconds: 1),
-                                ),
-                              );
+                            onPressed: () async {
+                              try {
+                                // Debug info
+                                debugPrint('Attempting to add item to cart: ${item.productName} (ID: ${item.id})');
+                                
+                                // Add to cart using CartService only
+                                await context.read<CartService>().addToCart(item.id.toString());
+                                
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('${item.productName} added to cart'),
+                                      duration: const Duration(seconds: 1),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                // Show error message but don't fall back to local cart
+                                debugPrint('Failed to add item to cart: $e');
+                                
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Failed to add to cart: ${e.toString()}'),
+                                      duration: const Duration(seconds: 2),
+                                      backgroundColor: Colors.red,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              }
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF127432),
@@ -765,7 +843,7 @@ class _CategoryAppBar extends StatelessWidget implements PreferredSizeWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
+            Icons.arrow_back_rounded,
             color: Colors.black87,
           ),
           onPressed: () => Navigator.of(context).pop(),
@@ -787,13 +865,6 @@ class _CategoryAppBar extends StatelessWidget implements PreferredSizeWidget {
                 MaterialPageRoute(builder: (_) => const CatalogSearchScreen()),
               );
             },
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.shopping_cart_outlined,
-              color: Colors.black87,
-            ),
-            onPressed: () {},
           ),
         ],
       ),

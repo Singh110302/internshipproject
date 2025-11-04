@@ -1,8 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../../../core/state/app_state.dart';
 import '../../auth/presentation/providers/user_service.dart';
 
@@ -25,6 +25,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _firstNameController;
   late TextEditingController _dobController;
   late TextEditingController _phoneController;
+  late TextEditingController _emailController;
   
   bool _isLoading = false;
   String? _errorMessage;
@@ -46,6 +47,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _phoneController = TextEditingController(
       text: profile['phone'] ?? '+91 8596857485',
     );
+    _emailController = TextEditingController(
+      text: profile['email'] ?? 'user@example.com',
+    );
   }
 
   @override
@@ -53,6 +57,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _firstNameController.dispose();
     _dobController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     super.dispose();
   }
 
@@ -114,6 +119,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  String? _validateEmail(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your email';
+    }
+    
+    // Regular expression for email validation
+    final emailRegExp = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+    
+    if (!emailRegExp.hasMatch(value)) {
+      return 'Please enter a valid email address';
+    }
+    
+    return null;
+  }
+
   Widget _buildTextField({
     required String label,
     required TextEditingController controller,
@@ -121,6 +141,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     bool readOnly = false,
     VoidCallback? onTap,
     Widget? suffixIcon,
+    String? Function(String?)? validator,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,7 +160,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           readOnly: readOnly,
           keyboardType: keyboardType,
           onTap: onTap,
-          validator: (value) {
+          validator: validator ?? (value) {
             if (value == null || value.isEmpty) {
               return 'Please enter your $label';
             }
@@ -185,6 +206,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     try {
       final firstName = _firstNameController.text.trim();
+      final email = _emailController.text.trim();
       final dateOfBirth = _formatDateForApi(_dobController.text.trim());
 
       // Get token
@@ -291,24 +313,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       children: [
                         Stack(
                           children: [
-                            Container(
-                              width: 100,
-                              height: 100,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: _buttonGreen.withOpacity(0.3),
-                                  width: 3,
+                            GestureDetector(
+                              onTap: _showImageSourceDialog,
+                              child: Container(
+                                width: 100,
+                                height: 100,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: _buttonGreen.withOpacity(0.3),
+                                    width: 3,
+                                  ),
                                 ),
-                              ),
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'assets/profile1.png',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(
-                                    Icons.person,
-                                    size: 50,
-                                    color: Colors.grey,
+                                child: ClipOval(
+                                  child: Image.asset(
+                                    'assets/profile1.png',
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.person,
+                                      size: 50,
+                                      color: Colors.grey,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -316,28 +341,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             Positioned(
                               bottom: 0,
                               right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: const BoxDecoration(
-                                  color: _buttonGreen,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.camera_alt,
-                                  color: Colors.white,
-                                  size: 18,
+                              child: GestureDetector(
+                                onTap: _showImageSourceDialog,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: const BoxDecoration(
+                                    color: _buttonGreen,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
                                 ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          'Change Profile Picture',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            color: _buttonGreen,
-                            fontWeight: FontWeight.w500,
+                        GestureDetector(
+                          onTap: _showImageSourceDialog,
+                          child: Text(
+                            'Change Profile Picture',
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              color: _buttonGreen,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -365,6 +396,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         _buildTextField(
                           label: 'First Name',
                           controller: _firstNameController,
+                        ),
+                        _buildTextField(
+                          label: 'Email',
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: _validateEmail,
                         ),
                         _buildTextField(
                           label: 'Date of Birth',
@@ -471,6 +508,72 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showImageSourceDialog() async {
+    return showDialog<void>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Change Profile Picture',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt, color: _buttonGreen),
+                title: Text(
+                  'Take Photo',
+                  style: GoogleFonts.poppins(fontSize: 16),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showComingSoonMessage('Camera feature');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library, color: _buttonGreen),
+                title: Text(
+                  'Choose from Gallery',
+                  style: GoogleFonts.poppins(fontSize: 16),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showComingSoonMessage('Gallery feature');
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.poppins(color: Colors.grey),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showComingSoonMessage(String feature) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '$feature coming soon!',
+          style: GoogleFonts.poppins(),
+        ),
+        backgroundColor: _buttonGreen,
+        duration: const Duration(seconds: 2),
       ),
     );
   }

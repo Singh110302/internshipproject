@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:prontow_flutter_app/features/game/presentation/wallet/withdraw_history.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/WithdrawHistory/withdraw_history.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/state/app_state.dart';
 import '../gamezone/game_dashboard_screen.dart';
 import 'game_play_history_screen.dart';
 import 'game_tds_dashboard_screen.dart';
-import 'game_transactions_screen.dart';
+import '../../../wallet/presentation/TransactionHistory/transactions_history_screen.dart';
 
 const Color _pageBackground = Color(0xFFF8FBF6);
 const Color _primaryGreen = Color(0xFF08570B);
@@ -67,7 +67,7 @@ class _GameWalletScreenState extends State<GameWalletScreen> {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => const GameTransactionsScreen(),
+                      builder: (_) => const TransactionsHistoryScreen(),
                     ),
                   );
                 },
@@ -231,7 +231,7 @@ class _GameWalletScreenState extends State<GameWalletScreen> {
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const GameTransactionsScreen(),
+                          builder: (_) => const TransactionsHistoryScreen(),
                         ),
                       );
                     },

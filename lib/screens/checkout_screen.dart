@@ -4,9 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/state/app_state.dart';
 import '../features/order/presentation/order_success_screen.dart';
-import '../features/order/data/order_repository.dart';
 import '../features/order/data/providers/order_service.dart';
-import '../features/order/data/models/order_model.dart';
+import '../features/cart/data/cart_service.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
 
@@ -62,9 +61,9 @@ class CheckoutScreen extends StatelessWidget {
                     context,
                     listen: false,
                   );
+                  final cartService = Provider.of<CartService>(context, listen: false);
 
-                  // Ensure cart is not empty locally first
-                  if (appState.cartItems.isEmpty) {
+                  if (cartService.items.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -76,38 +75,36 @@ class CheckoutScreen extends StatelessWidget {
                     return;
                   }
 
-                  // Determine addressId to use. Prefer first saved address if available.
-                  final addresses = appState.addresses;
-                  if (addresses.isEmpty) {
+                  // Check if address is selected
+                  if (cartService.selectedAddress == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Please add a shipping address.', style: GoogleFonts.poppins())),
+                      SnackBar(
+                        content: Text(
+                          'Please select a delivery address.',
+                          style: GoogleFonts.poppins(),
+                        ),
+                      ),
                     );
                     return;
                   }
-
-                  final addressId = addresses.first.id;
-
-                  // Read token from SharedPreferences if available
                   String? token;
                   try {
                     final prefs = await SharedPreferences.getInstance();
                     token = prefs.getString('auth_token');
                   } catch (_) {}
 
-                  // Call server to create order
+
                   try {
                     final orderService = Provider.of<OrderService>(context, listen: false);
                     
-                    // createOrder now returns an Order object and updates the service state
                     final createdOrder = await orderService.createOrder(
-                      addressId: addressId,
+                      address: cartService.selectedAddress!,
                       token: token,
                     );
 
-                    // On success, create local order and navigate to success screen
-                    final order = appState.placeOrder();
+                    await cartService.clearCart();
                     
-                    // Show success message
+
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -121,7 +118,7 @@ class CheckoutScreen extends StatelessWidget {
                       
                       Navigator.of(context).pushReplacement(
                         MaterialPageRoute(
-                          builder: (_) => OrderSuccessScreen(order: order),
+                          builder: (_) => OrderSuccessScreen(),
                         ),
                       );
                     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/transfer/withdraw_success.dart';
 
 
 const Color _mainGreen = Color(0xFF4CAF50);
@@ -298,7 +299,11 @@ class WithdrawToBankScreen extends StatelessWidget {
               width: double.infinity,
               height: 55,
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => WithdrawalSuccessScreen()));
+                },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _darkGreen,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

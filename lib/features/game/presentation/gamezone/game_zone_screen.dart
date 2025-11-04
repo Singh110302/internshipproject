@@ -32,12 +32,12 @@ class GameZoneScreen extends StatelessWidget {
               children: [
                 // Game currency icon and count
                 _WalletBadge(
-                  icon: 'assets/g_logo.png', // replace with your asset
+                  icon: 'assets/game/g_logo_new.png', // replace with your asset
                   count: 500,
                 ),
                 const SizedBox(width: 16),
                 _WalletBadge(
-                  icon: 'assets/g_logo.png', // replace with your asset
+                  icon: 'assets/game/g_logo_new.png', // replace with your asset
                   count: 218,
                 ),
               ],

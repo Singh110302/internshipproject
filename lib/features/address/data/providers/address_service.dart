@@ -73,6 +73,7 @@ class AddressService extends ChangeNotifier {
 
     try {
       _addresses = await repository.listAddresses();
+      _error = null;
     } catch (e) {
       _error = e.toString();
       _addresses = [];
@@ -145,6 +146,55 @@ class AddressService extends ChangeNotifier {
       await repository.deleteAddress(id: id);
       // Remove from local list if delete was successful
       _addresses = _addresses.where((address) => address.id != id).toList();
+    } catch (e) {
+      _error = e.toString();
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Set an address as default
+  Future<void> setDefaultAddress(String id) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      // Find the address to set as default
+      final addressToUpdate = _addresses.firstWhere((address) => address.id == id);
+      
+      // Convert Location object to Map format expected by repository
+      Map<String, double>? locationMap;
+      if (addressToUpdate.location != null) {
+        locationMap = {
+          'latitude': addressToUpdate.location!.latitude,
+          'longitude': addressToUpdate.location!.longitude,
+        };
+      }
+      
+      // Update the address to be default
+      await repository.updateAddress(
+        id: id,
+        label: addressToUpdate.label,
+        street: addressToUpdate.street,
+        city: addressToUpdate.city,
+        state: addressToUpdate.state,
+        country: addressToUpdate.country,
+        zip: addressToUpdate.zip,
+        location: locationMap,
+        isDefault: true,
+      );
+
+      // Update local list - set all to non-default first, then set the selected one as default
+      _addresses = _addresses.map((address) {
+        if (address.id == id) {
+          return address.copyWith(isDefault: true);
+        } else {
+          return address.copyWith(isDefault: false);
+        }
+      }).toList();
     } catch (e) {
       _error = e.toString();
       rethrow;
