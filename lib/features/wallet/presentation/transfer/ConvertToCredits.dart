@@ -136,7 +136,7 @@ class ConvertToCreditsScreen extends StatelessWidget {
 
                       // FREE Game Token Chip
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 0),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(100),
@@ -144,14 +144,11 @@ class ConvertToCreditsScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            Image.asset('assets/g_logo.png', width: 25, height: 25), // Placeholder
-                            const SizedBox(width: 4),
+                            Image.asset('assets/g_logo1.png', width: 35, height: 35), // Placeholder
+                            const SizedBox(width: 1),
                             Text('100', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: _darkGreen)),
-                            const SizedBox(width: 5),
-                            Text(
-                              'FREE',
-                              style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.w600, color: _mainGreen),
-                            ),
+                            const SizedBox(width: 8),
+
                           ],
                         ),
                       ),

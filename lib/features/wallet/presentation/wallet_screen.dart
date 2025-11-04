@@ -159,8 +159,6 @@ class WalletScreen extends StatelessWidget {
         final walletBalance = wallet?.balance ?? 0.0;
         final shoppingCredits = walletBalance.round();
         final transactions = wallet?.transactions ?? [];
-        
-        // Game wallet data still comes from AppState as these are separate from main wallet
         final freeGameTokens = appState.gameWalletPromotionalBalance.round().clamp(
           0,
           999999,
@@ -336,7 +334,7 @@ class _ShoppingCreditsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const SizedBox(width: 28),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +346,7 @@ class _ShoppingCreditsCard extends StatelessWidget {
                     height: 40,
                     width: 40,
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 10),
                   Text(
                     credits.toString(),
                     style: GoogleFonts.poppins(
@@ -458,26 +456,26 @@ class _GameTokensCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
       decoration: BoxDecoration(
         color: WalletScreen._tokenCardBg,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
           _TokenRow(
             title: 'Free game tokens',
             value: freeTokens.toString(),
-            asset: 'assets/g_logo.png',
+            asset: 'assets/g_logo1.png',
             onAction: onFreeAction,
           ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: Colors.black.withOpacity(0.08)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          Container(height: 1.2, color: Colors.black87),
+          const SizedBox(height: 10),
           _TokenRow(
             title: 'Winning Game tokens',
             value: winningTokens.toString(),
-            asset: 'assets/g_logo.png',
+            asset: 'assets/g_logo2.png',
             onAction: onWinningAction,
           ),
         ],
@@ -504,22 +502,17 @@ class _TokenRow extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-          ),
+          width: 60,
+          height: 60,
           child: Center(
             child: Image.asset(
               asset,
-              width: 32,
-              height: 32,
+              width: 60,
+              height: 60,
               fit: BoxFit.contain,
             ),
           ),
         ),
-        const SizedBox(width: 18),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,7 +525,7 @@ class _TokenRow extends StatelessWidget {
                   color: Colors.black87,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
                 value,
                 style: GoogleFonts.poppins(
@@ -549,17 +542,17 @@ class _TokenRow extends StatelessWidget {
           style: TextButton.styleFrom(
             backgroundColor: WalletScreen._tokenButtonBg,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(16),
               side: const BorderSide(color: Color(0xFFB282CC), width: .8),
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 2),
           ),
           child: Text(
             'Earn More',
             style: GoogleFonts.poppins(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: WalletScreen._tokenButtonText,
+              color: Colors.black,
             ),
           ),
         ),

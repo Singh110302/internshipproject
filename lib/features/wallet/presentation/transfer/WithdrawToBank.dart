@@ -177,7 +177,7 @@ class WithdrawToBankScreen extends StatelessWidget {
                                     const SizedBox(width: 8),
 
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 0),
                                       decoration: BoxDecoration(
                                         color: _maxLabelGreen,
                                         borderRadius: BorderRadius.circular(100),
@@ -185,9 +185,9 @@ class WithdrawToBankScreen extends StatelessWidget {
                                       ),
                                       child: Row(
                                         children: [
-                                          Image.asset('assets/g_logo.png',width: 20, height: 20),
-                                          const SizedBox(width: 4),
+                                          Image.asset('assets/g_logo1.png',width: 28, height: 28,fit: BoxFit.cover,),
                                           Text('100', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: _darkGreen)),
+                                          SizedBox(width: 2,)
                                         ],
                                       ),
                                     ),
