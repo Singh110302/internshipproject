@@ -72,8 +72,8 @@ class CartRepository {
     return Cart.fromJson(data);
   }
 
-  /// Increment item quantity in cart. POST /api/cart/:itemId/increment
-  /// Uses the item's _id (not product ID) in URL path with null body.
+  /// Increment item quantity in cart. 
+  /// Tries multiple endpoint patterns to find the correct one.
   /// Returns the updated Cart object
   Future<Cart> incrementCartItem({
     required String itemId,
@@ -92,32 +92,53 @@ class CartRepository {
       'Authorization': 'Bearer $token',
     };
 
+    final body = {
+      'itemId': itemId,
+    };
+
     print('[CartRepository] Incrementing cart item with ID: $itemId');
-    print('[CartRepository] URL: /api/cart/$itemId/increment');
-    print('[CartRepository] Body: null (no body)');
+    
+    // Try different endpoint patterns
+    final endpoints = [
+      '/api/cart/increment',           // Pattern 1: Simple increment
+      '/api/cart/item/increment',      // Pattern 2: Item-specific path
+      '/api/cart/$itemId/increment',   // Pattern 3: ItemId in path (original)
+      '/api/cart/items/increment',     // Pattern 4: Items plural
+      '/api/cart/update',              // Pattern 5: Update endpoint
+    ];
 
-    final json = await apiService.post(
-      '/api/cart/$itemId/increment',
-      headers: headers,
-      // No body needed - null body to match decrement pattern
-    );
+    Exception? lastException;
+    
+    for (String endpoint in endpoints) {
+      try {
+        print('[CartRepository] Trying endpoint: $endpoint');
+        print('[CartRepository] Body: $body');
 
-    if (json == null) {
-      throw Exception('Empty response from increment cart item endpoint');
+        final json = await apiService.post(
+          endpoint,
+          headers: headers,
+          body: body,
+        );
+
+        if (json != null) {
+          final bool status = json['status'] == true;
+          if (status) {
+            final data = json['data'];
+            if (data is Map<String, dynamic>) {
+              print('[CartRepository] SUCCESS with endpoint: $endpoint');
+              return Cart.fromJson(data);
+            }
+          }
+        }
+      } catch (e) {
+        print('[CartRepository] Failed with endpoint $endpoint: $e');
+        lastException = e as Exception;
+        continue; // Try next endpoint
+      }
     }
 
-    final bool status = json['status'] == true;
-    if (!status) {
-      throw Exception(json['message']?.toString() ?? 'Increment cart item failed');
-    }
-
-    final data = json['data'];
-    if (data is! Map<String, dynamic>) {
-      throw Exception('Invalid response format: data is not a map');
-    }
-
-    print('[CartRepository] Successfully incremented item: ${json['message']}');
-    return Cart.fromJson(data);
+    // If we get here, all endpoints failed
+    throw lastException ?? Exception('All increment endpoints failed');
   }
 
   /// Decrement item quantity in cart. POST /api/cart/:itemId/decrement

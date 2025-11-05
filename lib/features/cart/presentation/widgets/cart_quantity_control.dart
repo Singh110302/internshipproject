@@ -45,7 +45,7 @@ class CartQuantityControl extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildIconButton(
-                    onPressed: null, // Decrement will be added later
+                    onPressed: () => _handleDecrement(context, cart),
                     icon: Icons.remove,
                     isLoading: false,
                     context: context,
@@ -111,6 +111,24 @@ class CartQuantityControl extends StatelessWidget {
   Future<void> _handleIncrement(BuildContext context, CartService cart) async {
     try {
       await cart.incrementItem(itemId);
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to update quantity: ${e.toString()}',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleDecrement(BuildContext context, CartService cart) async {
+    try {
+      await cart.decrementItem(itemId);
     } catch (e) {
       if (!context.mounted) return;
 

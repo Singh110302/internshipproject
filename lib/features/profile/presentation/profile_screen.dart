@@ -109,7 +109,7 @@ class ProfileScreen extends StatelessWidget {
                   label: 'My orders',
                   onTap: (context) {
                     Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const OrderScreen()),
+                      MaterialPageRoute(builder: (_) => const OrderScreen(sourceScreen: 'profile')),
                     );
                   },
                 ),
@@ -190,7 +190,7 @@ class ProfileScreen extends StatelessWidget {
                     print("KYC Clicked");
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => GamePortfolioScreen()
+                        builder: (_) => GamePortfolioScreen(sourceScreen: 'profile')
                       ),
                     );
                   },

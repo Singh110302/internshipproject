@@ -8,6 +8,7 @@ import '../data/models/order_model.dart' as OrderModels;
 import '../../cart/data/cart_service.dart';
 
 import '../../dashboard/presentation/home_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
 import 'order_tracking_screen.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
@@ -15,7 +16,8 @@ const Color _accentRed = Color(0xFFDC3545);
 const Color _lightBackground = Color(0xFFF5F7FA);
 
 class OrderScreen extends StatefulWidget {
-  const OrderScreen({super.key});
+  final String? sourceScreen;
+  const OrderScreen({super.key, this.sourceScreen});
 
   @override
   State<OrderScreen> createState() => _OrderScreenState();
@@ -71,9 +73,13 @@ class _OrderScreenState extends State<OrderScreen> {
                 child: _RoundIconButton(
                   icon: Icons.arrow_back_rounded,
                   onPressed: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const HomeScreen()),
-                    );
+                    if (widget.sourceScreen == 'profile') {
+                      Navigator.of(context).pop();
+                    } else {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (_) => const HomeScreen()),
+                      );
+                    }
                   },
                 ),
               ),
@@ -314,35 +320,40 @@ class _OrderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _formatFullDate(order.createdAt),
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _formatFullDate(order.createdAt),
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Order Id : #${order.id}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: Colors.grey[600],
+                          const SizedBox(height: 6),
+                          Text(
+                            'Order Id : #${order.id}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          statusLabel,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: statusColor,
+                          const SizedBox(height: 6),
+                          Text(
+                            statusLabel,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: statusColor,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -378,18 +389,21 @@ class _OrderCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 if (previewItems.isNotEmpty)
-                  Row(
-                    children: [
-                      for (final item in previewItems)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 12),
-                          child: _OrderItemChip(item: item),
-                        ),
-                      if (order.items.length > previewItems.length)
-                        _ExtraItemsChip(
-                          count: order.items.length - previewItems.length,
-                        ),
-                    ],
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final item in previewItems)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: _OrderItemChip(item: item),
+                          ),
+                        if (order.items.length > previewItems.length)
+                          _ExtraItemsChip(
+                            count: order.items.length - previewItems.length,
+                          ),
+                      ],
+                    ),
                   ),
               ],
             ),

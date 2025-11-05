@@ -12,10 +12,8 @@ import '../../../profile/presentation/profile_screen.dart';
 import '../../widgets/game_dashboard_bottom_nav.dart';
 import '../event/game_event_trade_screen.dart';
 import '../game_portfolio_screen.dart' hide GameDirection;
-import '../wallet/game_wallet_screen.dart';
 
 const Color _dashboardGreen = Color(0xFF0B5B29);
-const Color _dashboardBackground = Color(0xFFF5F8F2);
 const Color _tileBorder = Color(0xFFDBE6FF);
 
 class GameDashboardScreen extends StatefulWidget {
@@ -32,13 +30,11 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    // Defer fetch to after first frame so context is available
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         final provider = context.read<GameProvider>();
         provider.fetchEvents();
       } catch (_) {
-        // provider might not be available in some test contexts
       }
     });
   }
@@ -246,12 +242,11 @@ class _GameDashboardAppBar extends StatelessWidget {
               children: [
                 // Game currency icon and count
                 _WalletBadge(
-                  icon: 'assets/game/g_logo_new.png', // replace with your asset
+                  icon: 'assets/g_logo1.png', // replace with your asset
                   count: 500,
                 ),
-                const SizedBox(width: 16),
                 _WalletBadge(
-                  icon: 'assets/game/g_logo_new.png', // replace with your asset
+                  icon: 'assets/g_logo2.png', // replace with your asset
                   count: 218,
                 ),
               ],
@@ -263,20 +258,6 @@ class _GameDashboardAppBar extends StatelessWidget {
   }
 }
 
-String _formatBalance(double balance) {
-  if (balance >= 100000) {
-    // Convert to lakhs (1L = 100000)
-    double inLakhs = balance / 100000;
-    return '₹ ${inLakhs.toStringAsFixed(inLakhs % 1 == 0 ? 0 : 1)}L';
-  } else if (balance >= 1000) {
-    // Optionally show in thousands
-    double inThousands = balance / 1000;
-    return '₹ ${inThousands.toStringAsFixed(inThousands % 1 == 0 ? 0 : 1)}K';
-  } else {
-    // Normal amount
-    return '₹ ${balance.toStringAsFixed(1)}';
-  }
-}
 
 class _AvatarButton extends StatelessWidget {
   const _AvatarButton({required this.onTap});
@@ -398,7 +379,7 @@ class _CategoryChips extends StatelessWidget {
         itemBuilder: (context, index) {
           final event = events[index];
           final selected = event.id == selectedId;
-          final iconAsset = event.icon ?? 'assets/icons/diamonds.png';
+          final iconAsset = event.icon ?? 'assets/icons/game_logo.png';
 
           return GestureDetector(
             onTap: () => onSelected(selected ? null : event.id),
@@ -443,24 +424,12 @@ class _CategoryChips extends StatelessWidget {
                         color: const Color(0xFF08570B),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 15),
                     Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.12),
-                            blurRadius: 6,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(6),
                       child: Image.asset(
                         iconAsset,
-                        height: 18,
-                        width: 18,
+                        height: 25,
+                        width: 25,
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -780,7 +749,6 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-
 class _WalletBadge extends StatelessWidget {
   final String icon;
   final int count;
@@ -790,8 +758,7 @@ class _WalletBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Image.asset(icon, width: 24, height: 24),
-        const SizedBox(width: 2),
+        Image.asset(icon, width: 40, height: 40),
         Text(
           count.toString(),
           style: const TextStyle(

@@ -10,8 +10,7 @@ class GameZoneScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // For demonstration, use AssetImage/NetworkImage for icons and game illustrations.
-    // Replace with your asset paths or images as needed.
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
@@ -30,14 +29,12 @@ class GameZoneScreen extends StatelessWidget {
             padding: const EdgeInsets.only(top: 18.0, right: 20.0),
             child: Row(
               children: [
-                // Game currency icon and count
                 _WalletBadge(
-                  icon: 'assets/game/g_logo_new.png', // replace with your asset
+                  icon: 'assets/g_logo1.png',
                   count: 500,
                 ),
-                const SizedBox(width: 16),
                 _WalletBadge(
-                  icon: 'assets/game/g_logo_new.png', // replace with your asset
+                  icon: 'assets/g_logo2.png', // replace with your asset
                   count: 218,
                 ),
               ],
@@ -230,8 +227,7 @@ class _WalletBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Image.asset(icon, width: 24, height: 24),
-        const SizedBox(width: 2),
+        Image.asset(icon, width: 40, height: 40),
         Text(
           count.toString(),
           style: const TextStyle(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'gamezone/game_dashboard_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
 
 const Color _primaryGreen = Color(0xFF55B32A);
 const Color _lightGreen = Color(0xFFE8F7E4);
@@ -8,7 +9,8 @@ const Color _cardBorderColor = Color(0xFF69CA6D);
 const Color _unmatchedOrange = Color(0xFFF09355);
 
 class GamePortfolioScreen extends StatelessWidget {
-  const GamePortfolioScreen({super.key});
+  final String? sourceScreen;
+  const GamePortfolioScreen({super.key, this.sourceScreen});
 
   @override
   Widget build(BuildContext context) {
@@ -58,9 +60,13 @@ class GamePortfolioScreen extends StatelessWidget {
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded, size: 20),
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => GameDashboardScreen()),
-              );
+              if (sourceScreen == 'profile') {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => GameDashboardScreen()),
+                );
+              }
             },
             color: Colors.black,
           ),

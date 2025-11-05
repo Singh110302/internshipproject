@@ -51,81 +51,11 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     _selectedIndex = widget.initialIndex.clamp(0, _widgetOptions.length - 1);
   }
-
-  final List<Map<String, dynamic>> _products = [
-    {
-      'id': 1,
-      'title': 'Don Quixote By Sarah Gorge',
-      'price': 465,
-      'mrp': 500,
-      'discount': '20% off',
-      'discountLabel': 'Flat 20% OFF',
-      'rating': 4.7,
-      'reviews': 12,
-      'image': 'assets/prontowlogo.png',
-      'description':
-      'It is a long established fact that a reader will be distracted by the readable content of a page when looking at its layout. The point of using Lorem Ipsum is that it has a more-or-less normal distribution of letters, as opposed to using content here, making it look like readable English. Many desktop publishing packages and web page editors now use Lorem Ipsum as their default model text.',
-    },
-    {
-      'id': 2,
-      'title': 'The Stone Collector',
-      'price': 325,
-      'mrp': 410,
-      'discount': '15% off',
-      'discountLabel': 'Save 15%',
-      'rating': 4.4,
-      'reviews': 9,
-      'image': 'assets/prontowlogo.png',
-      'description':
-      'Discover rare stones and their histories in this beautifully illustrated collector’s guide. Perfect for enthusiasts starting their journey or seasoned experts.',
-    },
-    {
-      'id': 3,
-      'title': 'Gardening Basics 101',
-      'price': 220,
-      'mrp': 280,
-      'discount': '21% off',
-      'discountLabel': 'Special 21% OFF',
-      'rating': 4.6,
-      'reviews': 7,
-      'image': 'assets/prontowlogo.png',
-      'description':
-      'Bring your home garden to life with easy-to-follow tips, seasonal planting guides, and DIY hacks for balconies or backyards.',
-    },
-    {
-      'id': 4,
-      'title': 'Mystery of the Old Manor',
-      'price': 510,
-      'mrp': 640,
-      'discount': '20% off',
-      'discountLabel': 'Best Seller',
-      'rating': 4.8,
-      'reviews': 15,
-      'image': 'assets/prontowlogo.png',
-      'description':
-      'A gripping mystery that follows an unlikely detective uncovering the secrets hidden within the walls of an ancient manor.',
-    },
-    {
-      'id': 5,
-      'title': 'Mindful Living',
-      'price': 299,
-      'mrp': 360,
-      'discount': '17% off',
-      'discountLabel': 'Limited Time',
-      'rating': 4.5,
-      'reviews': 6,
-      'image': 'assets/prontowlogo.png',
-      'description':
-      'Learn practical techniques to cultivate mindfulness, reduce stress, and create lasting daily routines that support your wellbeing.',
-    },
-  ];
-
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
     });
   }
-
   /// Get current location and create address automatically
   Future<void> _getCurrentLocationAndCreateAddress(BuildContext context) async {
     // Show loading dialog
@@ -362,10 +292,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                 ),
                 const Spacer(),
+
                 Consumer<CartService>(
                   builder: (context, cartService, _) {
                     return _buildCircleIcon(
-                      icon: Image.asset('assets/icons/cart.png', width: 26, height: 26),
+                      icon: Image.asset('assets/icons/cart.png', width: 20, height: 20),
                       badgeCount: cartService.itemCount,
                       onTap: () {
                         if (context.mounted) {
@@ -377,13 +308,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 ),
-
                 const SizedBox(width: 10),
-
                 Consumer<AppState>(
                   builder: (context, appState, _) {
                     return _buildCircleIcon(
-                      icon: Image.asset('assets/icons/nortification.png', width: 26, height: 26),
+                      icon: Image.asset('assets/icons/nortification.png', width: 20, height: 20),
                       badgeCount: appState.unreadNotificationCount,
                       onTap: () async {
                         if (context.mounted) {
@@ -464,7 +393,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-
                 SizedBox(height: 20),
                 Row(
                   children: [
@@ -658,6 +586,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
+              border: Border.all(color: Colors.grey.shade300, width: 1.4),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.07),
@@ -670,10 +599,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           if (badgeCount > 0)
             Positioned(
-              right: -6,
-              top: -6,
+              right: 1,
+              top: -2,
               child: Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(4),
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.redAccent,
@@ -681,7 +610,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(
                   badgeCount.toString(),
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -718,7 +647,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 24),
         SizedBox(
-          height: 260, // Height for horizontal list items
+          height: 170, // Height for horizontal list items
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
@@ -741,9 +670,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildProductCard(BuildContext context, Map<String, dynamic> product, List<Map<String, dynamic>> allProducts) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double cardHeight = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : 300;
+        final double cardHeight = 150;
 
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
@@ -751,28 +678,19 @@ class _HomeScreenState extends State<HomeScreen> {
           return value;
         }
 
+
         final double imageHeight = clampValue(
-          cardHeight * 0.40,
-          cardHeight * 0.22,
-          cardHeight * 0.55,
+          cardHeight * 0.45,
+          80,
+          85,
         );
 
-        final double contentTopPadding = clampValue(cardHeight * 0.001, 3, 16);
-        final double spacingScale = clampValue(cardHeight / 200, 0.2, 1.0);
-        final double textScale = clampValue(cardHeight / 200, 0.60, 1.0);
-        final double buttonBottomPadding = clampValue(
-          cardHeight * 0.027,
-          4,
-          16,
-        );
-        final double buttonVerticalPadding = clampValue(
-          cardHeight * 0.02,
-          4,
-          10,
-        );
+        final double contentTopPadding = clampValue(cardHeight * 0.02, 2, 4);
+        final double spacingScale = clampValue(cardHeight / 200, 0.9, 0.9);
+        final double textScale = clampValue(cardHeight / 200, 0.7, 1.0);
 
         return InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             if (context.mounted) {
               Navigator.of(context).push(
@@ -786,32 +704,29 @@ class _HomeScreenState extends State<HomeScreen> {
             }
           },
           child: Container(
-            width: 160, // reduced width for tighter layout
-            height: 140,
+            width: 140,
+            height: cardHeight,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFBDBDBD), width: .5),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.grey.shade300, width: 1.3),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
+                  color: Colors.black.withOpacity(0.02),
+                  blurRadius: 6,
                 ),
               ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 🖼️ Image Section
                 SizedBox(
                   height: imageHeight,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(22),
-                        ),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                         child: Container(
                           width: double.infinity,
                           color: Colors.grey[200],
@@ -821,44 +736,34 @@ class _HomeScreenState extends State<HomeScreen> {
                             errorBuilder: (_, __, ___) => Container(
                               color: Colors.grey[200],
                               alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.image_not_supported_outlined,
-                                color: Colors.black45,
-                              ),
+                              child: const Icon(Icons.image_not_supported_outlined, color: Colors.black45),
                             ),
                           ),
                         ),
                       ),
 
-                      // 🟩 Decorative Corner Tag (bottom-right)
+                      // ⭐ Rating Tag
                       Positioned(
                         bottom: 0,
                         right: 0,
                         child: Container(
-                          width: 40,
-                          height: 18,
-                          clipBehavior: Clip.antiAlias,
+                          width: 38,
+                          height: 16,
                           decoration: const ShapeDecoration(
                             color: Color(0xFFC7FFC9),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(6),
-                              ),
+                              borderRadius: BorderRadius.only(topLeft: Radius.circular(6)),
                             ),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
-                                Icons.star,
-                                color: Color(0xFFFFC107),
-                                size: 14,
-                              ),
-                              const SizedBox(width: 3),
+                              const Icon(Icons.star, color: Color(0xFFFFC107), size: 13),
+                              const SizedBox(width: 2),
                               Text(
                                 product['rating'].toString(),
                                 style: GoogleFonts.poppins(
-                                  fontSize: 11 * textScale,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.black,
                                 ),
@@ -871,32 +776,28 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
-                // 🧾 Product Info Section
+                // 🧾 Product Info
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(12, contentTopPadding, 12, 0),
+                    padding: EdgeInsets.fromLTRB(5, 5, 10, 0),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 2),
                         Wrap(
-                          spacing: 8 * spacingScale,
-                          runSpacing: 4,
+                          spacing: 6 * spacingScale,
+                          runSpacing: 2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.asset(
-                                  'assets/icons/prontow_coin.png',
-                                  height: 14,
-                                  width: 14,
-                                ),
+                                Image.asset('assets/icons/prontow_coin.png', height: 13, width: 13),
                                 const SizedBox(width: 2),
                                 Text(
                                   '${product['price']}',
                                   style: GoogleFonts.poppins(
-                                    fontSize: 14 * textScale,
+                                    fontSize: 13 * textScale,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFF111111),
                                   ),
@@ -906,17 +807,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Image.asset(
-                                  'assets/icons/prontow_coin.png',
-                                  height: 13,
-                                  width: 13,
-                                  color: const Color(0xFF8A8A8A),
-                                ),
+                                Image.asset('assets/icons/prontow_coin.png', height: 12, width: 12, color: const Color(0xFF8A8A8A)),
                                 const SizedBox(width: 2),
                                 Text(
                                   '${product['mrp']}',
                                   style: GoogleFonts.poppins(
-                                    fontSize: 13 * textScale,
+                                    fontSize: 12 * textScale,
                                     color: const Color(0xFF8A8A8A),
                                     decoration: TextDecoration.lineThrough,
                                   ),
@@ -926,56 +822,41 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               product['discount'] as String,
                               style: GoogleFonts.poppins(
-                                fontSize: 13 * textScale,
+                                fontSize: 12 * textScale,
                                 color: const Color(0xFF535353),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          product['title'] as String,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13 * textScale,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF1C1C1C),
+                        SizedBox(height: 3),
+                        Flexible(
+                          child: Text(
+                            product['title'] as String,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13 * textScale,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF1C1C1C),
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-
                 // 🛒 Add to Cart Button
                 Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, buttonBottomPadding),
+                  padding: EdgeInsets.fromLTRB(10, 0, 10, 0),
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () async {
                         try {
                           final productId = product['_id']?.toString() ?? product['id']?.toString();
-                          print('[HomeScreen] Adding product to cart: ${product['title']}');
-                          print('[HomeScreen] Product ID: $productId');
-                          print('[HomeScreen] Product brand: ${product['brandName']}');
-                          
-                          if (productId == null || productId.isEmpty) {
-                            throw Exception('Product ID not found in product data');
-                          }
-
-                          print('[HomeScreen] Calling CartService.addToCart with ID: $productId');
+                          if (productId == null || productId.isEmpty) throw Exception('Product ID missing');
                           await context.read<CartService>().addToCart(productId);
-                          print('[HomeScreen] Successfully added to cart');
-
-                          // Check cart service for any errors
-                          final cartService = context.read<CartService>();
-                          if (cartService.error != null) {
-                            throw Exception('Cart service error: ${cartService.error}');
-                          }
-
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -986,12 +867,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             );
                           }
                         } catch (e) {
-                          print('[HomeScreen] Error adding to cart: $e');
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Failed to add to cart: ${e.toString()}'),
-                                duration: const Duration(seconds: 2),
+                                content: Text('Failed to add to cart: $e'),
                                 backgroundColor: Colors.red,
                               ),
                             );
@@ -1001,17 +880,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF127432),
                         foregroundColor: Colors.white,
-                        elevation: 5,
-                        padding: EdgeInsets.symmetric(
-                          vertical: buttonVerticalPadding,
-                        ),
+                        padding: EdgeInsets.symmetric(vertical:3),
+                        minimumSize: const Size(0, 30),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(18)
                         ),
-                        textStyle: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        textStyle: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                       child: const Text('Add to cart'),
                     ),

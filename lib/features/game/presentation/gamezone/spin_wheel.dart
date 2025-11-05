@@ -39,20 +39,36 @@ class SpinWinScreen extends StatelessWidget {
           centerTitle: true,
           actions: [
             Container(
-              color: Colors.white,
-              margin: const EdgeInsets.only(right: 15, top: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              child: Row(
-                children: [
-                  Image.asset('assets/game/g_logo_new.png', width: 22, height: 22),
-                  const SizedBox(width: 3),
-                  Text(userTokens.toString(),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 17)),
+              margin: const EdgeInsets.only(right: 15),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.grey.shade300, width: 1), // optional
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
                 ],
               ),
-            ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Image.asset('assets/g_logo2.png', width: 38, height: 38),
+                  Text(
+                    userTokens.toString(),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 17,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                ],
+              ),
+            )
+
           ],
         ),
       ),
