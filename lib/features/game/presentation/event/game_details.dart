@@ -24,74 +24,77 @@ class GameDetailsScreen extends StatelessWidget {
       body: Column(
         children: [
           // Header and LIVE status
-          Container(
-            width: double.infinity,
-            height: 140,
-            decoration: const BoxDecoration(
-              color: Color(0xFFD5F5DD),
-              borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(18), topRight: Radius.circular(18)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 12, right: 10, top: 30, bottom: 0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded, color: Colors.black, size: 22),
-                        onPressed: () => Navigator.of(context).maybePop(),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        "DUR Vs HAM",
-                        style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF0B5B29),
-                            fontSize: 18),
-                      ),
-                      const Spacer(),
-                    ],
+          Material(
+            elevation: 2,
+            child: Container(
+              width: double.infinity,
+              height: 140,
+              decoration: const BoxDecoration(
+                color: Color(0xFFD5F5DD),
+                borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(18), topRight: Radius.circular(18)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 10, top: 30, bottom: 0),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back_rounded, color: Colors.black, size: 22),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          "DUR Vs HAM",
+                          style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0B5B29),
+                              fontSize: 18),
+                        ),
+                        const Spacer(),
+                      ],
+                    ),
                   ),
-                ),
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(left: 28, right: 28, bottom: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('DUR', style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 16,
-                        color: Color(0xFF0B5B29),
-                      )),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                        decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(7)),
-                        child: Text('LIVE', style: GoogleFonts.poppins(
-                          color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14,
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 28, right: 28, bottom: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('DUR', style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
+                          color: Color(0xFF0B5B29),
                         )),
-                      ),
-                      Text('HAM', style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 16,
-                        color: Color(0xFF0B5B29),
-                      )),
-                    ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                          decoration: BoxDecoration(
+                              color: Colors.green,
+                              borderRadius: BorderRadius.circular(7)),
+                          child: Text('LIVE', style: GoogleFonts.poppins(
+                            color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13,
+                          )),
+                        ),
+                        Text('HAM', style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
+                          color: Color(0xFF0B5B29),
+                        )),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
 
           // Score and status bar
-          SizedBox(height: 10),
+          SizedBox(height: 13),
           Container(
             color: Colors.black,
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
+            padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 18),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -161,7 +164,7 @@ class GameDetailsScreen extends StatelessWidget {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal:40, vertical: 15),
+            padding: const EdgeInsets.symmetric(horizontal:40, vertical: 14),
             color: Color(0xFFD5F5DD),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -179,7 +182,7 @@ class GameDetailsScreen extends StatelessWidget {
           SizedBox(height: 20),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
               itemCount: events.length,
               itemBuilder: (context, index) {
                 final event = events[index];
@@ -214,12 +217,12 @@ class _Chip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 10),
       child: Container(
-        height: 32,
+        height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFF42C968) : const Color(0xFFF1F6F2),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? const Color(0xFF42C968) : Colors.transparent),
+          border: Border.all(color:  Color(0xFF42C968)),
         ),
         child: Center(
           child: Text(
@@ -263,7 +266,7 @@ class GameEventCard extends StatelessWidget {
             heightFactor: 0.92,
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
+                top: Radius.circular(12),
               ),
               child: GameEventTradeScreen(
                 eventId: event.id,

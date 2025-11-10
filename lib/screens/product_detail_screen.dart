@@ -107,13 +107,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   color: Colors.black87,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               SizedBox(
-                height: 230,
+                height: 180,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: suggestions.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
                   itemBuilder: (context, index) =>
                       _SuggestionCard(item: suggestions[index]),
                 ),
@@ -606,10 +606,7 @@ class _SuggestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double cardHeight = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : 300;
-
+        final double cardHeight = 140;
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
           if (value > max) return max;
@@ -617,27 +614,17 @@ class _SuggestionCard extends StatelessWidget {
         }
 
         final double imageHeight = clampValue(
-          cardHeight * 0.44,
-          cardHeight * 0.3,
-          cardHeight * 0.55,
-        );
-        final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
-        final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
-        final double spacingScale = clampValue(cardHeight / 300, 0.5, 1.0);
-        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
-        final double buttonBottomPadding = clampValue(
-          cardHeight * 0.025,
-          4,
-          16,
-        );
-        final double buttonVerticalPadding = clampValue(
-          cardHeight * 0.02,
-          4,
-          10,
+          cardHeight * 0.45,
+        80,85
         );
 
+        final double contentTopPadding = clampValue(cardHeight * 0.02, 2, 4);
+        final double spacingScale = clampValue(cardHeight / 200, 0.9, 0.9);
+        final double textScale = clampValue(cardHeight / 200, 0.75, 1.0);
+
+
         return InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             Navigator.of(context).push(
               MaterialPageRoute(
@@ -649,19 +636,19 @@ class _SuggestionCard extends StatelessWidget {
             );
           },
           child: Container(
-            width: 160,
-            height: 190,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                ),
-              ],
-            ),
+            width: 135,
+            height: cardHeight,
+            decoration:BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.grey.shade300, width: 1.3),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.02),
+                blurRadius: 6,
+              ),
+            ],
+          ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -673,7 +660,7 @@ class _SuggestionCard extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(22),
+                          top: Radius.circular(16),
                         ),
                         child: Container(
                           width: double.infinity,
@@ -698,8 +685,8 @@ class _SuggestionCard extends StatelessWidget {
                         bottom: 0,
                         right: 0,
                         child: Container(
-                          width: 40,
-                          height: 18,
+                          width: 38,
+                          height: 16,
                           clipBehavior: Clip.antiAlias,
                           decoration: const ShapeDecoration(
                             color: Color(0xFFC7FFC9),
@@ -737,83 +724,76 @@ class _SuggestionCard extends StatelessWidget {
                 // 🧾 Info Section
                 Expanded(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(12, contentTopPadding, 12, 0),
+                    padding: EdgeInsets.fromLTRB(5, 5, 10, 0),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/icons/prontow_coin.png',
-                                  height: 14,
-                                  width: 14,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '${item['price']}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 14 * textScale,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF111111),
+                        Wrap(
+                          spacing: 6 * spacingScale,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/icons/prontow_coin.png',
+                                    height: 13,
+                                    width: 13,
                                   ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(width: 6 * spacingScale),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/icons/prontow_coin.png',
-                                  height: 13,
-                                  width: 13,
-                                  color: const Color(0xFF8A8A8A),
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  '${item['mrp']}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13 * textScale,
-                                    color: const Color(0xFF8A8A8A),
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (item['discount'] != null) ...[
-                              SizedBox(width: 6 * spacingScale),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    item['discount'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '${item['price']}',
                                     style: GoogleFonts.poppins(
                                       fontSize: 13 * textScale,
-                                      color: const Color(0xFF535353),
-                                      fontWeight: FontWeight.w500,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF111111),
                                     ),
                                   ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/icons/prontow_coin.png',
+                                    height: 12,
+                                    width: 12,
+                                    color: const Color(0xFF8A8A8A),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '${item['mrp']}',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13 * textScale,
+                                      color: const Color(0xFF8A8A8A),
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                item['discount'] as String,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13 * textScale,
+                                  color: const Color(0xFF535353),
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
-                          ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item['title'] as String,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13 * textScale,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF1C1C1C),
+                        SizedBox(height: 3),
+                        Flexible(
+                          child: Text(
+                            item['title'] as String,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13 * textScale,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF1C1C1C),
+                            ),
                           ),
                         ),
                       ],
@@ -823,20 +803,17 @@ class _SuggestionCard extends StatelessWidget {
 
                 // 🛒 Add to Cart Button
                 Padding(
-                  padding: EdgeInsets.fromLTRB(12, 0, 12, buttonBottomPadding),
+                  padding: EdgeInsets.fromLTRB(12, 0, 12, 0),
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () async {
                         try {
                           final productId = item['_id']?.toString() ?? item['id']?.toString();
-                          
                           if (productId == null || productId.isEmpty) {
                             throw Exception('Product ID not found');
                           }
-
                           await context.read<CartService>().addToCart(productId);
-
                           final cartService = context.read<CartService>();
                           if (cartService.error != null) {
                             throw Exception('Cart service error: ${cartService.error}');
@@ -862,10 +839,8 @@ class _SuggestionCard extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF127432),
                         foregroundColor: Colors.white,
-                        elevation: 5,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        minimumSize: const Size(0, 30),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
                         ),

@@ -58,7 +58,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
+          padding: const EdgeInsets.fromLTRB(20, 0, 17, 30),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -73,13 +73,13 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                       'LIVE',
                       style: GoogleFonts.poppins(
                         color: Color(0xFF09580C),
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(width: 6),
+
                     Transform.scale(
-                      scale: 0.8,
+                      scale: 0.7,
                       child: Switch(
                         value: _liveToggle,
                         activeColor: _dashboardGreen,
@@ -116,7 +116,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                         );
                       },
                       child: Row(
-                        mainAxisSize: MainAxisSize.min, // keeps the row compact
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'See All',
@@ -124,13 +124,10 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                               fontWeight: FontWeight.w600,
                               color: _dashboardGreen,
                             ),
-                          ),
-                          const SizedBox(
-                            width: 6,
                           ), // small spacing between text and icon
                           Icon(
-                            Icons.arrow_forward_ios,
-                            size: 14, // smaller icon to match text size
+                            Icons.arrow_right,
+                            size: 22, // smaller icon to match text size
                             color: _dashboardGreen,
                           ),
                         ],
@@ -139,13 +136,14 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               _CategoryChips(
                 events: events,
                 selectedId: _selectedCategoryId,
                 onSelected: (id) => setState(() => _selectedCategoryId = id),
               ),
-              const SizedBox(height: 35),
+
+              const SizedBox(height: 5),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -161,7 +159,7 @@ class _GameDashboardScreenState extends State<GameDashboardScreen> {
                   )
                 ],
               ),
-              const SizedBox(height: 35),
+              const SizedBox(height: 10),
               Column(
                 children: events
                     .where(
@@ -222,12 +220,12 @@ class _GameDashboardAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      toolbarHeight: 70,
+      toolbarHeight: 80,
       backgroundColor: Colors.white,
       automaticallyImplyLeading: false,
       titleSpacing: 2,
       title: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -318,7 +316,7 @@ class _HeroBanner extends StatelessWidget {
     return Container(
       height: 80,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         child: Image.asset(
           'assets/match_banner1.png',
           height: 100,
@@ -344,7 +342,7 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: GoogleFonts.poppins(
-              fontSize: 16,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               color: Color(0xFF09580C),
             ),
@@ -369,76 +367,152 @@ class _CategoryChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 75,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        itemCount: events.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final event = events[index];
-          final selected = event.id == selectedId;
-          final iconAsset = event.icon ?? 'assets/icons/game_logo.png';
+    // Split events into two rows
+    final firstRowEvents = <GameEvent>[];
+    final secondRowEvents = <GameEvent>[];
+    
+    for (int i = 0; i < events.length; i++) {
+      if (i % 2 == 0) {
+        firstRowEvents.add(events[i]);
+      } else {
+        secondRowEvents.add(events[i]);
+      }
+    }
 
-          return GestureDetector(
-            onTap: () => onSelected(selected ? null : event.id),
-            child: Material(
-              elevation: selected ? 6 : 2, // Material elevation
-              shadowColor: Colors.black.withOpacity(0.2),
+    return SizedBox(
+      width: double.infinity,
+      height: 130, // Increased height for two rows
+      child: Column(
+        children: [
+          // First Row - Horizontally Scrollable
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 0),
+              itemCount: firstRowEvents.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final event = firstRowEvents[index];
+                return _buildCategoryChip(context, event, event.id == selectedId);
+              },
+            ),
+          ),
+          // Second Row - Horizontally Scrollable
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 0),
+              itemCount: secondRowEvents.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final event = secondRowEvents[index];
+                return _buildCategoryChip(context, event, event.id == selectedId);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip(BuildContext context, GameEvent event, bool selected) {
+    final iconAsset = event.icon ?? 'assets/icons/game_logo.png';
+    
+    return GestureDetector(
+      onTap: () => onSelected(selected ? null : event.id),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            margin: const EdgeInsets.symmetric(vertical: 3),
+            duration: const Duration(milliseconds: 180),
+            width: 150,
+            height: 70,// Fixed width for consistent card size
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4,),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: selected 
+                  ? [const Color(0xFFDFFFE8), const Color(0xFFE8F5E8)]
+                  : [const Color(0xFFF0FDF4), const Color(0xFFF4FFF5)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(10),
-              child: AnimatedContainer(
-                margin: EdgeInsets.symmetric(vertical: 8),
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
+              border: Border.all(
+                color: selected
+                    ? const Color(0xFF1B5E20)
+                    : const Color(0xFFE5E7EB),
+                width: selected ? 2 : 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFFDFFFE8)
-                      : const Color(0xFFF4FFF5),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: selected
-                        ? const Color(0xFF1B5E20)
-                        : Colors.transparent,
-                    width: selected ? 1.5 : 0.5,
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    event.match,
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: const Color(0xFF08570B),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                Container(
+                  padding: EdgeInsets.fromLTRB(0, 5, 0, 0),
+                  child: Image.asset(
+                    iconAsset,
+                    height: 30,
+                    width: 30,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Icon(
+                      Icons.sports_cricket,
+                      size: 20,
+                      color: Color(0xFF08570B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // LIVE badge positioned at the top of the chip
+          if (selected)
+            Positioned(
+              top: -5,
+              right: 2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF3B30),
+                  borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.grey,
+                      color: Colors.black.withOpacity(0.15),
                       blurRadius: 4,
-                      offset: const Offset(0, 3),
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      event.match,
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: const Color(0xFF08570B),
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Container(
-                      child: Image.asset(
-                        iconAsset,
-                        height: 25,
-                        width: 25,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  'LIVE',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
-          );
-        },
+        ],
       ),
     );
   }
@@ -577,9 +651,10 @@ class _GameEventCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            '${event.traders} Traders',
+                            '${event.traders} Trades',
                             style: GoogleFonts.poppins(
                               fontSize: 12,
+                              fontWeight: FontWeight.w500,
                               color: const Color(0xFF09580C),
                             ),
                           ),

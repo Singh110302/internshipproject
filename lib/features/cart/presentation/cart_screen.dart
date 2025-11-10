@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
 import '../../../core/state/app_state.dart';
 import '../../address/data/providers/address_service.dart';
 import '../../profile/presentation/Address/address_list_screen.dart';
@@ -350,17 +349,17 @@ class _AddressCard extends StatelessWidget {
           color: Colors.grey.shade400,
           width: 1,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
           Expanded(
             child: Text(
               address,
-              style: GoogleFonts.poppins(fontSize: 14, color: Colors.black87),
+              style: GoogleFonts.poppins(fontSize: 12, color: Colors.black87,fontWeight: FontWeight.w500),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           GestureDetector(
             onTap: () async {
               // Ensure addresses are loaded before navigating
@@ -416,16 +415,16 @@ class _AddressCard extends StatelessWidget {
               }
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal:6, vertical: 10),
               decoration: BoxDecoration(
                 color: Color(0xFF09580C),
-                borderRadius: BorderRadius.circular(17),
+                borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: Colors.grey.shade400),
               ),
               child: Text(
-                selectedAddress == null ? 'Select' : 'Change',
+                selectedAddress == null ? 'Select' : 'Change address',
                 style: GoogleFonts.poppins(
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
                 ),
@@ -453,7 +452,7 @@ class _CartItemTile extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 1),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -475,7 +474,7 @@ class _CartItemTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 width: 85,
-                height: 40,
+                height: 20,
                 color: Colors.grey.shade200,
                 child: Image.asset(
                   product.image,
@@ -487,7 +486,7 @@ class _CartItemTile extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
 
             // 🧾 Product Details
             Expanded(
@@ -514,32 +513,36 @@ class _CartItemTile extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 2),
                   
-                  // Brand name
-                  Text(
-                    product.brandName,
-                    style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      color: Colors.grey[600],
-                    ),
+                  // ⭐ Rating
+                  Row(
+                    children: [
+                      const Icon(Icons.star, size: 16, color: Colors.amber),
+                      const SizedBox(width: 3),
+                      Text(
+                        '4.5 (2,500)', // Default rating - you can make this dynamic from product data
+                        style: GoogleFonts.poppins(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ],
                   ),
-
-                  const SizedBox(height: 2),
-
+                  const SizedBox(height: 6),
                   // 🛒 Quantity
                   Text(
                     'Quantity : ${item.quantity}',
                     style: GoogleFonts.poppins(
-                      fontSize: 10,
-                      color: Colors.black87,
+                      fontSize: 11,
+                      color: Colors.black,
+                      fontWeight: FontWeight.w600
                     ),
                   ),
 
                   const SizedBox(height: 2),
-
-                  // 💰 Price Row
+                  // 💰 Price Row with Quantity Controls
                   Row(
                     children: [
                       Flexible(
@@ -548,8 +551,8 @@ class _CartItemTile extends StatelessWidget {
                           children: [
                             Image.asset(
                               'assets/icons/prontow_coin.png',
-                              height: 14,
-                              width: 14,
+                              height: 16,
+                              width: 16,
                             ),
                             const SizedBox(width: 3),
                             Flexible(
@@ -566,24 +569,23 @@ class _CartItemTile extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Image.asset(
                               'assets/icons/prontow_coin.png',
-                              height: 13,
-                              width: 13,
-                              color: Colors.grey,
+                              height: 14,
+                              width: 14,
                             ),
-                            const SizedBox(width: 2),
+                            const SizedBox(width: 1),
                             Flexible(
                               child: Text(
                                 mrpText,
                                 style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  color: Colors.grey,
+                                  fontSize: 12,
+                                  color: Colors.black,
                                   decoration: TextDecoration.lineThrough,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -592,98 +594,96 @@ class _CartItemTile extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (discountPercentage > 0) ...[
-                        const SizedBox(width: 5),
+
+                        const SizedBox(width: 8),
                         Flexible(
                           child: Text(
                             '${discountPercentage}% off',
                             style: GoogleFonts.poppins(
                               fontSize: 10,
-                              color: Colors.grey[700],
+                              color: Colors.black,
                               fontWeight: FontWeight.w500,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                  
-                  // ➕➖ Quantity Control Buttons
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF09580C),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFF09580C)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _QuantityButton(
-                          icon: Icons.remove,
-                          onTap: item.quantity > 1
-                              ? () async {
-                                  try {
-                                    await context.read<CartService>().decrementItem(item.id);
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'Failed to update quantity: ${e.toString()}',
-                                            style: GoogleFonts.poppins(),
-                                          ),
-                                          backgroundColor: Colors.red,
-                                          duration: const Duration(seconds: 3),
+                      SizedBox(width: 40),
+                      // ➕➖ Quantity Control Buttons at the end of price row
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF09580C),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: const Color(0xFF09580C)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _QuantityButton(
+                              icon: Icons.remove,
+                              onTap: item.quantity > 1
+                                  ? () async {
+                                try {
+                                  await context.read<CartService>().decrementItem(item.id);
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Failed to update quantity: ${e.toString()}',
+                                          style: GoogleFonts.poppins(),
                                         ),
-                                      );
-                                    }
+                                        backgroundColor: Colors.red,
+                                        duration: const Duration(seconds: 3),
+                                      ),
+                                    );
                                   }
                                 }
-                              : null,
-                          size: 14,
-                          padding: 2,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            item.quantity.toString(),
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 10,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        _QuantityButton(
-                          icon: Icons.add,
-                          onTap: () async {
-                            try {
-                              await cartService.incrementItem(item.id);
-                            } catch (e) {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      'Failed to update quantity: ${e.toString()}',
-                                      style: GoogleFonts.poppins(),
-                                    ),
-                                    backgroundColor: Colors.red,
-                                    duration: const Duration(seconds: 3),
-                                  ),
-                                );
                               }
-                            }
-                          },
-                          size: 14,
-                          padding: 2,
+                                  : null,
+                              size: 14,
+                              padding: 2,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                item.quantity.toString(),
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 10,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            _QuantityButton(
+                              icon: Icons.add,
+                              onTap: () async {
+                                try {
+                                  await cartService.incrementItem(item.id);
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Failed to update quantity: ${e.toString()}',
+                                          style: GoogleFonts.poppins(),
+                                        ),
+                                        backgroundColor: Colors.red,
+                                        duration: const Duration(seconds: 3),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                              size: 14,
+                              padding: 2,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -710,7 +710,7 @@ class _QuantityButton extends StatelessWidget {
   const _QuantityButton({
     required this.icon,
     this.onTap,
-    this.size = 8,
+    this.size = 6,
     this.padding = 4,
   });
 
@@ -722,13 +722,13 @@ class _QuantityButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: onTap == null ? Colors.grey.shade200 : const Color(0xFF09580C),
+          color: onTap == null ? Color(0xFF09580C) : const Color(0xFF09580C),
           borderRadius: BorderRadius.circular(30),
         ),
         child: Icon(
           icon,
           size: 16,
-          color: onTap == null ? Colors.grey : Colors.white,
+          color: onTap == null ? Colors.white : Colors.white,
         ),
       ),
     );

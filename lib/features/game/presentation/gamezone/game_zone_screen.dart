@@ -49,8 +49,8 @@ class GameZoneScreen extends StatelessWidget {
 
           // Green Welcome Banner
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            padding: const EdgeInsets.symmetric(vertical: 22),
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
@@ -94,9 +94,9 @@ class GameZoneScreen extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
                 // Spin The Wheel
@@ -113,7 +113,7 @@ class GameZoneScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 18),
                 // Opin.io
                 Expanded(
                   child: GestureDetector(
@@ -133,38 +133,38 @@ class GameZoneScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 24),
-
           // More Games Banner
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Container(
               decoration: BoxDecoration(
                 color: const Color(0xFF1DA458),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(14),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 14),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                   Text(
                     'More Games',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                    style:GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
                       color: Colors.white,
-                      fontSize: 17,
+                      fontSize: 16,
                     ),
                   ),
                   Row(
-                    children: const [
+                    children: [
                       Text(
                         'Coming Soon',
-                        style: TextStyle(
+                        style: GoogleFonts.poppins(
                           color: Colors.white,
-                          fontSize: 16,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(Icons.arrow_right_alt, color: Colors.white, size: 23),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_right_alt, color: Colors.white, size: 24),
                     ],
                   ),
                 ],
@@ -189,27 +189,27 @@ class _GameFeatureCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 140,
+      height: 135,
       decoration: BoxDecoration(
         color: const Color(0xFF53BD72),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Image.asset(
             asset,
-            width: 64,
-            height: 64,
+            width: 60,
+            height: 60,
             fit: BoxFit.contain,
           ),
           const SizedBox(height: 12),
           Text(
             label,
             style: GoogleFonts.poppins(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
               color: Colors.white,
-              fontSize: 16,
+              fontSize: 15,
             ),
           ),
         ],

@@ -1,35 +1,231 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/custom_spin_wheel.dart';
 
 int userTokens = 218;
 
-class SpinWinScreen extends StatelessWidget {
+class SpinWinScreen extends StatefulWidget {
   const SpinWinScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final tokensController = TextEditingController();
+  State<SpinWinScreen> createState() => _SpinWinScreenState();
+}
 
+class _SpinWinScreenState extends State<SpinWinScreen>
+    with SingleTickerProviderStateMixin {
+  final tokensController = TextEditingController();
+  late AnimationController _controller;
+  late Animation<double> _animation;
+  double _angle = 0;
+  bool isSpinning = false;
+
+  // Define wheel segments - 7 parts in random order
+  final List<WheelSegment> wheelSegments = [
+    WheelSegment(
+      label: '85%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFF795548), // Brown
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 85,
+      gameTokenText: '+15%\nGame Tokens',
+      gameTokenIcon: 'assets/g_logo2.png',
+    ),
+    WheelSegment(
+      label: '100%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFF4CAF50), // Green
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 100,
+    ),
+    WheelSegment(
+      label: '90%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFFFF5722), // Orange
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 90,
+      gameTokenText: '+10%\nGame Tokens',
+      gameTokenIcon: 'assets/g_logo2.png',
+    ),
+    WheelSegment(
+      label: '100%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFF1565C0), // Blue
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 100,
+    ),
+    WheelSegment(
+      label: '80%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFF212121), // Dark
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 80,
+      gameTokenText: '+20%\nGame Tokens',
+      gameTokenIcon: 'assets/g_logo2.png',
+    ),
+    WheelSegment(
+      label: '95%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFF7B1FA2), // Purple
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 95,
+      gameTokenText: '+5%\nGame Tokens',
+      gameTokenIcon: 'assets/g_logo2.png',
+    ),
+    WheelSegment(
+      label: '100%',
+      subLabel: 'Cash Winnings',
+      backgroundColor: Color(0xFF2E7D32), // Dark green
+      textColor: Colors.white,
+      assetIcon: 'assets/money.png',
+      value: 100,
+    ),
+  ];
+  
+  String resultMessage = 'Spin to see your reward!';
+  WheelSegment? lastWinningSegment;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 5),
+      vsync: this,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    tokensController.dispose();
+    super.dispose();
+  }
+
+  void spinWheel() {
+    if (isSpinning) return;
+
+    final tokensText = tokensController.text.trim();
+    if (tokensText.isEmpty || int.tryParse(tokensText) == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please enter a valid number of tokens')),
+      );
+      return;
+    }
+
+    final tokens = int.parse(tokensText);
+    if (tokens <= 0 || tokens > userTokens) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Invalid token amount')),
+      );
+      return;
+    }
+
+    setState(() {
+      isSpinning = true;
+      resultMessage = 'Spinning...';
+    });
+
+    final random = Random();
+    
+    // Calculate segment angle
+    final segmentAngle = (2 * pi) / wheelSegments.length;
+    
+    // Choose a random segment to land on
+    final randomSegmentIndex = random.nextInt(wheelSegments.length);
+    
+    // Calculate the angle to the center of the chosen segment
+    final targetSegmentCenter = (randomSegmentIndex * segmentAngle) + (segmentAngle / 2);
+    
+    // Generate extra rotations for visual effect
+    final extraRotations = 5 + random.nextDouble() * 5; // 5-10 full rotations
+    
+    // Calculate total rotation to land exactly at segment center
+    final totalRotation = (extraRotations * 2 * pi) - targetSegmentCenter;
+
+    _animation = Tween<double>(
+      begin: _angle,
+      end: _angle + totalRotation,
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    ));
+
+    _controller.forward(from: 0);
+
+    _animation.addListener(() {
+      setState(() {
+        _angle = _animation.value;
+      });
+    });
+
+    // Listen for animation completion
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        // Get the actual winning segment based on where the wheel stopped
+        final actualWinningSegment = getCurrentWinningSegment();
+        
+        setState(() {
+          isSpinning = false;
+          lastWinningSegment = actualWinningSegment;
+          
+          if (actualWinningSegment.subLabel.contains('Cash')) {
+            final winAmount = (tokens * actualWinningSegment.value / 100).round();
+            resultMessage = '🎉 You won ${actualWinningSegment.label} Cash Winnings!\nYou earned $winAmount coins!';
+            userTokens += winAmount;
+          } else {
+            final tokenAmount = (tokens * actualWinningSegment.value / 100).round();
+            resultMessage = '⭐ You won ${actualWinningSegment.label} Game Tokens!\nYou earned $tokenAmount tokens!';
+            userTokens += tokenAmount;
+          }
+        });
+        
+        // Deduct the spin cost
+        userTokens -= tokens;
+        tokensController.clear();
+      }
+    });
+  }
+
+  WheelSegment getCurrentWinningSegment() {
+    // Calculate which segment is currently at the top (where the pointer is pointing)
+    final normalizedAngle = (_angle % (2 * pi) + 2 * pi) % (2 * pi);
+    final segmentAngle = (2 * pi) / wheelSegments.length;
+    
+    // Since the wheel now always stops at segment centers, we can be more precise
+    // Calculate which segment is at the top pointer position
+    final segmentIndex = ((2 * pi - normalizedAngle) / segmentAngle).round() % wheelSegments.length;
+    
+    return wheelSegments[segmentIndex];
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       extendBodyBehindAppBar: true,
-      backgroundColor:Color(0xFF2399F3),
+      backgroundColor: const Color(0xFF2399F3),
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(72),
+        preferredSize: const Size.fromHeight(72),
         child: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading:Padding(
-              padding: const EdgeInsets.only(left: 12.0, top: 8.0, bottom: 8.0),
-              child: Container(
-               decoration: BoxDecoration(
-                 color: Colors.white,
-                 shape: BoxShape.circle,
-             ),
-            child: IconButton(
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.black),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-    )
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 12.0, top: 8.0, bottom: 8.0),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.black),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
           ),
           title: const Text(
             'SPIN & WIN',
@@ -43,7 +239,7 @@ class SpinWinScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.grey.shade300, width: 1), // optional
+                border: Border.all(color: Colors.grey.shade300, width: 1),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.05),
@@ -64,89 +260,119 @@ class SpinWinScreen extends StatelessWidget {
                       fontSize: 17,
                     ),
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                 ],
               ),
             )
-
           ],
         ),
       ),
       body: Stack(
         children: [
           Positioned.fill(
-          child: Image.asset(
-            'assets/game/spin_bg.png',
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(color: Color(0xFF2399F3)),
+            child: Image.asset(
+              'assets/game/spin_bg.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  Container(color: const Color(0xFF2399F3)),
+            ),
           ),
-      ),
           SafeArea(
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Background image section - make it flexible
-                  Container(
-                    height: MediaQuery.of(context).size.height * 0.00,
-                    width: double.infinity,
-                    child: Image.asset(
-                      'assets/game/spin_bg.png',
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          height: MediaQuery.of(context).size.height * 0.2,
-                        );
-                      },
-                    ),
-                  ),
+                  const SizedBox(height: 20),
 
+                  // Custom Spin Wheel with Pointer
                   Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * 1.0,
-                        maxHeight: MediaQuery.of(context).size.height * 0.38,
-                      ),
-                      child: AspectRatio(
-                        aspectRatio: 1.3,
-                        child: Image.asset(
-                          'assets/game/spin.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Custom Wheel
+                        AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, child) {
+                            return CustomSpinWheel(
+                              size: MediaQuery.of(context).size.width * 0.8,
+                              segments: wheelSegments,
+                              onSpinComplete: (segment) {},
+                              isSpinning: isSpinning,
+                              currentAngle: _angle,
                             );
                           },
                         ),
-                      ),
+
+                        // Winning Pointer at the top - determines the winning segment
+                        Positioned(
+                          top: 4,
+                          child: Container(
+                            width: 0,
+                            height: 0,
+                            child: CustomPaint(
+                              painter: WinningPointerPainter(),
+                              size: Size(40, 50),
+                            ),
+                          ),
+                        ),
+                        
+                        // Pointer label for clarity
+                        Positioned(
+                          top: -25,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.red,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.3),
+                                  blurRadius: 4,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              'WIN',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+
+                  const SizedBox(height: 20),
 
                   // Instructions text
                   Text(
                     'How Many Winning Tokens Would You Like\nTo Use For This Spin?',
                     style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                     textAlign: TextAlign.center,
                   ),
 
                   // Token input field
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 2),
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 2),
                     child: TextField(
                       controller: tokensController,
                       textInputAction: TextInputAction.done,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: Colors.lightBlue,
+                        fillColor: Colors.lightBlue.shade100,
+                        hintText: 'Enter tokens',
                         hintStyle: const TextStyle(color: Colors.black54),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 2),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(2),
                           borderSide: BorderSide.none,
@@ -156,45 +382,33 @@ class SpinWinScreen extends StatelessWidget {
                   ),
 
                   // Spin button
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent, // For transparent bg if the icon has colors
-                      elevation: 0, // Remove shadow if you want just the image
-                      shape: CircleBorder(), // Set to 0 for image-only with no button padding
-                    ),
-                    onPressed: () {
-                      // Implement spin logic
-                    },
-                    child: Ink(
-                      decoration: BoxDecoration(
+                  GestureDetector(
+                    onTap: isSpinning ? null : spinWheel,
+                    child: Container(
+                      width: 160,
+                      height: 160,
+                      decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        // Optionally add a shadow/border here if you wish
                       ),
-                      child: Container(
-                        width: 180, // Set width/height as needed for your asset
-                        height:180,
-                        alignment: Alignment.center,
-                        child: Image.asset(
-                          'assets/game/spin_btn.png', // <-- Your spin button image asset
-                          width: 180,
-                          height: 180,
-                        ),
+                      child: Image.asset(
+                        'assets/game/spin_btn.png',
+                        fit: BoxFit.cover,
                       ),
                     ),
                   ),
 
+                  const SizedBox(height: 20),
+
                   // Results/Message Box
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 22),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 0, horizontal: 22),
                     child: Container(
                       width: 340,
-                      constraints: BoxConstraints(
-                        minHeight: 180,
-                        maxHeight: 180,
-                      ),
+                      height: 120,
                       decoration: BoxDecoration(
-                        color: Color(0xFFE9FDEA),
-                        borderRadius: BorderRadius.circular(2),
+                        color: const Color(0xFFE9FDEA),
+                        borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black26.withOpacity(0.07),
@@ -203,20 +417,17 @@ class SpinWinScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Center(
+                      child: Center(
                         child: Text(
-                          '',
-                          style: TextStyle(
+                          resultMessage,
+                          style: const TextStyle(
                               color: Colors.black87,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w500
-                          ),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
                   ),
-
-                  // Extra bottom padding for safe area
                 ],
               ),
             ),

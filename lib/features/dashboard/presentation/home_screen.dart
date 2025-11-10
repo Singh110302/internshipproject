@@ -176,8 +176,14 @@ class _HomeScreenState extends State<HomeScreen> {
       required String imageAsset, 
       required Color backgroundColor,
       required CatalogCategory category,
+      bool isSelected,
     }) buildCategoryCard,
-  ) {
+    CatalogCategory? selectedCategory,
+  )
+
+  
+
+  {
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,15 +408,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         imageAsset: 'assets/books.png',
                         backgroundColor: Colors.transparent,
                         category: CatalogCategory.books,
+                        isSelected: selectedCategory == CatalogCategory.books,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 20),
                     Expanded(
                       child: buildCategoryCard(
                         title: 'STONES',
                         imageAsset: 'assets/gemstones.png',
                         backgroundColor: Colors.transparent,
                         category: CatalogCategory.stones,
+                        isSelected: selectedCategory == CatalogCategory.stones,
                       ),
                     ),
                   ],
@@ -670,7 +678,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildProductCard(BuildContext context, Map<String, dynamic> product, List<Map<String, dynamic>> allProducts) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double cardHeight = 150;
+        final double cardHeight = 160;
 
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
@@ -704,7 +712,7 @@ class _HomeScreenState extends State<HomeScreen> {
             }
           },
           child: Container(
-            width: 140,
+            width: 135,
             height: cardHeight,
             decoration: BoxDecoration(
               color: Colors.white,
@@ -925,6 +933,8 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
+  CatalogCategory? selectedCategory;
+
   @override
   void initState() {
     super.initState();
@@ -1052,6 +1062,7 @@ class _HomeTabState extends State<HomeTab> {
           context, 
           products,
           _buildCategoryCard,
+          selectedCategory,
         );
       },
     );
@@ -1063,54 +1074,129 @@ class _HomeTabState extends State<HomeTab> {
     required String imageAsset,
     required Color backgroundColor,
     required CatalogCategory category,
+    bool isSelected = false,
   }) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () {
+        setState(() {
+          selectedCategory = isSelected ? null : category;
+        });
         if (mounted) {
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => CategoryScreen(category: category)),
           );
         }
       },
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 64,
-              height: 64,
+      child: isSelected
+          ? // OUTER: Gradient border (only when selected)
+          Container(
               decoration: BoxDecoration(
-                color: backgroundColor,
-                borderRadius: BorderRadius.circular(14),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF44B6A5),
+                    Color(0xFFD9E6A1),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(13),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  imageAsset,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) {
-                    return const Icon(Icons.broken_image);
-                  },
+              padding: const EdgeInsets.all(0.8),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: backgroundColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          imageAsset,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) {
+                            return const Icon(Icons.broken_image, size: 24);
+                          },
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      title,
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                        fontSize: 12,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
+            )
+          : // Normal container (no gradient border when not selected)
+          Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: backgroundColor,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        imageAsset,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) {
+                          return const Icon(Icons.broken_image, size: 24);
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      fontSize: 12,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
+   );
   }
 }

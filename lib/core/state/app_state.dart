@@ -1,7 +1,10 @@
 import 'dart:collection';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import '../models/game_event.dart';
+import '../../features/game/data/services/orderbook_websocket_service.dart';
+import '../../features/game/data/models/orderbook_models.dart';
 
 enum CatalogCategory { books, stones }
 
@@ -206,6 +209,7 @@ class AppState extends ChangeNotifier {
     _seedGameData();
     _seedWalletTransactions();
     _seedNotifications();
+    _initializeOrderBookService();
   }
   String currentScreen = 'home';
 
@@ -262,6 +266,11 @@ class AppState extends ChangeNotifier {
   double _gameWalletDepositBalance = 200850.43;
   double _gameWalletWinningsBalance = 0;
   double _gameWalletPromotionalBalance = 16580;
+
+  // WebSocket service for real-time orderbook updates
+  final OrderBookWebSocketService _orderBookService = OrderBookWebSocketService();
+  StreamSubscription<OrderBookData>? _orderBookSubscription;
+  StreamSubscription<String>? _orderBookErrorSubscription;
 
   final Map<CatalogCategory, List<CatalogItem>> _catalogItems = {
     CatalogCategory.books: [
@@ -397,11 +406,56 @@ class AppState extends ChangeNotifier {
       UnmodifiableListView(_gameTransactions);
 
   UnmodifiableListView<GameOrderBookEntry> getOrderBookYes(String eventId) {
+    // First try to get real-time data from WebSocket service
+    final orderBookData = _orderBookService.getOrderBookData(eventId);
+    if (orderBookData != null) {
+      return UnmodifiableListView(
+        orderBookData.yesEntries.map((entry) => 
+          GameOrderBookEntry(price: entry.price, quantity: entry.quantity)
+        ).toList()
+      );
+    }
+    // Fallback to cached static data
     return UnmodifiableListView(_gameOrderBookYes[eventId] ?? const []);
   }
 
   UnmodifiableListView<GameOrderBookEntry> getOrderBookNo(String eventId) {
+    // First try to get real-time data from WebSocket service
+    final orderBookData = _orderBookService.getOrderBookData(eventId);
+    if (orderBookData != null) {
+      return UnmodifiableListView(
+        orderBookData.noEntries.map((entry) => 
+          GameOrderBookEntry(price: entry.price, quantity: entry.quantity)
+        ).toList()
+      );
+    }
+    // Fallback to cached static data
     return UnmodifiableListView(_gameOrderBookNo[eventId] ?? const []);
+  }
+
+  // WebSocket service getters and methods
+  OrderBookWebSocketService get orderBookService => _orderBookService;
+  WebSocketStatus get orderBookConnectionStatus => _orderBookService.status;
+  bool get isOrderBookConnected => _orderBookService.isConnected;
+
+  /// Subscribe to real-time orderbook updates for an event
+  Future<void> subscribeToOrderBook(String eventId) async {
+    try {
+      await _orderBookService.subscribeToEvent(eventId);
+      debugPrint('[AppState] Subscribed to orderbook for event: $eventId');
+    } catch (e) {
+      debugPrint('[AppState] Failed to subscribe to orderbook: $e');
+    }
+  }
+
+  /// Unsubscribe from real-time orderbook updates for an event
+  Future<void> unsubscribeFromOrderBook(String eventId) async {
+    try {
+      await _orderBookService.unsubscribeFromEvent(eventId);
+      debugPrint('[AppState] Unsubscribed from orderbook for event: $eventId');
+    } catch (e) {
+      debugPrint('[AppState] Failed to unsubscribe from orderbook: $e');
+    }
   }
 
   double get walletBalance => _walletBalance;
@@ -1115,6 +1169,43 @@ class AppState extends ChangeNotifier {
           isRead: true,
         ),
       ]);
+  }
+
+  /// Initialize WebSocket service for real-time orderbook updates
+  void _initializeOrderBookService() {
+    // Listen to orderbook updates
+    _orderBookSubscription = _orderBookService.orderBookStream.listen(
+      (orderBookData) {
+        debugPrint('[AppState] Received orderbook update for event: ${orderBookData.eventId}');
+        // Update UI by notifying listeners
+        notifyListeners();
+      },
+      onError: (error) {
+        debugPrint('[AppState] OrderBook stream error: $error');
+      },
+    );
+
+    // Listen to error updates
+    _orderBookErrorSubscription = _orderBookService.errorStream.listen(
+      (error) {
+        debugPrint('[AppState] OrderBook service error: $error');
+        // Handle error (could show snackbar, etc.)
+      },
+    );
+
+    // Auto-connect when service is initialized
+    _orderBookService.connect().catchError((error) {
+      debugPrint('[AppState] Failed to connect to orderbook service: $error');
+    });
+  }
+
+  @override
+  void dispose() {
+    // Clean up WebSocket connections
+    _orderBookSubscription?.cancel();
+    _orderBookErrorSubscription?.cancel();
+    _orderBookService.dispose();
+    super.dispose();
   }
 }
 

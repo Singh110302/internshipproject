@@ -130,6 +130,36 @@ class ApiService {
     }
   }
 
+  Future<dynamic> patch(String path, {Map<String, String>? headers, dynamic body}) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final combinedHeaders = {...defaultHeaders, ...?headers};
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    final sw = Stopwatch()..start();
+    try {
+      if (enableLogging) {
+        developer.log('API PATCH -> $uri', name: 'ApiService');
+        developer.log('Headers: ${jsonEncode(combinedHeaders)}', name: 'ApiService');
+        developer.log('Body: ${encodedBody ?? '<empty>'}', name: 'ApiService');
+      }
+      final response = await http.patch(
+        uri,
+        headers: combinedHeaders,
+        body: encodedBody,
+      );
+      sw.stop();
+      if (enableLogging) {
+        developer.log('Response (${sw.elapsedMilliseconds}ms) [${response.statusCode}]: ${response.body}', name: 'ApiService');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      sw.stop();
+      if (enableLogging) {
+        developer.log('PATCH ERROR (${sw.elapsedMilliseconds}ms): $e', name: 'ApiService', error: e, stackTrace: st);
+      }
+      rethrow;
+    }
+  }
+
   dynamic _handleResponse(http.Response response) {
     final status = response.statusCode;
     

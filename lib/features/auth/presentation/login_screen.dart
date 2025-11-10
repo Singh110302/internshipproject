@@ -16,8 +16,8 @@ const Color _buttonGreen = Color(0xFF1E7A2C);
 const Color _buttonShadow = Color(0x331E7A2C);
 const Color _textFieldBorder = Color(0xFF0E5B3F);
 const Color _textFieldFill = Color(0x33FFFFFF);
-const Color _referralPanel = Color(0xFF2F8462);
-const Color _referralBanner = Color(0xFF8BD2A5);
+const Color _referralPanel = Color(0xFF119D82);
+const Color _referralBanner = Color(0xFF69CA6D);
 const Color _curveStroke = Color(0xFFE07C44);
 
 class LoginScreen extends StatefulWidget {
@@ -31,7 +31,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _referralController = TextEditingController();
   late final TapGestureRecognizer _termsTap;
   late final TapGestureRecognizer _privacyTap;
-  bool _showReferralForm = false;
   String? _appliedReferralCode;
 
   @override
@@ -51,9 +50,111 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _toggleReferralForm() {
     FocusScope.of(context).unfocus();
-    setState(() {
-      _showReferralForm = !_showReferralForm;
-    });
+    _showReferralModal();
+  }
+
+  void _showReferralModal() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (BuildContext context) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.42,
+          decoration: BoxDecoration(
+            color: _referralPanel,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20,30,20,50),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          'Referral Code',
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        child: Image.asset('assets/icons/close_icon.png',height: 40,width: 40,),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 74),
+                Text(
+                  'Enter Your Referral Code',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _referralController,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    color: Colors.black87,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Color(0xFFA8DBD1),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    ),
+
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      _applyReferralCode();
+                      Navigator.of(context).pop();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1B5E20),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(32),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      'Apply',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _applyReferralCode() {
@@ -70,7 +171,6 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
     setState(() {
       _appliedReferralCode = code.toUpperCase();
-      _showReferralForm = false;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -86,7 +186,6 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _appliedReferralCode = null;
       _referralController.clear();
-      _showReferralForm = false;
     });
   }
 
@@ -325,218 +424,74 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 60),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 250),
-                                switchInCurve: Curves.easeOut,
-                                switchOutCurve: Curves.easeIn,
-                                child: _appliedReferralCode != null
-                                    ? Container(
-                                        key: const ValueKey('referral-banner'),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal:6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _referralBanner,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Center(
-                                                child: Text(
-                                                  'Referral code "${_appliedReferralCode!}" applied.',
-                                                  style: GoogleFonts.roboto(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: Colors.black87,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            IconButton(
-                                              onPressed: _clearReferralCode,
-                                              icon: const Icon(
-                                                Icons.close,
-                                                size: 16,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : _showReferralForm
-                                    ? Container(
-                                        key: const ValueKey('referral-form'),
-                                        padding: const EdgeInsets.fromLTRB(
-                                          20,
-                                          20,
-                                          20,
-                                          24,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _referralPanel,
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    'Referral Code',
-                                                    style: GoogleFonts.poppins(
-                                                      fontSize: 18,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: Colors.white,
-                                                    ),
-                                                  ),
-                                                ),
-                                                InkWell(
-                                                  onTap: _toggleReferralForm,
-                                                  customBorder:
-                                                      const CircleBorder(),
-                                                  child: Container(
-                                                    decoration:
-                                                        const BoxDecoration(
-                                                          color: Colors.white24,
-                                                          shape:
-                                                              BoxShape.circle,
-                                                        ),
-                                                    padding:
-                                                        const EdgeInsets.all(6),
-                                                    child: const Icon(
-                                                      Icons.close,
-                                                      size: 18,
-                                                      color: Colors.white,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 12),
-                                            Text(
-                                              'Enter Your Referral Code',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 13,
-                                                color: Colors.white.withOpacity(
-                                                  0.85,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 10),
-                                            TextField(
-                                              controller: _referralController,
-                                              textCapitalization:
-                                                  TextCapitalization.characters,
-                                              decoration: InputDecoration(
-                                                filled: true,
-                                                fillColor: Colors.white70,
-                                                border: OutlineInputBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(14),
-                                                  borderSide: const BorderSide(
-                                                    color: Colors.white38,
-                                                  ),
-                                                ),
-                                                enabledBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            14,
-                                                          ),
-                                                      borderSide:
-                                                          const BorderSide(
-                                                            color:
-                                                                Colors.white24,
-                                                          ),
-                                                    ),
-                                                focusedBorder:
-                                                    OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            14,
-                                                          ),
-                                                      borderSide:
-                                                          const BorderSide(
-                                                            color: Colors.white,
-                                                          ),
-                                                    ),
-                                              ),
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 15,
-                                                color: Colors.white,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 18),
-                                            SizedBox(
-                                              width: double.infinity,
-                                              child: ElevatedButton(
-                                                onPressed: _applyReferralCode,
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: _buttonGreen,
-                                                  foregroundColor:Colors.white,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        vertical: 15,
-                                                      ),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          30,
-                                                        ),
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  'Apply',
-                                                  style: GoogleFonts.poppins(
-                                                    fontSize: 18,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : Padding(
-                                        key: const ValueKey(
-                                          'apply-referral-button',
-                                        ),
-                                        padding: const EdgeInsets.only(
-                                          bottom: 30,
-                                        ),
-                                        child: ElevatedButton(
-                                          onPressed: _toggleReferralForm,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: _buttonGreen,
-                                            foregroundColor: _buttonGreen,
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 12,horizontal: 30
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              side: BorderSide(
-                                                color: _buttonGreen.withOpacity(
-                                                  0.8,
-                                                ),
-                                                width: 1.8,
-                                              ),
-                                            ),
-                                            elevation: 0,
-                                          ),
+                              // Applied referral code banner
+                              if (_appliedReferralCode != null)
+                                Container(
+                                  height: 34,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _referralBanner,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Center(
                                           child: Text(
-                                            'Apply Referral Code',
+                                            'Referral code "${_appliedReferralCode!}" applied.',
                                             style: GoogleFonts.roboto(
-                                              fontSize: 18,
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w600,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                              color: Color(0xFF09580C),
                                             ),
                                           ),
                                         ),
                                       ),
-                              ),
+                                      IconButton(
+                                        onPressed: _clearReferralCode,
+                                        icon: const Icon(
+                                          Icons.close,
+                                          size: 16,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              // Referral button
+                              if (_appliedReferralCode == null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: ElevatedButton(
+                                    onPressed: _toggleReferralForm,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _buttonGreen,
+                                      foregroundColor: _buttonGreen,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                        horizontal: 30,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        side: BorderSide(
+                                          color: _buttonGreen.withOpacity(0.8),
+                                          width: 1.8,
+                                        ),
+                                      ),
+                                      elevation: 0,
+                                    ),
+                                    child: Text(
+                                      'Apply Referral Code',
+                                      style: GoogleFonts.roboto(
+                                        fontSize: 18,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               const SizedBox(height: 10),
                             ],
                           );

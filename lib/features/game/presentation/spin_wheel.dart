@@ -91,7 +91,7 @@ class SpinWinScreen extends StatelessWidget {
                         maxHeight: MediaQuery.of(context).size.height * 0.38,
                       ),
                       child: AspectRatio(
-                        aspectRatio: 1.3,
+                        aspectRatio: 1.0,
                         child: Image.asset(
                           'assets/game/spin.png',
                           fit: BoxFit.contain,

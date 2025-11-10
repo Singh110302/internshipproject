@@ -25,7 +25,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
     'Usage / Purpose',
     'Cover Type',
   ];
-
   late String _selectedFilter;
 
   @override
@@ -59,14 +58,14 @@ class _CategoryScreenState extends State<CategoryScreen> {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(10.0),
+              padding: const EdgeInsets.all(20.0),
               child: GridView.builder(
                 itemCount: subcategories.length,
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 220, // auto responsive
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 0.75,
+                  childAspectRatio: 0.85,
                 ),
                 itemBuilder: (context, index) {
                   final subcategory = subcategories[index];
@@ -102,6 +101,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
     }
   }
 
+///Category Options
   Map<String, List<_Subcategory>> _subcategoryOptions(
     CatalogCategory category,
   ) {
@@ -134,7 +134,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
         ],
       };
     }
-
     return <String, List<_Subcategory>>{
       'Size': const <_Subcategory>[
         _Subcategory(title: 'Small Gems', image: 'assets/gems/gem1.png'),
@@ -180,11 +179,11 @@ class CategoryListingScreen extends StatefulWidget {
 
 class _CategoryListingScreenState extends State<CategoryListingScreen> {
   static const List<String> _filters = _CategoryScreenState._filters;
-  static const List<_ChipAction> _chipActions = <_ChipAction>[
-    _ChipAction(label: 'Filters', icon: Icons.tune_rounded),
-    _ChipAction(label: 'Sorted', icon: Icons.sort_rounded),
-    _ChipAction(label: 'Brands'),
-    _ChipAction(label: 'Price'),
+  static final List<_ChipAction> _chipActions = <_ChipAction>[
+    const _ChipAction(label:'', icon: Icons.tune_rounded),
+    const _ChipAction(label: 'sorted', assetIconPath: 'assets/icons/sort.png'),
+    const _ChipAction(label: 'Brands'),
+    const _ChipAction(label: 'Price'),
   ];
 
   late String _selectedFilter;
@@ -222,6 +221,8 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(height: 10),
+
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -289,10 +290,10 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                         return GridView.builder(
                           itemCount: products.length,
                           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 230, // responsive
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: 0.60,
+                            maxCrossAxisExtent: 160, // responsive
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 0.75,
                           ),
                           itemBuilder: (context, index) {
                             final product = products[index];
@@ -316,11 +317,18 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
 }
 
 /// PRODUCT CARD
-class _ListingProductCard extends StatelessWidget {
+class _ListingProductCard extends StatefulWidget {
   const _ListingProductCard({required this.item, required this.allItems});
 
   final Product item;
   final List<Product> allItems;
+
+  @override
+  State<_ListingProductCard> createState() => _ListingProductCardState();
+}
+
+class _ListingProductCardState extends State<_ListingProductCard> {
+  bool _isLiked = false;
 
   String _formatDiscountLabel(Product product) {
     final label = product.discount.trim();
@@ -363,13 +371,9 @@ class _ListingProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.read<AppState>();
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double cardHeight = constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : 300;
+        final double cardHeight = 120;
 
         double clampValue(double value, double min, double max) {
           if (value < min) return min;
@@ -378,31 +382,21 @@ class _ListingProductCard extends StatelessWidget {
         }
 
         final double imageHeight = clampValue(
-          cardHeight * 0.44,
-          cardHeight * 0.31,
-          cardHeight * 0.55,
+          cardHeight * 0.45,
+          85,
+          85,
         );
-        final double badgeOffset = clampValue(imageHeight * 0.1, 4, 14);
-        final double contentTopPadding = clampValue(cardHeight * 0.02, 4, 18);
-        final double spacingScale = clampValue(cardHeight / 300, 0.6, 1.0);
-        final double textScale = clampValue(cardHeight / 300, 0.65, 1.0);
-        final double buttonBottomPadding = clampValue(
-          cardHeight * 0.025,
-          4,
-          16,
-        );
-        final double buttonVerticalPadding = clampValue(
-          cardHeight * 0.02,
-          4,
-          10,
-        );
+        final double contentTopPadding = clampValue(cardHeight * 0.02, 2, 4);
+        final double spacingScale = clampValue(cardHeight / 200, 0.9, 0.9);
+        final double textScale = clampValue(cardHeight / 200, 0.7, 1.0);
+
 
         return InkWell(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
-            final productPayload = _buildProductPayload(item);
-            final relatedProducts = allItems
-                .where((other) => other.id != item.id)
+            final productPayload = _buildProductPayload(widget.item);
+            final relatedProducts = widget.allItems
+                .where((other) => other.id != widget.item.id)
                 .take(8)
                 .map(_buildProductPayload)
                 .toList();
@@ -416,230 +410,94 @@ class _ListingProductCard extends StatelessWidget {
               ),
             );
           },
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFFE0E0E0), width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 🖼️ Image Section
-                SizedBox(
-                  height: imageHeight,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(22),
-                        ),
-                        child: Container(
-                          width: double.infinity,
-                          color: Colors.grey[200],
-                          child: Image.asset(
-                            'assets/notebook.png', // Use default image since Product model has image path
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: Colors.grey[200],
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.image_not_supported_outlined,
-                                color: Colors.black45,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // ⭐ Rating Badge (bottom-right)
-                      Positioned(
-                        bottom: badgeOffset,
-                        right: badgeOffset,
-                        child: Container(
-                          width: 44,
-                          height: 18,
-                          clipBehavior: Clip.antiAlias,
-                          decoration: const ShapeDecoration(
-                            color: Color(0xFFC7FFC9),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(6),
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.star,
-                                color: Color(0xFFFFC107),
-                                size: 14,
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                '4.5', // Default rating since Product model doesn't have rating
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12 * textScale,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+            child: Container(
+              width: 135,
+              height: cardHeight,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.grey.shade300, width: 1.3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.02),
+                    blurRadius: 6,
                   ),
-                ),
+                ],
+              ),
 
-                // 🧾 Product Info Section
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      12,
-                      contentTopPadding,
-                      12,
-                      buttonBottomPadding,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 🖼️ Image Section
+                  SizedBox(
+                    height: imageHeight,
+                    child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/icons/prontow_coin.png',
-                                  height: 14,
-                                  width: 14,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  item.mrp.toStringAsFixed(0),
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 14 * textScale,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF111111),
-                                  ),
-                                ),
-                              ],
+                        ClipRRect(
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(16),),
+                          child: Container(
+                            width: double.infinity,
+                            color: Colors.grey[200],
+                            child: Image.asset(
+                              'assets/notebook.png',
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: Colors.grey[200],
+                                alignment: Alignment.center,
+                                child: const Icon(Icons.image_not_supported_outlined, color: Colors.black45,),
+                              ),
                             ),
-                            SizedBox(width: 6 * spacingScale),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+                          ),
+                        ),
+
+                        // ⭐ Rating Badge (bottom-right)
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 38,
+                            height: 16,
+                            decoration: const ShapeDecoration(
+                              color: Color(0xFFC7FFC9),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.only(topLeft: Radius.circular(6),),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Image.asset(
-                                  'assets/icons/prontow_coin.png',
-                                  height: 13,
-                                  width: 13,
-                                  color: const Color(0xFF8A8A8A),
-                                ),
+                                const Icon(Icons.star, color: Color(0xFFFFC107), size: 13,),
                                 const SizedBox(width: 2),
                                 Text(
-                                  item.mrp.toStringAsFixed(0),
+                                  '4.5', // Default rating since Product model doesn't have rating
                                   style: GoogleFonts.poppins(
-                                    fontSize: 13 * textScale,
-                                    color: const Color(0xFF8A8A8A),
-                                    decoration: TextDecoration.lineThrough,
+                                    fontSize: 11 * textScale,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black,
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  item.discount.isNotEmpty ? item.discount : '20% off',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13 * textScale,
-                                    color: const Color(0xFF535353),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.productName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15 * textScale,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFF1C1C1C),
                           ),
                         ),
-                        const Spacer(),
-
-                        // 🛒 Add to Cart Button
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: () async {
-                              try {
-                                // Debug info
-                                debugPrint('Attempting to add item to cart: ${item.productName} (ID: ${item.id})');
-                                
-                                // Add to cart using CartService only
-                                await context.read<CartService>().addToCart(item.id.toString());
-                                
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('${item.productName} added to cart'),
-                                      duration: const Duration(seconds: 1),
-                                      backgroundColor: Colors.green,
-                                    ),
-                                  );
-                                }
-                              } catch (e) {
-                                // Show error message but don't fall back to local cart
-                                debugPrint('Failed to add item to cart: $e');
-                                
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('Failed to add to cart: ${e.toString()}'),
-                                      duration: const Duration(seconds: 2),
-                                      backgroundColor: Colors.red,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                }
-                              }
+                        
+                        Positioned(
+                          top: 1,
+                          right:1,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _isLiked = !_isLiked;
+                              });
                             },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF127432),
-                              foregroundColor: Colors.white,
-                              elevation: 5,
-                              padding: EdgeInsets.symmetric(
-                                vertical: buttonVerticalPadding,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                            ),
-                            child: Text(
-                              'Add to cart',
-                              style: GoogleFonts.poppins(
-                                fontSize: 15 * textScale,
-                                fontWeight: FontWeight.w600,
+                            child: Container(
+                              height: 36,
+                              width: 36,
+                              child: Icon(
+                                _isLiked ? Icons.favorite : Icons.favorite_border,
+                                color: _isLiked ? const Color(0xFFF31854) : Colors.grey.shade800,
+                                size: 20,
                               ),
                             ),
                           ),
@@ -647,11 +505,126 @@ class _ListingProductCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
-              ],
+
+                  // 🧾 Product Info Section
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(5, 5, 10, 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 6 * spacingScale,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset('assets/icons/prontow_coin.png', height: 13, width: 13),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    widget.item.mrp.toStringAsFixed(0),
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 14 * textScale,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF111111),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset('assets/icons/prontow_coin.png', height: 13, width: 13, color: const Color(0xFF8A8A8A)),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    widget.item.mrp.toStringAsFixed(0),
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13 * textScale,
+                                      color: const Color(0xFF8A8A8A),
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                widget.item.discount.isNotEmpty ? widget.item.discount : '20% off',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13 * textScale,
+                                  color: const Color(0xFF535353),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 3),
+                          Flexible(
+                            child: Text(
+                              widget.item.productName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 14 * textScale,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1C1C1C),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // 🛒 Add to Cart Button
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(10, 0, 10, 0),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          try {
+                            final productId = widget.item.id.toString();
+                            if (productId.isEmpty) throw Exception('Product ID missing');
+                            await context.read<CartService>().addToCart(productId);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${widget.item.productName} added to cart'),
+                                  duration: const Duration(seconds: 1),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Failed to add to cart: $e'),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF127432),
+                          foregroundColor: Colors.white,
+                          padding: EdgeInsets.symmetric(vertical:3),
+                          minimumSize: const Size(0, 30),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18)
+                          ),
+                          textStyle: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                        child: const Text('Add to cart'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
+          );
       },
     );
   }
@@ -669,15 +642,15 @@ class _SubcategoryCard extends StatelessWidget {
     return Material(
       color: Colors.white,
       elevation: 0,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Container(
-          margin: const EdgeInsets.only(top: 22),
+          margin: const EdgeInsets.only(top: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFE3E3E3), width: 1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color:  Colors.grey.shade300, width: 1.2),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x08000000),
@@ -686,44 +659,47 @@ class _SubcategoryCard extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(22),
-                  ),
-                  child: Image.asset(
-                    subcategory.image,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: Colors.grey[200],
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.image_not_supported_outlined),
+          child: Container(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(12),
+                    ),
+                    child: Image.asset(
+                      subcategory.image,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: Colors.grey[200],
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.image_not_supported_outlined),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(22),
+                Container(
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(22),
+                    ),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    subcategory.title,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF1C1C1C),
+                    ),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(
-                  subcategory.title,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1C1C1C),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -750,7 +726,7 @@ class _FilterRail extends StatelessWidget {
       shadowColor: Colors.black,
       color: Colors.white,
       child: Container(
-        width: 110,
+        width: 80,
         padding: const EdgeInsets.symmetric(vertical: 30),
         child: ListView(
           children: filters
@@ -804,11 +780,11 @@ class _FilterTile extends StatelessWidget {
               : const BorderRadius.horizontal(right: Radius.circular(16)),
         ),
         child: Align(
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.center,
           child: Text(
             title,
             style: GoogleFonts.poppins(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               color: const Color(0xFF1F2933),
             ),
@@ -883,25 +859,25 @@ class _ActionChipPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 13),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF0F9F57)),
+        border: Border.all(color: const Color(0xFF1A5A0A)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (action.icon != null) ...[
-            Icon(action.icon, size: 18, color: const Color(0xFF0F9F57)),
-            const SizedBox(width: 6),
+            Icon(action.icon, size: 18, color: const Color(0xFF1A5A0A)),
+            const SizedBox(width: 4),
           ],
           Text(
             action.label,
             style: GoogleFonts.poppins(
-              fontSize: 13,
+              fontSize: 10,
               fontWeight: FontWeight.w500,
-              color: const Color(0xFF0F9F57),
+              color: const Color(0xFF1A5A0A),
             ),
           ),
         ],
@@ -918,8 +894,19 @@ class _Subcategory {
 }
 
 class _ChipAction {
-  const _ChipAction({required this.label, this.icon});
+/// A private constructor for creating a chip action with customizable properties.
+///
+/// This constructor is used to create instances of chip actions that can include
+/// a label, an icon, or an asset icon path. The label is required, while the
+/// icon and asset icon path are optional.
+///
+/// Parameters:
+/// - [label]: The required text label for the chip action.
+/// - [icon]: An optional icon widget to display alongside the label.
+/// - [assetIconPath]: An optional path to an asset icon to display alongside the label.
+  const _ChipAction({required this.label, this.icon, this.assetIconPath});
 
   final String label;
   final IconData? icon;
+  final String? assetIconPath;
 }

@@ -77,7 +77,7 @@ class ProfileScreen extends StatelessWidget {
               onWalletTap: () {
                 Navigator.of(
                   context,
-                ).push(MaterialPageRoute(builder: (_) => const WalletScreen(sourceScreen: 'home')));
+                ).push(MaterialPageRoute(builder: (_) => const WalletScreen(sourceScreen: 'profile')));
               },
               onSupportTap: () {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -243,14 +243,16 @@ class _ProfileBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
+            const SizedBox(width: 5),
             Container(
               width: 60,
               height: 60,
+
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Colors.white.withOpacity(0.3),
-                  width: 2,
+                  width: 1,
                 ),
                 image: const DecorationImage(
                   image: AssetImage('assets/profile1.png'),
@@ -258,7 +260,7 @@ class _ProfileBanner extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 15),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,12 +273,12 @@ class _ProfileBanner extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Text(
                     email,
                     style: GoogleFonts.poppins(
                       color: Colors.white.withOpacity(0.9),
-                      fontSize: 12,
+                      fontSize: 11,
                     ),
                   ),
                 ],
@@ -316,7 +318,7 @@ class _QuickActionsRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _tileBorder),
       ),
-      padding: const EdgeInsets.fromLTRB(0, 25, 10, 10),
+      padding: const EdgeInsets.fromLTRB(0, 20, 10, 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         crossAxisAlignment: CrossAxisAlignment.start,

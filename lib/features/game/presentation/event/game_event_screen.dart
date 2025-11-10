@@ -28,6 +28,24 @@ class GameEventScreen extends StatefulWidget {
 }
 
 class _GameEventScreenState extends State<GameEventScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Subscribe to real-time orderbook updates when screen opens
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final appState = context.read<AppState>();
+      appState.subscribeToOrderBook(widget.eventId);
+    });
+  }
+
+  @override
+  void dispose() {
+    // Unsubscribe from orderbook updates when screen closes
+    final appState = context.read<AppState>();
+    appState.unsubscribeFromOrderBook(widget.eventId);
+    super.dispose();
+  }
+
   Future<void> _openTradeSheet(GameDirection direction) {
     return showModalBottomSheet<void>(
       context: context,
@@ -67,11 +85,12 @@ class _GameEventScreenState extends State<GameEventScreen> {
       length: 2,
       initialIndex: widget.initialTab,
       child: Scaffold(
+        backgroundColor: Colors.white,
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
             onPressed: () => Navigator.of(context).pop(),
           ),
           title: Text(
@@ -85,11 +104,12 @@ class _GameEventScreenState extends State<GameEventScreen> {
         ),
         body: Column(
           children: [
+            SizedBox(height: 10),
             _EventHeader(event: event),
             Container(
-              color: Color(0xFF69CA6D),
+              color: Colors.white,
               child: TabBar(
-                indicatorColor: Colors.white,
+                indicatorColor: Color(0xFF69CA6D),
                 labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600),
                 unselectedLabelStyle: GoogleFonts.poppins(
                   fontWeight: FontWeight.w500,
@@ -106,8 +126,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                           'assets/icons/Vector.png',
                           height: 18,
                           width: 18,
-                          color: Colors
-                              .white,
+                          color: Color(0xFF69CA6D),
                         ),
                         const SizedBox(width: 6),
                         const Text('Activity'),
@@ -124,7 +143,7 @@ class _GameEventScreenState extends State<GameEventScreen> {
                           height: 18,
                           width: 18,
                           // Placeholder color
-                          color: Colors.white,
+                          color: Colors.grey,
                         ),
                         const SizedBox(width: 6),
                         const Text('Order Book'),
@@ -243,7 +262,7 @@ class _EventHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 130,
+      height: 120,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
@@ -257,25 +276,27 @@ class _EventHeader extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(height: 30, width: 30, 'assets/icons/game_logo.png'),
-
+              Image.asset(height: 34, width: 34, 'assets/icons/game_logo.png'),
+               SizedBox(width: 4),
               Text(
                 event.match,
                 style: GoogleFonts.poppins(
-                  fontSize: 14,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Colors.black54,
                 ),
               ),
-              Image.asset(height: 30, width: 30, 'assets/icons/game_logo.png'),
+              SizedBox(width: 4),
+              Image.asset(height: 34, width: 34, 'assets/icons/game_logo.png'),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             event.question,
             style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+              color: _primaryGreen
             ),
           ),
         ],

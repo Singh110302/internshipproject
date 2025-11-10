@@ -7,6 +7,7 @@ import '../../../core/state/app_state.dart';
 import '../data/providers/wallet_service.dart';
 import '../../dashboard/presentation/home_screen.dart';
 import '../../game/presentation/gamezone/game_dashboard_screen.dart';
+import '../../profile/presentation/profile_screen.dart';
 import 'EarnMore/EarnMoreTokensScreen.dart';
 import 'AddMoney/add_money_screen.dart';
 import 'AddMoney/loss_protection_info_screen.dart';
@@ -185,6 +186,8 @@ class WalletScreen extends StatelessWidget {
                       MaterialPageRoute(builder: (context) => GameDashboardScreen()),
                       (route) => false,
                     );
+                  } else if (sourceScreen == 'profile') {
+                    Navigator.of(context).pop();
                   } else {
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(builder: (context) => HomeScreen()),

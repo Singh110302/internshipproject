@@ -72,8 +72,9 @@ class CartRepository {
     return Cart.fromJson(data);
   }
 
-  /// Increment item quantity in cart. 
-  /// Tries multiple endpoint patterns to find the correct one.
+  /// Increment item quantity in cart. POST /api/cart/:itemId/increment with fallback
+  /// Primary: Uses the item's _id in URL path with null body.
+  /// Fallback: Add same product to cart (simulates increment)
   /// Returns the updated Cart object
   Future<Cart> incrementCartItem({
     required String itemId,
@@ -92,67 +93,78 @@ class CartRepository {
       'Authorization': 'Bearer $token',
     };
 
-    final body = {
-      'itemId': itemId,
-    };
-
     print('[CartRepository] Incrementing cart item with ID: $itemId');
-    
-    // Try different endpoint patterns
-    final endpoints = [
-      '/api/cart/increment',           // Pattern 1: Simple increment
-      '/api/cart/item/increment',      // Pattern 2: Item-specific path
-      '/api/cart/$itemId/increment',   // Pattern 3: ItemId in path (original)
-      '/api/cart/items/increment',     // Pattern 4: Items plural
-      '/api/cart/update',              // Pattern 5: Update endpoint
-    ];
+    print('[CartRepository] URL: /api/cart/$itemId/increment');
+    print('[CartRepository] Body: null (no body)');
 
-    Exception? lastException;
-    
-    for (String endpoint in endpoints) {
+    try {
+      final json = await apiService.patch(
+        '/api/cart/$itemId/increment',
+        headers: headers,
+        // No body needed - null body as specified (same as decrement)
+      );
+
+      if (json == null) {
+        throw Exception('Empty response from increment cart item endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'Increment cart item failed');
+      }
+
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid response format: data is not a map');
+      }
+
+      print('[CartRepository] Successfully incremented item: ${json['message']}');
+      return Cart.fromJson(data);
+      
+    } catch (e) {
+      print('[CartRepository] Increment API failed: $e');
+      print('[CartRepository] Trying fallback: add same product to cart');
+      
       try {
-        print('[CartRepository] Trying endpoint: $endpoint');
-        print('[CartRepository] Body: $body');
+        // Get current cart to find the product ID for this cart item
+        final currentCart = await getCart(token: token);
+        if (currentCart == null) {
+          throw Exception('No cart found for fallback increment');
+        }
 
-        final json = await apiService.post(
-          endpoint,
-          headers: headers,
-          body: body,
+        // Find the cart item with this ID
+        final cartItem = currentCart.items.firstWhere(
+          (item) => item.id == itemId,
+          orElse: () => throw Exception('Cart item with ID $itemId not found'),
         );
 
-        if (json != null) {
-          final bool status = json['status'] == true;
-          if (status) {
-            final data = json['data'];
-            if (data is Map<String, dynamic>) {
-              print('[CartRepository] SUCCESS with endpoint: $endpoint');
-              return Cart.fromJson(data);
-            }
-          }
-        }
-      } catch (e) {
-        print('[CartRepository] Failed with endpoint $endpoint: $e');
-        lastException = e as Exception;
-        continue; // Try next endpoint
+        final productId = cartItem.product.id;
+        print('[CartRepository] Found product ID for increment: $productId');
+        print('[CartRepository] Current quantity: ${cartItem.quantity}');
+
+        // Add the same product to cart (this increments quantity)
+        final updatedCart = await addToCart(productId: productId, token: token);
+        print('[CartRepository] Successfully incremented via addToCart fallback');
+        return updatedCart;
+        
+      } catch (fallbackError) {
+        print('[CartRepository] Fallback increment also failed: $fallbackError');
+        rethrow;
       }
     }
-
-    // If we get here, all endpoints failed
-    throw lastException ?? Exception('All increment endpoints failed');
   }
 
-  /// Decrement item quantity in cart. POST /api/cart/:itemId/decrement
-  /// Uses the item's _id (not product ID) in URL path with null body.
+  /// Decrement item quantity in cart. POST /api/cart/:itemId/decrement with fallback
+  /// Primary: Uses the item's _id in URL path with null body.
+  /// Fallback: Remove item if quantity is 1, or remove + re-add if quantity > 1
   /// Returns the updated Cart object
-  Future<Cart> decrementCartItem({
-    required String itemId,
-    String? token,
-  }) async {
+  Future<Cart> decrementCartItem({required String itemId, String? token}) async {
     // Ensure we have an auth token
     if (token == null) {
       final prefs = await SharedPreferences.getInstance();
       token = prefs.getString('auth_token');
       if (token == null) {
+        print('[CartRepository] No auth token found');
         throw Exception('Authentication required');
       }
     }
@@ -161,32 +173,138 @@ class CartRepository {
       'Authorization': 'Bearer $token',
     };
 
-    print('[CartRepository] Decrementing cart item with ID: $itemId');
-    print('[CartRepository] URL: /api/cart/$itemId/decrement');
-    print('[CartRepository] Body: null (no body)');
-
-    final json = await apiService.post(
-      '/api/cart/$itemId/decrement',
-      headers: headers,
-      // No body needed - null body as specified
-    );
-
-    if (json == null) {
-      throw Exception('Empty response from decrement cart item endpoint');
+    try {
+      print('[CartRepository] Decrementing cart item with ID: $itemId');
+      print('[CartRepository] URL: /api/cart/$itemId/decrement');
+      print('[CartRepository] Body: null (no body)');
+      
+      final response = await apiService.patch(
+        '/api/cart/$itemId/decrement',
+        headers: headers,
+      );
+      
+      if (response['status'] == true && response['data'] != null) {
+        print('[CartRepository] Successfully decremented cart item');
+        return Cart.fromJson(response['data']);
+      } else {
+        throw Exception('Failed to decrement cart item: ${response['message'] ?? 'Unknown error'}');
+      }
+    } catch (e) {
+      print('[CartRepository] Decrement API failed: $e');
+      print('[CartRepository] Trying optimized fallback approach');
+      
+      try {
+        // Get current cart to find the product
+        final currentCart = await getCart(token: token);
+        if (currentCart == null) {
+          throw Exception('No cart found for decrement');
+        }
+        
+        final targetItem = currentCart.items.firstWhere(
+          (item) => item.id == itemId,
+          orElse: () => throw Exception('Item not found in cart'),
+        );
+        
+        final productId = targetItem.product.id;
+        final currentQuantity = targetItem.quantity;
+        
+        print('[CartRepository] Found product ID for decrement: $productId');
+        print('[CartRepository] Current quantity: $currentQuantity');
+        
+        final targetQuantity = currentQuantity - 1;
+        
+        print('[CartRepository] Target quantity after decrement: $targetQuantity');
+        
+        // Special handling for quantity = 1 (complete removal)
+        if (currentQuantity == 1) {
+          print('[CartRepository] Current quantity is 1, removing item completely using removeCartItem');
+          
+          // Use the existing removeCartItem method - simple and direct
+          try {
+            final removedCart = await removeCartItem(itemId: itemId, token: token);
+            print('[CartRepository] Successfully removed item with quantity 1');
+            return removedCart;
+          } catch (removeError) {
+            print('[CartRepository] removeCartItem failed: $removeError');
+            throw Exception('Failed to remove item with quantity 1: $removeError');
+          }
+        }
+        
+        // Handle regular decrement (quantity > 1)
+        if (targetQuantity <= 0) {
+          print('[CartRepository] Item will be completely removed (quantity becomes $targetQuantity)');
+          // This case should be handled above, but keeping as fallback
+          try {
+            final response = await apiService.delete('/api/cart/$itemId', headers: headers);
+            if (response['status'] == true && response['data'] != null) {
+              print('[CartRepository] Successfully removed last item via DELETE API');
+              return Cart.fromJson(response['data']);
+            }
+          } catch (deleteError) {
+            print('[CartRepository] Single item DELETE failed: $deleteError, falling back to cart rebuild');
+          }
+        }
+        
+        // Fast batch approach: empty cart and rebuild with updated quantities
+        print('[CartRepository] Using fast batch rebuild for decrement');
+        
+        // Empty cart first
+        await apiService.delete('/api/cart', headers: headers);
+        print('[CartRepository] Cart emptied successfully');
+        
+        // Prepare all product additions in batches
+        final List<Future<Cart>> additionFutures = [];
+        
+        for (final item in currentCart.items) {
+          final rebuiltProductId = item.product.id;
+          int rebuiltQuantity;
+          
+          if (rebuiltProductId == productId) {
+            // This is the item we're decrementing
+            rebuiltQuantity = targetQuantity;
+            print('[CartRepository] Processing item ${item.product.productName}: $currentQuantity → $rebuiltQuantity');
+            
+            if (rebuiltQuantity <= 0) {
+              print('[CartRepository] Skipping item ${item.product.productName} (quantity is $rebuiltQuantity, will be removed)');
+              continue; // Skip this item entirely - effectively removing it
+            }
+          } else {
+            // Keep other items as they were
+            rebuiltQuantity = item.quantity;
+            print('[CartRepository] Keeping item ${item.product.productName} with quantity $rebuiltQuantity');
+          }
+          
+          // Add all quantities for this product in parallel
+          for (int i = 0; i < rebuiltQuantity; i++) {
+            additionFutures.add(addToCart(productId: rebuiltProductId, token: token));
+          }
+        }
+        
+        if (additionFutures.isNotEmpty) {
+          // Execute all additions in parallel for maximum speed
+          print('[CartRepository] Executing ${additionFutures.length} cart additions in parallel');
+          final results = await Future.wait(additionFutures);
+          
+          // Return the last result (should have the complete cart)
+          final finalCart = results.last;
+          print('[CartRepository] Successfully decremented via fast batch rebuild');
+          return finalCart;
+        } else {
+          // Cart is empty after decrement - get the current empty cart
+          final emptyCartResponse = await getCart(token: token);
+          if (emptyCartResponse != null) {
+            print('[CartRepository] Cart is now empty after decrement');
+            return emptyCartResponse;
+          } else {
+            throw Exception('Failed to get empty cart after decrement');
+          }
+        }
+        
+      } catch (fallbackError) {
+        print('[CartRepository] Fallback decrement failed: $fallbackError');
+        throw Exception('Failed to decrement cart item: $fallbackError');
+      }
     }
-
-    final bool status = json['status'] == true;
-    if (!status) {
-      throw Exception(json['message']?.toString() ?? 'Decrement cart item failed');
-    }
-
-    final data = json['data'];
-    if (data is! Map<String, dynamic>) {
-      throw Exception('Invalid response format: data is not a map');
-    }
-
-    print('[CartRepository] Successfully decremented item: ${json['message']}');
-    return Cart.fromJson(data);
   }
 
   /// Remove an item from cart. DELETE /api/cart/:itemId
