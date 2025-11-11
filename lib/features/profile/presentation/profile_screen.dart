@@ -6,6 +6,13 @@ import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/state/app_state.dart';
 import '../../auth/logic/auth_bloc.dart';
+import '../../auth/presentation/providers/user_service.dart';
+import '../../product/data/providers/product_service.dart';
+import '../../address/data/providers/address_service.dart';
+import '../../order/data/providers/order_service.dart';
+import '../../cart/data/cart_service.dart';
+import '../../wallet/data/providers/wallet_service.dart';
+import '../../categories/data/providers/category_service.dart';
 import '../../game/presentation/game_portfolio_screen.dart';
 import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
@@ -200,9 +207,62 @@ class ProfileScreen extends StatelessWidget {
                   assetIcon: 'assets/icons/wallet_icon.png',
                   label: 'Log out',
                   onTap: (context) async {
-                    await context.read<AuthBloc>().logOut();
-                    if (!context.mounted) return;
-                    Navigator.of(context).popUntil((route) => route.isFirst);
+                    // Show confirmation dialog
+                    final bool? confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return AlertDialog(
+                          title: Text(
+                            'Logout',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                          ),
+                          content: Text(
+                            'Are you sure you want to logout?',
+                            style: GoogleFonts.poppins(),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(false),
+                              child: Text(
+                                'Cancel',
+                                style: GoogleFonts.poppins(color: Colors.grey),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(true),
+                              child: Text(
+                                'Logout',
+                                style: GoogleFonts.poppins(color: Colors.red),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+
+                    if (confirmed == true && context.mounted) {
+                      // Clear all provider data
+                      try {
+                        context.read<UserService>().reset();
+                        context.read<ProductService>().clear();
+                        context.read<AddressService>().reset();
+                        context.read<OrderService>().clear();
+                        context.read<CartService>().reset();
+                        context.read<WalletService>().clear();
+                        context.read<CategoryService>().clear();
+                      } catch (e) {
+                        // Some services might not be available, continue with logout
+                        print('Warning: Could not clear some services during logout: $e');
+                      }
+                      
+                      // Perform logout
+                      await context.read<AuthBloc>().logOut();
+                      
+                      if (!context.mounted) return;
+                      
+                      // Navigate to root and let BlocBuilder handle the rest
+                      Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+                    }
                   },
                 ),
 

@@ -29,7 +29,6 @@ class GameLeaderboardScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, size: 20),
           onPressed: () {
@@ -39,10 +38,9 @@ class GameLeaderboardScreen extends StatelessWidget {
           },
           color: Colors.black,
         ),
-        automaticallyImplyLeading: false,
         title: Text(
           'LeaderBoard',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 18,color: _primaryGreen),
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 17,color: _primaryGreen),
         ),
         actions: [
           ElevatedButton(
@@ -68,7 +66,7 @@ class GameLeaderboardScreen extends StatelessWidget {
               ),
 
               elevation: 2,
-              padding: const EdgeInsets.symmetric(horizontal: 16 , vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12 , vertical: 2),
               foregroundColor: Colors.white,
             ),
             child: Row(
@@ -79,12 +77,12 @@ class GameLeaderboardScreen extends StatelessWidget {
                   style: GoogleFonts.poppins(
                     color: Colors.white, // White text
                     fontWeight: FontWeight.w600,
-                    fontSize: 15,
+                    fontSize: 14,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.all(2),
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(5),
@@ -92,7 +90,7 @@ class GameLeaderboardScreen extends StatelessWidget {
                   child: const Icon(
                     Icons.question_mark,
                     color: Color(0xFF69CA6D),
-                    size: 12,
+                    size: 10,
                   ),
                 ),
               ],
@@ -101,53 +99,58 @@ class GameLeaderboardScreen extends StatelessWidget {
         ],
       ),
       body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    style: GoogleFonts.poppins(
-                      color: Colors.white, // White text
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
+          const SizedBox(height: 10),
+          Container(
+            color: Color(0xFFE9FDE9),
+            width: double.infinity,
+            height: 90,
+            child: Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      style: GoogleFonts.poppins(
+                        color: Colors.white, // White text
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                      dropdownColor: const Color(0xFF63C56E),
+                      iconEnabledColor: Colors.white,
+                      iconSize: 30.0,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: const Color(0xFF69CA6D),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 2,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      value: 'T20 World Cup',
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'T20 World Cup',
+                          child: Text('T20 World Cup'),
+                        ),
+                        DropdownMenuItem(value: 'IPL', child: Text('IPL')),
+                      ],
+                      onChanged: (_) {},
                     ),
-                    dropdownColor: const Color(0xFF63C56E),
-                    iconEnabledColor: Colors.white,
-                    iconSize: 30.0,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: const Color(0xFF69CA6D),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    value: 'T20 World Cup',
-                    items: const [
-                      DropdownMenuItem(
-                        value: 'T20 World Cup',
-                        child: Text('T20 World Cup'),
-                      ),
-                      DropdownMenuItem(value: 'IPL', child: Text('IPL')),
-                    ],
-                    onChanged: (_) {},
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 20),
           Column(
             children: [
               Image.asset(
-                'assets/icons/games/leaderboard.png',
+                'assets/icons/games/leaderboard_bg.png',
                 width: double.infinity,
                 fit: BoxFit.fill,
               ),
@@ -156,7 +159,7 @@ class GameLeaderboardScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Expanded(
             child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
               itemCount: leaders.length,
               itemBuilder: (context, index) {
                 final entry = leaders[index];
@@ -198,7 +201,7 @@ class _LeaderboardTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (entry.isHighlighted) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: _highlightGreen,
           borderRadius: BorderRadius.circular(10),
@@ -218,7 +221,7 @@ class _LeaderboardTile extends StatelessWidget {
     return Column(
       children: [
         _LeaderboardRow(entry: entry, highlight: false),
-        if (!isLast) ...[const SizedBox(height: 14), const _DashedDivider()],
+        if (!isLast) ...[const SizedBox(height: 12), const _DashedDivider()],
       ],
     );
   }
@@ -239,7 +242,7 @@ class _LeaderboardRow extends StatelessWidget {
           height: 56,
           decoration: BoxDecoration(
             color: highlight ? Colors.white : const Color(0xFFEAEAEA),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(6)
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -252,18 +255,23 @@ class _LeaderboardRow extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 16),
+        const SizedBox(width: 18),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              Text(
-                entry.name,
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: _primaryGreen,
-                ),
+              Row(
+                children: [
+                  Text(
+                    entry.name,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: _primaryGreen,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               Text(

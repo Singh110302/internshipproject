@@ -35,7 +35,7 @@ class CustomSpinWheel extends StatefulWidget {
 
   const CustomSpinWheel({
     Key? key,
-    this.size = 400,
+    this.size = 300,
     required this.segments,
     required this.onSpinComplete,
     this.isSpinning = false,
@@ -77,7 +77,7 @@ class _CustomSpinWheelState extends State<CustomSpinWheel> {
                   
                   // Main cash winnings icon (money)
                   if (segment.assetIcon != null) {
-                    final radius = widget.size * 0.23; // Position for money icons
+                    final radius = widget.size * 0.28; // Position for money icons
                     final x = cos(angle) * radius;
                     final y = sin(angle) * radius;
                     
@@ -106,8 +106,8 @@ class _CustomSpinWheelState extends State<CustomSpinWheel> {
                     final gameTokenY = sin(angle) * gameTokenRadius;
                     
                     icons.add(Positioned(
-                      left: (widget.size / 2) + gameTokenX - 12,
-                      top: (widget.size / 2) + gameTokenY - 12,
+                      left: (widget.size / 2) + gameTokenX - 14,
+                      top: (widget.size / 2) + gameTokenY - 14,
                       child: Image.asset(
                         segment.gameTokenIcon!,
                         width: 24,
@@ -168,7 +168,7 @@ class WheelPainter extends CustomPainter {
 
     // Draw segments
     for (int i = 0; i < segments.length; i++) {
-      final startAngle = i * segmentAngle - pi / 2; // Start from top (12 o'clock)
+      final startAngle = i * segmentAngle - pi / 2;
       
       // Segment background
       final segmentPaint = Paint()
@@ -190,12 +190,12 @@ class WheelPainter extends CustomPainter {
       // Segment border with gradient
       final borderPaint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 3
         ..shader = LinearGradient(
           colors: [
-            Color(0xFFFFD700).withOpacity(0.8), // Gold
-            Color(0xFFFFE55C).withOpacity(0.6), // Light Gold
-            Color(0xFFFFD700).withOpacity(0.8), // Gold
+            Colors.grey, // Gold
+            Colors.grey, // Light Gold
+            Colors.grey, // Gold
           ],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
 
@@ -238,14 +238,14 @@ class WheelPainter extends CustomPainter {
       double startAngle, double segmentAngle, WheelSegment segment) {
     
     // Position for percentage at outer arc
-    final percentRadius = radius * 0.75;
+    final percentRadius = radius * 0.80;
     final percentAngle = startAngle + segmentAngle * 0.5; // Center of segment
     
     _drawTextAtAngle(canvas, center, percentRadius, percentAngle, 
-        segment.label, 20, FontWeight.w700, segment.textColor);
+        segment.label, 20, FontWeight.w500, segment.textColor);
     
     // Position for "Cash Winnings" on same line - inner arc
-    final subLabelRadius = radius * 0.6;
+    final subLabelRadius = radius * 0.7;
     final subLabelAngle = startAngle + segmentAngle * 0.5; // Center of segment
     
     _drawTextAtAngle(canvas, center, subLabelRadius, subLabelAngle, 
@@ -253,11 +253,33 @@ class WheelPainter extends CustomPainter {
     
     // Draw game token text if available (like "+5% Game Tokens")
     if (segment.gameTokenText != null) {
-      final gameTokenRadius = radius * 0.42;
-      final gameTokenAngle = startAngle + segmentAngle * 0.5;
-      
-      _drawTextAtAngle(canvas, center, gameTokenRadius, gameTokenAngle, 
-          segment.gameTokenText!, 8, FontWeight.w500, segment.textColor);
+      // Split the game token text ("+5%\nGame Tokens" -> ["+5%", "Game Tokens"])
+      final lines = segment.gameTokenText!.split('\n');
+      if (lines.length >= 2) {
+        final percentage = lines[0]; // "+5%"
+        final gameTokenLabel = lines[1]; // "Game Tokens"
+        
+        // Draw larger percentage text ("+5%") - more prominent
+        final percentageRadius = radius * 0.45;
+        final percentageAngle = startAngle + segmentAngle * 0.5;
+        
+        _drawTextAtAngle(canvas, center, percentageRadius, percentageAngle, 
+            percentage, 10, FontWeight.w700, segment.textColor);
+        
+        // Draw smaller "Game Tokens" text below
+        final tokenLabelRadius = radius * 0.38;
+        final tokenLabelAngle = startAngle + segmentAngle * 0.5;
+        
+        _drawTextAtAngle(canvas, center, tokenLabelRadius, tokenLabelAngle, 
+            gameTokenLabel, 7, FontWeight.w500, segment.textColor);
+      } else {
+        // Fallback for single line text
+        final gameTokenRadius = radius * 0.46;
+        final gameTokenAngle = startAngle + segmentAngle * 0.5;
+        
+        _drawTextAtAngle(canvas, center, gameTokenRadius, gameTokenAngle, 
+            segment.gameTokenText!, 8, FontWeight.w500, segment.textColor);
+      }
     }
     
     // Icons are now handled as asset overlays in the widget, not in the painter
@@ -363,33 +385,30 @@ class WinningPointerPainter extends CustomPainter {
     final borderPaint = Paint()
       ..color = Colors.transparent
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+      ..strokeWidth = 16;
 
     // Shadow paint
     final shadowPaint = Paint()
       ..color = Colors.black.withOpacity(0.4)
       ..style = PaintingStyle.fill;
 
-    // Create pointer shape - triangle pointing down into the wheel
+
     final path = Path();
-    path.moveTo(0, 20); // Bottom point (pointing into wheel)
+    path.moveTo(0, 20);
     path.lineTo(-12, -10); // Left top
     path.lineTo(12, -10); // Right top
     path.close();
 
-    // Draw shadow first
+
     canvas.save();
     canvas.translate(2, 2);
     canvas.drawPath(path, shadowPaint);
     canvas.restore();
 
-    // Draw white border
     canvas.drawPath(path, borderPaint);
 
-    // Draw main red pointer
     canvas.drawPath(path, pointerPaint);
 
-    // Add a small circle at the top for decoration
     final circlePaint = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.fill;

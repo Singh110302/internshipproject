@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import '../../data/providers/wallet_service.dart';
+import '../../data/services/razorpay_service.dart';
 
 class TransactionScreen extends StatefulWidget {
   const TransactionScreen({
@@ -28,6 +30,9 @@ class _TransactionScreenState extends State<TransactionScreen> {
   DateTime? _successDate;
   bool _hasCompleted = false;
   bool _isLoading = false;
+  String? _paymentId;
+  String? _orderId;
+  final RazorpayService _razorpayService = RazorpayService();
 
   @override
   void initState() {
@@ -35,12 +40,90 @@ class _TransactionScreenState extends State<TransactionScreen> {
     _amountController = TextEditingController(
       text: widget.amount.toStringAsFixed(0),
     );
+    _initializeRazorpay();
+  }
+
+  void _initializeRazorpay() {
+    _razorpayService.initialize(
+      context: context,
+      onSuccess: _handlePaymentSuccess,
+      onError: _handlePaymentError,
+      onExternalWallet: _handleExternalWallet,
+    );
   }
 
   @override
   void dispose() {
     _amountController.dispose();
+    _razorpayService.dispose();
     super.dispose();
+  }
+
+  void _handlePaymentSuccess(PaymentSuccessResponse response) {
+    setState(() {
+      _hasCompleted = true;
+      _successDate = DateTime.now();
+      _paymentId = response.paymentId;
+      _isLoading = false;
+    });
+
+    // Update wallet balance in backend
+    _updateWalletBalance(response);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Payment Successful! Payment ID: ${response.paymentId}',
+          style: GoogleFonts.poppins(),
+        ),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    setState(() {
+      _isLoading = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Payment Failed: ${response.message}',
+          style: GoogleFonts.poppins(),
+        ),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'External Wallet Selected: ${response.walletName}',
+          style: GoogleFonts.poppins(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _updateWalletBalance(PaymentSuccessResponse response) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      final amount = double.parse(_amountController.text.trim());
+
+      await context.read<WalletService>().addMoney(
+        amount: amount,
+        description: "Razorpay payment - ${response.paymentId}",
+        token: token,
+      );
+    } catch (e) {
+      print('Error updating wallet balance: $e');
+    }
   }
 
   @override
@@ -176,6 +259,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
         _buildDetailRow('Method', _selectedMethod),
         if (widget.promoCode != null)
           _buildDetailRow('Promo Code', widget.promoCode!),
+        if (_paymentId != null)
+          _buildDetailRow('Payment ID', _paymentId!),
+        if (_orderId != null)
+          _buildDetailRow('Order ID', _orderId!),
         _buildDetailRow('Date', _formatDate(date)),
         _buildDetailRow('Status', 'Success'),
         const SizedBox(height: 24),
@@ -235,43 +322,78 @@ class _TransactionScreenState extends State<TransactionScreen> {
       return;
     }
 
+    // Validate amount limits
+    if (amount < 1.0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Minimum amount is ₹1')),
+      );
+      return;
+    }
+
+    if (amount > 200000.0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Maximum amount is ₹2,00,000')),
+      );
+      return;
+    }
+
     // Set loading state
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // Get auth token
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('auth_token');
-
-      // Call the add money API
-      final result = await context.read<WalletService>().addMoney(
+      // Create Razorpay order
+      final orderData = await RazorpayService.createOrder(
         amount: amount,
-        description: "Wallet top-up via ${_selectedMethod.toLowerCase()}",
-        token: token,
+        currency: 'INR',
+        receipt: 'wallet_topup_${DateTime.now().millisecondsSinceEpoch}',
       );
 
-      // Update UI to show success
       setState(() {
-        _hasCompleted = true;
-        _successDate = DateTime.now();
-        _isLoading = false;
+        _orderId = orderData['id'];
       });
 
-      // Show success message
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] ?? 'Wallet updated successfully!',
-              style: GoogleFonts.poppins(),
-            ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
+      // Get user preferences for prefill
+      final prefs = await SharedPreferences.getInstance();
+      final userEmail = prefs.getString('user_email') ?? '';
+      final userPhone = prefs.getString('user_phone') ?? '';
+      final userName = prefs.getString('user_name') ?? '';
+
+      // Open appropriate payment method
+      switch (_selectedMethod.toLowerCase()) {
+        case 'card':
+          _razorpayService.openCardPayment(
+            amount: amount,
+            orderId: _orderId!,
+            description: 'Wallet Top-up via Card',
+          );
+          break;
+        case 'upi':
+          _razorpayService.openUPIPayment(
+            amount: amount,
+            orderId: _orderId!,
+            description: 'Wallet Top-up via UPI',
+          );
+          break;
+        case 'bank':
+          _razorpayService.openNetBankingPayment(
+            amount: amount,
+            orderId: _orderId!,
+            description: 'Wallet Top-up via Net Banking',
+          );
+          break;
+        default:
+          _razorpayService.openPayment(
+            amount: amount,
+            orderId: _orderId!,
+            description: 'Wallet Top-up via ${_selectedMethod}',
+            prefillEmail: userEmail,
+            prefillContact: userPhone,
+            prefillName: userName,
+          );
       }
+
     } catch (e) {
       // Reset loading state
       setState(() {
@@ -283,7 +405,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Failed to add money: ${e.toString()}',
+              'Failed to initiate payment: ${e.toString()}',
               style: GoogleFonts.poppins(),
             ),
             backgroundColor: Colors.red,

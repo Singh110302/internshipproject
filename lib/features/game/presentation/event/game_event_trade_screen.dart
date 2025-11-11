@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/models/game_event.dart';
 import '../../../../core/state/app_state.dart';
-import '../../widgets/order_book_table.dart';
+import '../../widgets/realtime_order_book_table.dart';
 import 'event_complete.dart';
+import 'event_details_screen.dart';
 import 'game_event_screen.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
@@ -96,10 +97,10 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                     child: Container(
                       padding: EdgeInsets.symmetric(
                         vertical: 16,
-                        horizontal: 8,
+                        horizontal: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: Color(0xFFE9FDE9),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -127,10 +128,10 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                           ),
                           Container(
                             padding: EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                              horizontal: 10,
+                              vertical: 10,
                             ),
-                            child: Divider(color: _primaryGreen),
+                            child: Divider(color: _yesBlue),
                           ),
                           _SummaryRow(
                             invested: totalInvested,
@@ -140,13 +141,13 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                       ),
                     ),
                   ),
-
-                  const SizedBox(height: 20),
-                  GameOrderBookTable(
-                    yesEntries: yesEntries,
-                    noEntries: noEntries,
+                  // Use real-time orderbook instead of static data
+                  RealtimeOrderBookTable(
+                    eventId: widget.eventId,
                   ),
                   const SizedBox(height: 18),
+
+               /*
                   _ProfileToggleCard(
                     title: 'Book Profile',
                     description:
@@ -176,10 +177,15 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                     onQuantityChanged: (_) {},
                     editable: false,
                   ),
-                  const SizedBox(height: 24),
+
+
+                */
                   _SwipeButton(
                     direction: _direction,
                     amount: totalInvested,
+                    eventId: widget.eventId,
+                    price: _price,
+                    quantity: _quantity,
                     onConfirm: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -339,8 +345,7 @@ class _SliderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -365,11 +370,12 @@ class _SliderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
+          
           Row(
             children: [
               _CircleIconButton(
-                icon: Icons.remove,
-                color: color,
+                icon: Icons.remove_outlined,
+                color: Color(0xFFE9FDE9),
                 onTap: () => onChanged(
                   (value - (divisions != null ? 1 : 0.5)).clamp(min, max),
                 ),
@@ -384,14 +390,24 @@ class _SliderCard extends StatelessWidget {
                 ),
               ),
               _CircleIconButton(
-                icon: Icons.add,
-                color: color,
+                icon: Icons.add_outlined,
+                color: Color(0xFFE9FDE9),
                 onTap: () => onChanged(
                   (value + (divisions != null ? 1 : 0.5)).clamp(min, max),
                 ),
               ),
             ],
           ),
+          
+          // Add preset buttons after quantity slider
+          if (title == 'Quantity') ...[
+            const SizedBox(height: 12),
+            _PresetQuantityButtons(
+              onQuantitySelected: (selectedQuantity) {
+                onChanged(selectedQuantity.clamp(min, max));
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -423,18 +439,19 @@ class _SummaryRow extends StatelessWidget {
               Text(
                 value.toStringAsFixed(1),
                 style: GoogleFonts.poppins(
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: _primaryGreen,
+                  color: Colors.black,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
           Text(
             label,
             style: GoogleFonts.poppins(
               fontSize: 12,
-              color: _primaryGreen,
+              fontWeight: FontWeight.w500,
+              color: _yesBlue,
             ),
           ),
         ],
@@ -709,7 +726,6 @@ class _ProfileToggleCard extends StatelessWidget {
     );
   }
 }
-
 class _MiniSlider extends StatelessWidget {
   const _MiniSlider({
     required this.label,
@@ -757,54 +773,222 @@ class _MiniSlider extends StatelessWidget {
     );
   }
 }
-
-class _SwipeButton extends StatelessWidget {
+class _SwipeButton extends StatefulWidget {
   const _SwipeButton({
     required this.direction,
     required this.amount,
+    required this.eventId,
+    required this.price,
+    required this.quantity,
     required this.onConfirm,
   });
 
   final GameDirection direction;
   final double amount;
+  final String eventId;
+  final double price;
+  final double quantity;
   final VoidCallback onConfirm;
 
   @override
+  State<_SwipeButton> createState() => _SwipeButtonState();
+}
+
+class _SwipeButtonState extends State<_SwipeButton> with TickerProviderStateMixin {
+  double _dragDistance = 0;
+  bool _isDragging = false;
+  late AnimationController _animationController;
+  late Animation<double> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _slideAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  void _onPanStart(DragStartDetails details) {
+    setState(() {
+      _dragDistance = 0;
+      _isDragging = true;
+    });
+  }
+
+  void _onPanUpdate(DragUpdateDetails details) {
+    setState(() {
+      // Only add positive horizontal movement (swiping right)
+      if (details.delta.dx > 0) {
+        _dragDistance += details.delta.dx;
+        _dragDistance = _dragDistance.clamp(0.0, 120.0); // Max swipe distance
+      }
+      _isDragging = true;
+    });
+    print('Pan update - distance: $_dragDistance, delta: ${details.delta.dx}'); // Debug print
+  }
+
+  void _onPanEnd(DragEndDetails details) {
+    print('Swipe ended with distance: $_dragDistance'); // Debug print
+    if (_dragDistance > 80) { // Reduced threshold for easier triggering
+      print('Swipe completed! Navigating to EventDetailsScreen'); // Debug print
+      // Complete the swipe - navigate immediately without waiting for animation
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => EventDetailsScreen(
+            eventId: widget.eventId,
+            direction: widget.direction,
+            price: widget.price,
+            quantity: widget.quantity,
+          ),
+        ),
+      );
+      // Reset state
+      setState(() {
+        _dragDistance = 0;
+        _isDragging = false;
+      });
+      _animationController.reset();
+    } else {
+      print('Swipe distance not sufficient, resetting'); // Debug print
+      // Reset the swipe
+      setState(() {
+        _dragDistance = 0;
+        _isDragging = false;
+      });
+      _animationController.reset();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = direction == GameDirection.yes ? _yesBlue : _noRed;
-    final label = direction == GameDirection.yes
+    final color = widget.direction == GameDirection.yes ? _yesBlue : _noRed;
+    final label = widget.direction == GameDirection.yes
         ? 'Swipe For Yes'
         : 'Swipe For No';
 
     return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(36),
-      ),
-      child: GestureDetector(
-        onHorizontalDragEnd: (_) {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => EventCompleteScreen()),
-          );
-          onConfirm();
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          alignment: Alignment.center,
-          child: Text(
-            '$label',
-            style: GoogleFonts.poppins(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final buttonWidth = constraints.maxWidth;
+          final progress = _dragDistance / 80.0;
+          
+          return Container(
+            height: 60,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-          ),
-        ),
+            child: Stack(
+              children: [
+                // Background progress indicator
+                Container(
+                  height: 60,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: [0.0, progress.clamp(0.0, 1.0), 1.0],
+                      colors: [
+                        color.withOpacity(0.8),
+                        color.withOpacity(0.8), 
+                        color,
+                      ],
+                    ),
+                  ),
+                ),
+                
+                // Main button content
+                Positioned.fill(
+                  child: GestureDetector(
+                    onPanStart: _onPanStart,
+                    onPanUpdate: _onPanUpdate,
+                    onPanEnd: _onPanEnd,
+                    onTap: () {
+                      print('Button tapped! Navigating to EventDetailsScreen'); // Debug print
+                      // Simple tap functionality as fallback
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => EventDetailsScreen(
+                            eventId: widget.eventId,
+                            direction: widget.direction,
+                            price: widget.price,
+                            quantity: widget.quantity,
+                          ),
+                        ),
+                      );
+                      widget.onConfirm();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          // Double chevron icon in a circle
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: _isDragging ? [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                                  blurRadius: 4,
+                                  offset: const Offset(2, 2),
+                                ),
+                              ] : [],
+                            ),
+                            child: Transform.translate(
+                              offset: Offset(_dragDistance * 0.7, 0),
+                              child: Icon(
+                                Icons.keyboard_double_arrow_right,
+                                color: color,
+                                size: 24,
+                              ),
+                            ),
+                          ),
+                          
+                          // Expanded text area
+                          Expanded(
+                            child: Center(
+                              child: Text(
+                                label,
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -857,6 +1041,100 @@ class _BalanceFooter extends StatelessWidget {
 }
 
 
+class _PresetQuantityButtons extends StatelessWidget {
+  const _PresetQuantityButtons({
+    required this.onQuantitySelected,
+  });
+
+  final ValueChanged<double> onQuantitySelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        _PresetButton(
+          label: '10',
+          onTap: () => onQuantitySelected(10),
+        ),
+        _PresetButton(
+          label: '100',
+          onTap: () => onQuantitySelected(100),
+        ),
+        _PresetButton(
+          label: '500',
+          onTap: () => onQuantitySelected(500),
+        ),
+        _PresetButton(
+          label: '1000',
+          onTap: () => onQuantitySelected(1000),
+        ),
+        _PresetButton(
+          label: '',
+          onTap: () {
+            // Settings functionality
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Settings coming soon!'),
+                duration: Duration(seconds: 1),
+              ),
+            );
+          },
+          isSettings: true,
+        ),
+      ],
+    );
+  }
+}
+class _PresetButton extends StatelessWidget {
+  const _PresetButton({
+    required this.label,
+    required this.onTap,
+    this.isSettings = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool isSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: isSettings ? 12 : 18,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: Colors.grey,
+            width: 1,
+          ),
+        ),
+        child: isSettings
+            ? Icon(
+                Icons.settings,
+                color: Colors.black,
+                size: 18,
+              )
+            : Text(
+                label,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+
+
 class _CircleIconButton extends StatelessWidget {
   const _CircleIconButton({
     required this.icon,
@@ -876,9 +1154,9 @@ class _CircleIconButton extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: color.withOpacity(0.12),
+          color:_lightpink,
           shape: BoxShape.rectangle,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Icon(icon, color: color),
       ),
