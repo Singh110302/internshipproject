@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../product/data/providers/product_service.dart';
 import '../../cart/data/cart_service.dart';
 import '../../../screens/product_detail_screen.dart';
+import '../data/search_service.dart';
+import '../data/voice_search_service.dart';
 
 class SearchResultsScreen extends StatefulWidget {
   const SearchResultsScreen({
@@ -28,6 +30,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     super.initState();
     _searchController.text = widget.searchQuery;
     _currentQuery = widget.searchQuery;
+    
+    // Add initial search to recent searches if not empty
+    if (widget.searchQuery.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<SearchService>().addRecentSearch(widget.searchQuery.trim());
+      });
+    }
+    
     _filterProducts();
   }
 
@@ -39,6 +49,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
 
   void _filterProducts() {
     final productService = context.read<ProductService>();
+    final searchService = context.read<SearchService>();
+    
     final allProducts = productService.products.map((product) {
       return {
         '_id': product.id,
@@ -58,22 +70,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       };
     }).toList();
 
-    if (_currentQuery.isEmpty) {
-      _filteredProducts = allProducts;
-    } else {
-      _filteredProducts = allProducts.where((product) {
-        final title = product['title']?.toString().toLowerCase() ?? '';
-        final description = product['description']?.toString().toLowerCase() ?? '';
-        final brandName = product['brandName']?.toString().toLowerCase() ?? '';
-        final category = product['category']?.toString().toLowerCase() ?? '';
-        final query = _currentQuery.toLowerCase();
-        
-        return title.contains(query) || 
-               description.contains(query) || 
-               brandName.contains(query) ||
-               category.contains(query);
-      }).toList();
-    }
+    // Filter to show only notebook products that match the search query
+    _filteredProducts = searchService.filterNotebookProducts(allProducts, _currentQuery);
     
     setState(() {});
   }
@@ -83,6 +81,105 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       _currentQuery = query;
     });
     _filterProducts();
+    
+    // Add to recent searches if not empty
+    if (query.trim().isNotEmpty) {
+      context.read<SearchService>().addRecentSearch(query.trim());
+    }
+  }
+
+  /// Handle voice search functionality
+  Future<void> _handleVoiceSearch(VoiceSearchService voiceService) async {
+    if (voiceService.isListening) {
+      // Stop listening if already listening
+      await voiceService.stopVoiceSearch();
+    } else {
+      // Show demo mode indicator
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.mic, color: Colors.white),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('🎤 Demo Mode: Listening... (3 seconds)'),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 3),
+            backgroundColor: Colors.blue,
+          ),
+        );
+      }
+
+      // Start voice search
+      await voiceService.startVoiceSearch(
+        onResult: (String recognizedWords) {
+          // Update search field with recognized words
+          _searchController.text = recognizedWords;
+          _onSearchChanged(recognizedWords);
+          
+          // Show success feedback
+          if (mounted) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(Icons.check_circle, color: Colors.white),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('✨ Demo recognized: "$recognizedWords"'),
+                    ),
+                  ],
+                ),
+                duration: const Duration(seconds: 2),
+                backgroundColor: Colors.green,
+              ),
+            );
+          }
+        },
+      );
+      
+      // Show error if voice search failed
+      if (voiceService.error != null && mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.error, color: Colors.white),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text('Voice Search Demo Error'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  voiceService.error!,
+                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Tip: Check microphone permissions in device settings',
+                  style: TextStyle(fontSize: 11, color: Colors.white60),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 5),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        voiceService.clearError();
+      }
+    }
   }
 
   @override
@@ -105,18 +202,40 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             onChanged: _onSearchChanged,
             autofocus: true,
             decoration: InputDecoration(
-              hintText: 'Search products...',
+              hintText: 'Search notebooks...',
               hintStyle: GoogleFonts.poppins(color: Colors.grey.shade500, fontSize: 14),
               prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 20),
-              suffixIcon: _currentQuery.isNotEmpty
-                  ? IconButton(
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Voice search button
+                  Consumer<VoiceSearchService>(
+                    builder: (context, voiceService, child) {
+                      return IconButton(
+                        icon: Icon(
+                          voiceService.isListening ? Icons.mic : Icons.mic_none,
+                          color: voiceService.isListening 
+                              ? Colors.red 
+                              : (voiceService.isAvailable ? Colors.grey : Colors.grey[400]),
+                          size: 20,
+                        ),
+                        onPressed: voiceService.isAvailable
+                            ? () => _handleVoiceSearch(voiceService)
+                            : null,
+                      );
+                    },
+                  ),
+                  // Clear button
+                  if (_currentQuery.isNotEmpty)
+                    IconButton(
                       icon: const Icon(Icons.clear, color: Colors.grey, size: 20),
                       onPressed: () {
                         _searchController.clear();
                         _onSearchChanged('');
                       },
-                    )
-                  : null,
+                    ),
+                ],
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(20),
                 borderSide: BorderSide.none,
@@ -132,14 +251,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       body: Column(
         children: [
           // Search results header
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            color: Colors.grey[50],
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_currentQuery.isNotEmpty) ...[
+          if (_currentQuery.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              color: Colors.grey[50],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
                     'Search results for "${_currentQuery}"',
                     style: GoogleFonts.poppins(
@@ -149,25 +268,166 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                ],
-                Text(
-                  '${_filteredProducts.length} ${_filteredProducts.length == 1 ? 'product' : 'products'} found',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: Colors.grey[600],
+                  Text(
+                    '${_filteredProducts.length} notebook ${_filteredProducts.length == 1 ? 'product' : 'products'} found',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: Colors.grey[600],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           
           // Results
           Expanded(
-            child: _filteredProducts.isEmpty
-                ? _buildNoResults()
-                : _buildProductGrid(),
+            child: _currentQuery.isEmpty
+                ? _buildRecentSearches()
+                : _filteredProducts.isEmpty
+                    ? _buildNoResults()
+                    : _buildProductGrid(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRecentSearches() {
+    return Consumer<SearchService>(
+      builder: (context, searchService, child) {
+        final recentSearches = searchService.recentSearches;
+
+        if (searchService.isLoading) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Recent Searches',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  if (recentSearches.isNotEmpty)
+                    TextButton(
+                      onPressed: () {
+                        searchService.clearRecentSearches();
+                      },
+                      child: Text(
+                        'Clear All',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.red[600],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: recentSearches.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.history,
+                              size: 64,
+                              color: Colors.grey[400],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'No recent searches',
+                              style: GoogleFonts.poppins(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Search for notebooks to see your history',
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                color: Colors.grey[500],
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: recentSearches.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final search = recentSearches[index];
+                          return _buildRecentSearchTile(search);
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildRecentSearchTile(String search) {
+    return InkWell(
+      onTap: () {
+        _searchController.text = search;
+        _onSearchChanged(search);
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey[300]!),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.history,
+              color: Colors.grey[600],
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                search,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () {
+                context.read<SearchService>().removeRecentSearch(search);
+              },
+              icon: Icon(
+                Icons.close,
+                color: Colors.grey[500],
+                size: 18,
+              ),
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -184,7 +444,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No products found',
+            'No notebook products found',
             style: GoogleFonts.poppins(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -193,9 +453,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            _currentQuery.isEmpty
-                ? 'Try searching for something'
-                : 'Try a different search term',
+            'Try searching for different notebook terms',
             style: GoogleFonts.poppins(
               fontSize: 14,
               color: Colors.grey[500],

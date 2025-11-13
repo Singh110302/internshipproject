@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../../core/widgets/profile_picture_widget.dart';
 import '../../auth/logic/auth_bloc.dart';
 import '../../auth/logic/auth_event.dart';
 import '../../auth/logic/auth_state.dart';
@@ -25,7 +26,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   String _firstName = '';
   String _gender = 'Male';
-  String _dob = '01/01/2025';
+  String _dob = '01/01/1990';
   String _address = '';
 
   Widget _buildTextField({
@@ -169,30 +170,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                               ),
                             ),
                             SizedBox(height: 5),
-                            Container(
+                            AutoRefreshProfilePicture(
                               width: 60,
                               height: 60,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                              ),
-                              child: ClipOval(
-                                child: Image.asset(
-                                  'assets/profile1.png',
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(
-                                    Icons.person,
-                                    size: 44,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ),
                             ),
                             const SizedBox(height: 10),
                             const Divider(thickness: 1, color: Colors.grey),
                             const SizedBox(height: 10),
                             _buildTextField(
                               label: 'First Name',
-                              initialValue: 'John Doe',
+                              initialValue: '',
                               onChanged: (val) => _firstName = val,
                             ),
                             _buildTextField(
@@ -203,7 +190,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                             ),
                             _buildTextField(
                               label: 'Dob',
-                              initialValue: '01/01/2025',
+                              initialValue: '01/01/1990',
                               onChanged: (val) => _dob = val,
                               readOnly: true,
                             ),

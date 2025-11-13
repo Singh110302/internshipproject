@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/utils/profile_picture_helper.dart';
 import '../data/auth_repository.dart';
 import '../data/models/user_model.dart';
 import 'auth_event.dart';
@@ -35,6 +36,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(state.copyWith(isLoading: true, errorMessage: () => null));
+
+    // Clean up any invalid profile picture data (e.g., base64 URLs) at app startup
+    try {
+      await ProfilePictureHelper.cleanupInvalidData();
+    } catch (e) {
+      // Ignore cleanup errors, they're not critical
+      print('Profile picture cleanup error: $e');
+    }
 
     final prefs = await SharedPreferences.getInstance();
     final isLoggedIn = prefs.getBool(_prefsLoggedInKey) ?? false;

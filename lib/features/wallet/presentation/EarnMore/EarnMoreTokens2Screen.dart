@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/wallet/presentation/AddMoney/add_money_screen.dart';
 
 const Color _lightGreyBackground = Color(0xFFF0F0F0); // Background color of the whole screen
 
@@ -131,7 +132,9 @@ class EarnFreeTokens2Screen extends StatelessWidget {
                 color: _yellowishOrange,
                 textColor: _deepOrangeText,
                 onPressed: () {
-                  // Handle Top up Now
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => AddMoneyScreen()), // Replace with your screen
+                  );
                 },
               ),
             ),

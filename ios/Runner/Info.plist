@@ -49,5 +49,13 @@
 	<string>We use your current location to help fill out your delivery address faster.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>We use your current location to help fill out your delivery address faster.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs access to camera to take profile pictures.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs access to photo library to select profile pictures.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>This app needs access to microphone for voice search functionality.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>This app needs access to speech recognition for voice search functionality.</string>
 </dict>
 </plist>

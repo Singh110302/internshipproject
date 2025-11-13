@@ -7,6 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../logic/auth_bloc.dart';
 import '../logic/auth_event.dart';
 import '../logic/auth_state.dart';
+import 'terms_conditions_screen.dart';
+import 'privacy_policy_screen.dart';
 
 const Color _gradientTop = Color(0xFFE9F2D4);
 const Color _gradientBottom = Color(0xFF5EC9A6);
@@ -190,14 +192,18 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _onTermsTap() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Terms of Use coming soon.')));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const TermsConditionsScreen(),
+      ),
+    );
   }
 
   void _onPrivacyTap() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Privacy Policy coming soon.')),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const PrivacyPolicyScreen(),
+      ),
     );
   }
 

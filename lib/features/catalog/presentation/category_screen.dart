@@ -330,6 +330,18 @@ class _ListingProductCard extends StatefulWidget {
 class _ListingProductCardState extends State<_ListingProductCard> {
   bool _isLiked = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Check if product is already in wishlist
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final appState = context.read<AppState>();
+      setState(() {
+        _isLiked = appState.isInWishlist(widget.item.id);
+      });
+    });
+  }
+
   String _formatDiscountLabel(Product product) {
     final label = product.discount.trim();
     if (label.isNotEmpty) {
@@ -487,9 +499,30 @@ class _ListingProductCardState extends State<_ListingProductCard> {
                           right:1,
                           child: GestureDetector(
                             onTap: () {
+                              final appState = context.read<AppState>();
                               setState(() {
                                 _isLiked = !_isLiked;
                               });
+                              
+                              if (_isLiked) {
+                                appState.addToWishlist(widget.item.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('${widget.item.productName} added to wishlist'),
+                                    duration: const Duration(seconds: 2),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              } else {
+                                appState.removeFromWishlist(widget.item.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('${widget.item.productName} removed from wishlist'),
+                                    duration: const Duration(seconds: 2),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
                             },
                             child: Container(
                               height: 36,

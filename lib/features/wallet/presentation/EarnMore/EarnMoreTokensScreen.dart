@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:prontow_flutter_app/features/game/presentation/gamezone/game_dashboard_screen.dart';
 
-// Define some common colors used in the design
-const Color _primaryGreen = Color(0xFF4CAF50); // A common green for buttons, etc.
-const Color _lightGreenBackground = Color(0xFFE8F5E9); // Light green for the card
-const Color _darkGreenText = Color(0xFF1A5A0A); // Very dark green for emphasis
-const Color _greyButtonColor = Color(0xFFE0E0E0); // Grey for inactive buttons
-const Color _darkerGreyText = Color(0xFF424242); // Darker grey for main body text
-const Color _arrowColor = Color(0xFF757575); // Grey for arrows
+import '../../../game/presentation/gamezone/game_zone_screen.dart';
+import '../../../game/presentation/gamezone/spin_wheel.dart';
+
+const Color _primaryGreen = Color(0xFF4CAF50);
+const Color _lightGreenBackground = Color(0xFFE8F5E9);
+const Color _darkGreenText = Color(0xFF1A5A0A);
+const Color _greyButtonColor = Color(0xFFE0E0E0);
+const Color _darkerGreyText = Color(0xFF424242);
+const Color _arrowColor = Color(0xFF757575);
 
 class EarnMoreTokensScreen extends StatelessWidget {
   const EarnMoreTokensScreen({super.key});
@@ -84,20 +87,18 @@ class EarnMoreTokensScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-
-                  // Way 1: Play Games
+                  ///Play Now
                   _buildNumberedSection(
                     number: '1.',
                     text: 'Play games with your Winning Games Token and earn more Winning Game Tokens.',
                     children: [
                       _buildFlowDiagram(
-                        startIconPath: 'assets/g_logo1.png', // Assuming green token asset
+                        startIconPath: 'assets/g_logo1.png',
                         buttonText: 'Games',
-                        endIconPath: 'assets/g_logo2.png', // Assuming stack of tokens asset
+                        endIconPath: 'assets/g_logo2.png',
                         buttonColor: _greyButtonColor,
                         textColor: _darkerGreyText,
                         onButtonPressed: () {
-                          // Handle games button press for way 1
                         },
                       ),
                       const SizedBox(height: 15),
@@ -106,7 +107,11 @@ class EarnMoreTokensScreen extends StatelessWidget {
                           label: 'Play Now',
                           color: _primaryGreen,
                           onPressed: () {
-                            // Handle Play Now button
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => GameDashboardScreen(),
+                              ),
+                            );
                           },
                         ),
                       ),
@@ -132,7 +137,11 @@ class EarnMoreTokensScreen extends StatelessWidget {
                           label: 'Spin Now',
                           color: _darkGreenText,
                           onPressed: () {
-                            // Handle Spin Now button
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => SpinWinScreen(),
+                              ),
+                            );
                           },
                         ),
                       ),

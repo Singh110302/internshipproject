@@ -14,175 +14,171 @@ const Color _activeLineColor = Color(0xFF2FB568);
 const Color _inactiveLineColor = Color(0xFFDBE0E5);
 const Color _glowColor = Color(0xFFFFD84C);
 
-class OrderTrackingScreen extends StatelessWidget {
+class OrderTrackingScreen extends StatefulWidget {
   const OrderTrackingScreen({super.key, required this.orderId});
 
   final String orderId;
 
   @override
+  State<OrderTrackingScreen> createState() => _OrderTrackingScreenState();
+}
+
+class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
+  OrderTrackingResponse? _trackingData;
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // Defer the API call until after the first frame is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadTrackingData();
+    });
+  }
+
+  Future<void> _loadTrackingData() async {
+    if (!mounted) return;
+    
+    try {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+
+      final orderService = context.read<OrderService>();
+      final trackingResponse = await orderService.getOrderTracking(orderId: widget.orderId);
+      
+      if (mounted) {
+        setState(() {
+          _trackingData = trackingResponse;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Consumer<OrderService>(
-      builder: (context, orderService, child) {
-        // Find the order by ID
-        Order? order;
-        try {
-          order = orderService.orders.firstWhere(
-            (o) => o.id == orderId,
-          );
-        } catch (e) {
-          // Order not found
-        }
-
-        if (order == null) {
-          return Scaffold(
-            appBar: AppBar(
-              backgroundColor: Colors.white,
-              elevation: 0,
-              leadingWidth: 70,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _RoundIconButton(
-                  icon: Icons.arrow_back_rounded,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-              title: Text(
-                'Track Your order',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
-              ),
-              centerTitle: true,
-            ),
-            body: Center(
-              child: Text(
-                'Order not found.',
-                style: GoogleFonts.poppins(color: Colors.grey[600]),
-              ),
-            ),
-          );
-        }
-
-        return Scaffold(
-          backgroundColor: Colors.white,
-          appBar: AppBar(
-            backgroundColor: Colors.white,
-            elevation: 0,
-            leadingWidth: 70,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _RoundIconButton(
-                icon: Icons.arrow_back_rounded,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-            title: Text(
-              'Track Your order',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              ),
-            ),
-            centerTitle: true,
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leadingWidth: 70,
+        leading: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _RoundIconButton(
+            icon: Icons.arrow_back_rounded,
+            onPressed: () => Navigator.of(context).pop(),
           ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Order Items - directly showing item cards
-                  for (var i = 0; i < order.items.length; i++) ...[
-                    _buildOrderItemCard(order.items[i], i, order),
-                    const SizedBox(height: 18),
-                  ],
-                  
-                  // Delivery Tracker
-                  Text(
-                    'Delivery Tracker',
-                    style: GoogleFonts.poppins(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.black,
+        ),
+        title: Text(
+          'Track Your Order',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.black,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Failed to load tracking data',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _error!,
+                          style: GoogleFonts.poppins(color: Colors.grey[500]),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        ElevatedButton(
+                          onPressed: _loadTrackingData,
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  _buildDeliveryTracker(order),
-                ],
-              ),
-            ),
-          ),
-          bottomNavigationBar: PrimaryBottomNav(
-            currentIndex: 1,
-            onTap: (index) {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => HomeScreen(initialIndex: index)),
-                (route) => false,
-              );
-            },
-          ),
-        );
-      },
+                  )
+                : _trackingData == null
+                    ? Center(
+                        child: Text(
+                          'No tracking data available.',
+                          style: GoogleFonts.poppins(color: Colors.grey[600]),
+                        ),
+                      )
+                    : _buildTrackingContent(),
+      ),
+      bottomNavigationBar: PrimaryBottomNav(
+        currentIndex: 1,
+        onTap: (index) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => HomeScreen(initialIndex: index)),
+            (route) => false,
+          );
+        },
+      ),
     );
   }
 
-  Widget _buildOrderInfoCard(Order order) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+  Widget _buildTrackingContent() {
+    final data = _trackingData!.data;
+    
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Order #${order.id.substring(order.id.length - 8)}',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
-              ),
-              _buildStatusChip(order.status),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _InfoRow(label: 'Order Date', value: _formatDate(order.createdAt)),
-          _InfoRow(label: 'Total Amount', value: '₹${order.finalPrice.toStringAsFixed(2)}'),
-          _InfoRow(label: 'Items', value: '${order.totalItems} items'),
-          if (order.status != 'Cancelled')
-            _InfoRow(
-              label: 'Estimated Delivery', 
-              value: _formatDate(_getEstimatedDelivery(order))
+          // Order Items with actual product photos
+          for (var i = 0; i < data.items.length; i++) ...[
+            _buildOrderItemCard(data.items[i], i, data),
+            const SizedBox(height: 18),
+          ],
+          
+          // Delivery Tracker
+          Text(
+            'Delivery Tracker',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
             ),
+          ),
+          const SizedBox(height: 20),
+          _buildDeliveryTracker(data),
         ],
       ),
     );
   }
 
-  Widget _buildOrderItemCard(OrderItem item, int index, Order order) {
-    // Get image based on first word of product name (e.g., "Blue Sapphire Stone" -> "blue" -> gemstones.png)
-    final firstWord = item.productName.split(' ').first.toLowerCase();
-    final imagePath = _getImagePathByProductName(firstWord);
-    
+
+
+  Widget _buildOrderItemCard(OrderTrackingItem item, int index, OrderTrackingData orderData) {
     final rating = 4.7; // Sample rating - you can get this from product data
-    final orderIdDisplay = '#${order.id.substring(order.id.length - 8)}';
-    final estimatedDelivery = _getEstimatedDelivery(order);
+    final orderIdDisplay = '#${orderData.orderNumber}';
+    final estimatedDelivery = orderData.estimatedDelivery;
     
     return Container(
       padding: const EdgeInsets.all(12),
@@ -201,7 +197,7 @@ class OrderTrackingScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Gemstone Image
+          // Product Image
           Container(
             width: 60,
             height: 80,
@@ -213,7 +209,7 @@ class OrderTrackingScreen extends StatelessWidget {
             alignment: Alignment.center,
             child: Padding(
               padding: const EdgeInsets.all(6),
-              child: Image.asset(imagePath, fit: BoxFit.contain),
+              child: _buildProductImage(item),
             ),
           ),
           const SizedBox(width: 16),
@@ -233,8 +229,8 @@ class OrderTrackingScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 _InfoRowSmall(label: 'Order ID', value: orderIdDisplay),
-                _InfoRowSmall(label: 'Order Date', value: _formatDateShort(order.createdAt)),
-                _InfoRowSmall(label: 'Status', value: order.status),
+                _InfoRowSmall(label: 'Order Date', value: _formatDateShort(orderData.orderDate)),
+                _InfoRowSmall(label: 'Status', value: orderData.currentStatus),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -290,21 +286,39 @@ class OrderTrackingScreen extends StatelessWidget {
               const SizedBox(height: 18),
               
               // Estimated Delivery
-              Text(
-                'Estimated Delivery:',
-                style: GoogleFonts.poppins(fontSize: 9, color: Colors.black54),
-                textAlign: TextAlign.right,
-              ),
-              const SizedBox(height: 5),
-              Text(
-                _formatDateShort(estimatedDelivery),
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black,
+              if (estimatedDelivery != null) ...[
+                Text(
+                  'Estimated Delivery:',
+                  style: GoogleFonts.poppins(fontSize: 9, color: Colors.black54),
+                  textAlign: TextAlign.right,
                 ),
-                textAlign: TextAlign.right,
-              ),
+                const SizedBox(height: 5),
+                Text(
+                  _formatDateShort(estimatedDelivery),
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.black,
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ] else ...[
+                Text(
+                  'Delivery Date:',
+                  style: GoogleFonts.poppins(fontSize: 9, color: Colors.black54),
+                  textAlign: TextAlign.right,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'TBD',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.black54,
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ],
               const SizedBox(height: 8),
               
               // Cancel Button
@@ -347,7 +361,9 @@ class OrderTrackingScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDeliveryTracker(Order order) {
+  Widget _buildDeliveryTracker(OrderTrackingData orderData) {
+    final timeline = orderData.timeline;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -376,43 +392,65 @@ class OrderTrackingScreen extends StatelessWidget {
               color: Colors.transparent,
               shape: BoxShape.circle,
             ),
-            child: Image.asset('assets/icons/Package.png', color: Colors.white),
+            child: Image.asset(
+              'assets/icons/Package.png', 
+              color: Colors.white,
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(
+                  Icons.local_shipping,
+                  color: Colors.white,
+                  size: 24,
+                );
+              },
+            ),
           ),
         ),
         const SizedBox(height: 28),
         
-        // Timeline Steps
-        _buildTimelineStep(
-          title: 'Packed',
-          date: 'Sep 30, 2025',
-          isCompleted: true,
-          isCurrent: false,
-          showConnectorBelow: true,
-          connectorBelowActive: true,
-        ),
+        // Dynamic Timeline Steps based on API data
+        if (timeline.isNotEmpty) ...[
+          for (var i = 0; i < timeline.length; i++) ...[
+            _buildTimelineStepFromData(
+              timeline[i],
+              isFirst: i == 0,
+              isLast: i == timeline.length - 1,
+              orderData: orderData,
+            ),
+          ],
+        ] else ...[
+          // Default timeline if no API data
+          _buildTimelineStep(
+            title: 'Order Placed',
+            date: _formatDateShort(orderData.orderDate),
+            isCompleted: true,
+            isCurrent: false,
+            showConnectorBelow: true,
+            connectorBelowActive: false,
+          ),
+          _buildTimelineStep(
+            title: orderData.currentStatus,
+            subtitle: 'Current Status',
+            isCompleted: false,
+            isCurrent: true,
+            showConnectorAbove: true,
+            showConnectorBelow: orderData.estimatedDelivery != null,
+            connectorAboveActive: true,
+            connectorBelowActive: false,
+          ),
+        ],
         
-        _buildTimelineStep(
-          title: 'Shipping',
-          date: 'Oct 2, 2025',
-          subtitle: 'In Transit',
-          isCompleted: false,
-          isCurrent: true,
-          showConnectorAbove: true,
-          showConnectorBelow: true,
-          connectorAboveActive: true,
-          connectorBelowActive: false,
-        ),
-        
-        _buildTimelineStep(
-          title: 'Delivered',
-          trailingTitle: 'Delivered',
-          trailingDate: 'Oct 5, 2025',
-          trailingSubtitle: 'Expected',
-          isCompleted: false,
-          isCurrent: false,
-          showConnectorAbove: true,
-          connectorAboveActive: false,
-        ),
+        // Add expected delivery step if not delivered yet
+        if (!orderData.isDelivered && orderData.estimatedDelivery != null)
+          _buildTimelineStep(
+            title: 'Delivered',
+            trailingTitle: 'Expected Delivery',
+            trailingDate: _formatDateShort(orderData.estimatedDelivery!),
+            trailingSubtitle: 'Expected',
+            isCompleted: false,
+            isCurrent: false,
+            showConnectorAbove: timeline.isNotEmpty,
+            connectorAboveActive: false,
+          ),
       ],
     );
   }
@@ -433,8 +471,7 @@ class OrderTrackingScreen extends StatelessWidget {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 28),
-      child: SizedBox(
-        height: 96,
+      child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -465,6 +502,7 @@ class OrderTrackingScreen extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           title,
@@ -664,35 +702,152 @@ class OrderTrackingScreen extends StatelessWidget {
     );
   }
 
-  DateTime _getEstimatedDelivery(Order order) {
-    return order.createdAt.add(const Duration(days: 5));
-  }
+
 
   String _formatDateShort(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
-  String _getImagePathByProductName(String firstWord) {
-    // Map first word of product name to appropriate image
+  Widget _buildProductImage(OrderTrackingItem item) {
+    // If product has a network image URL, use that
+    if (item.productImage != null && item.productImage!.isNotEmpty) {
+      return Image.network(
+        item.productImage!,
+        fit: BoxFit.contain,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.grey[200],
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) => _buildFallbackImage(item),
+      );
+    }
+    
+    // Otherwise use fallback local image
+    return _buildFallbackImage(item);
+  }
+
+  Widget _buildFallbackImage(OrderTrackingItem item) {
+    // Get image based on first word of product name or category
+    final firstWord = item.productName.split(' ').first.toLowerCase();
+    final category = item.category?.toLowerCase() ?? '';
+    final imagePath = _getImagePathByProductName(firstWord, category);
+    
+    return Image.asset(
+      imagePath,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) {
+        return Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(
+            Icons.shopping_bag_outlined,
+            color: Colors.grey[400],
+            size: 24,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTimelineStepFromData(
+    OrderTrackingTimeline timelineItem,
+    {
+    required bool isFirst,
+    required bool isLast,
+    required OrderTrackingData orderData,
+  }) {
+    try {
+      // Determine if this is the current step
+      final isCurrent = !timelineItem.isCompleted && 
+                       timelineItem.status == orderData.currentStatus;
+      
+      return _buildTimelineStep(
+        title: timelineItem.status.isNotEmpty ? timelineItem.status : 'Processing',
+        date: _formatDateShort(timelineItem.timestamp),
+        subtitle: timelineItem.message.isNotEmpty ? timelineItem.message : 'Status update',
+        isCompleted: timelineItem.isCompleted,
+        isCurrent: isCurrent,
+        showConnectorAbove: !isFirst,
+        showConnectorBelow: !isLast || (!orderData.isDelivered && orderData.estimatedDelivery != null),
+        connectorAboveActive: !isFirst && timelineItem.isCompleted,
+        connectorBelowActive: timelineItem.isCompleted && !isLast,
+      );
+    } catch (e) {
+      // Fallback if there's any issue with the timeline item
+      return _buildTimelineStep(
+        title: 'Update',
+        date: 'N/A',
+        subtitle: 'Status information unavailable',
+        isCompleted: false,
+        isCurrent: false,
+        showConnectorAbove: !isFirst,
+        showConnectorBelow: !isLast,
+        connectorAboveActive: false,
+        connectorBelowActive: false,
+      );
+    }
+  }
+
+  String _getImagePathByProductName(String firstWord, String category) {
+    // First try to match by category
+    switch (category) {
+      case 'gemstones':
+      case 'gems':
+      case 'jewelry':
+        return 'assets/gems/gem1.png';
+      case 'books':
+      case 'stationery':
+      case 'notebook':
+        return 'assets/books.png';
+      case 'electronics':
+        return 'assets/icons/cart.png';
+      case 'clothing':
+        return 'assets/icons/t_shirt.png';
+      case 'food':
+        return 'assets/icons/cart.png';
+    }
+    
+    // Then fallback to product name matching
     switch (firstWord) {
       case 'blue':
       case 'sapphire':
+        return 'assets/gems/gem1.png'; // Blue gemstone
       case 'emerald':
       case 'green':
+        return 'assets/gems/gem2.png'; // Green gemstone
       case 'ruby':
       case 'red':
+        return 'assets/gems/gem3.png'; // Red gemstone
       case 'amethyst':
       case 'purple':
+        return 'assets/gems/gem4.png'; // Purple gemstone
       case 'topaz':
       case 'yellow':
+        return 'assets/gems/gem5.png'; // Yellow gemstone
       case 'garnet':
-        return 'assets/gemstones.png'; // Colored gemstones
+      case 'orange':
+        return 'assets/gems/gem6.png'; // Orange gemstone
       case 'diamond':
       case 'white':
       case 'crystal':
-      case 'platinum':
-      case 'silver':
-        return 'assets/icons/diamonds.png'; // Diamond and precious metals
+        return 'assets/gems/gem7.png'; // White/Clear gemstone
+      case 'onyx':
+      case 'black':
+        return 'assets/gems/gem8.png'; // Black gemstone
       case 'gold':
       case 'golden':
       case 'coin':
@@ -700,9 +855,11 @@ class OrderTrackingScreen extends StatelessWidget {
         return 'assets/prontowlogo.png'; // Gold and branded items
       case 'book':
       case 'notebook':
+      case 'a2':
+      case 'a3':
         return 'assets/books.png'; // Books
       case 'wallet':
-        return 'assets/icons/wallet_icon.png'; // Wallet items
+        return 'assets/wallet_das.png'; // Wallet items
       default:
         return 'assets/gemstones.png'; // Default fallback to gemstones
     }

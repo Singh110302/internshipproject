@@ -5,6 +5,7 @@ import 'package:prontow_flutter_app/features/profile/presentation/edit_profile_s
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/widgets/profile_picture_widget.dart';
 import '../../auth/logic/auth_bloc.dart';
 import '../../auth/presentation/providers/user_service.dart';
 import '../../product/data/providers/product_service.dart';
@@ -18,8 +19,8 @@ import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import 'Address/address_list_screen.dart';
 import 'KYC/kyc_screen.dart';
-import 'Privacy&Policy/privacy_policy_screen.dart';
-import 'Terms&Conditions/terms_conditions_screen.dart';
+import '../../auth/presentation/privacy_policy_screen.dart';
+import '../../auth/presentation/terms_conditions_screen.dart';
 
 const Color _cardColor = Colors.white;
 const LinearGradient _profileGradient = LinearGradient(
@@ -304,21 +305,11 @@ class _ProfileBanner extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 5),
-            Container(
+            AutoRefreshProfilePicture(
               width: 60,
               height: 60,
-
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.3),
-                  width: 1,
-                ),
-                image: const DecorationImage(
-                  image: AssetImage('assets/profile1.png'),
-                  fit: BoxFit.cover,
-                ),
-              ),
+              borderWidth: 1,
+              borderColor: Colors.white.withOpacity(0.3),
             ),
             const SizedBox(width: 15),
             Expanded(

@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/utils/profile_picture_helper.dart';
 import '../../auth/presentation/providers/user_service.dart';
 
 // Colors for Profile UI
@@ -29,6 +31,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   
   bool _isLoading = false;
   String? _errorMessage;
+  String? _selectedImageAsset;
+  File? _selectedImageFile;
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -39,7 +44,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final profile = appState.userProfile;
     
     _firstNameController = TextEditingController(
-      text: profile['firstName'] ?? 'John Doe',
+      text: profile['Name'] ?? '',
     );
     _dobController = TextEditingController(
       text: _formatDateForDisplay(profile['dob'] ?? '01/01/2025'),
@@ -48,8 +53,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       text: profile['phone'] ?? '+91 8596857485',
     );
     _emailController = TextEditingController(
-      text: profile['email'] ?? 'user@example.com',
+      text: profile['email'] ?? 'user@gmail.com',
     );
+    
+    // Load saved profile image
+    _loadSavedImage();
+  }
+
+  Future<void> _loadSavedImage() async {
+    final savedImagePath = await ProfilePictureHelper.getCurrentProfilePicture();
+    final isCapturedImage = await ProfilePictureHelper.isCapturedImage();
+    
+    if (mounted) {
+      setState(() {
+        if (isCapturedImage && savedImagePath.startsWith('/')) {
+          // It's a file path from camera/gallery
+          _selectedImageFile = File(savedImagePath);
+          _selectedImageAsset = null;
+        } else {
+          // It's an asset path
+          _selectedImageAsset = savedImagePath;
+          _selectedImageFile = null;
+        }
+      });
+    }
   }
 
   @override
@@ -224,6 +251,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         dateOfBirth: dateOfBirth,
       );
 
+      // Save selected avatar (only if it's an asset, not a captured image)
+      if (_selectedImageAsset != null && _selectedImageFile == null) {
+        await ProfilePictureHelper.saveProfilePicture(_selectedImageAsset!);
+      }
+      // Note: Captured images (_selectedImageFile) are already saved when captured
+
       // Update AppState with new profile data
       if (mounted) {
         context.read<AppState>().updateUserProfile(
@@ -270,6 +303,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     }
   }
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -326,15 +361,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   ),
                                 ),
                                 child: ClipOval(
-                                  child: Image.asset(
-                                    'assets/profile1.png',
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(
-                                      Icons.person,
-                                      size: 50,
-                                      color: Colors.grey,
-                                    ),
-                                  ),
+                                  child: _buildProfileImage(),
                                 ),
                               ),
                             ),
@@ -394,7 +421,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: Column(
                       children: [
                         _buildTextField(
-                          label: 'First Name',
+                          label: 'Name',
                           controller: _firstNameController,
                         ),
                         _buildTextField(
@@ -533,9 +560,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   'Take Photo',
                   style: GoogleFonts.poppins(fontSize: 16),
                 ),
+                subtitle: Text(
+                  'Use camera to capture new picture',
+                  style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _showComingSoonMessage('Camera feature');
+                  _pickImageFromCamera();
                 },
               ),
               ListTile(
@@ -544,11 +575,42 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   'Choose from Gallery',
                   style: GoogleFonts.poppins(fontSize: 16),
                 ),
+                subtitle: Text(
+                  'Select from your photos',
+                  style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
-                  _showComingSoonMessage('Gallery feature');
+                  _pickImageFromGallery();
                 },
               ),
+              ListTile(
+                leading: const Icon(Icons.account_circle, color: _buttonGreen),
+                title: Text(
+                  'Choose Avatar',
+                  style: GoogleFonts.poppins(fontSize: 16),
+                ),
+                subtitle: Text(
+                  'Select from predefined avatars',
+                  style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+                ),
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _showAvatarSelection();
+                },
+              ),
+              if ((_selectedImageAsset != null && _selectedImageAsset != 'assets/profile1.png') || _selectedImageFile != null)
+                ListTile(
+                  leading: const Icon(Icons.refresh, color: Colors.orange),
+                  title: Text(
+                    'Reset to Default',
+                    style: GoogleFonts.poppins(fontSize: 16),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _resetToDefault();
+                  },
+                ),
             ],
           ),
           actions: [
@@ -565,16 +627,229 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  void _showComingSoonMessage(String feature) {
+  Future<void> _showAvatarSelection() async {
+    final List<String> avatarAssets = [
+      'assets/profile1.png',
+      'assets/profile.png',
+      'assets/g_logo1.png',
+      'assets/g_logo2.png',
+      'assets/prontowlogo.png',
+    ];
+
+    return showDialog<void>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Select Avatar',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          content: Container(
+            width: double.maxFinite,
+            height: 300,
+            child: GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+              ),
+              itemCount: avatarAssets.length,
+              itemBuilder: (context, index) {
+                final asset = avatarAssets[index];
+                final isSelected = _selectedImageAsset == asset;
+                
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _selectedImageAsset = asset;
+                    });
+                    Navigator.of(context).pop();
+                    _saveSelectedAvatar(asset);
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected ? _buttonGreen : Colors.grey.shade300,
+                        width: isSelected ? 3 : 1,
+                      ),
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        asset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.person,
+                          size: 30,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.poppins(color: Colors.grey),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _saveSelectedAvatar(String asset) async {
+    await ProfilePictureHelper.saveProfilePicture(asset);
+    setState(() {
+      _selectedImageAsset = asset;
+      _selectedImageFile = null; // Clear captured image
+    });
+    _showSuccessMessage('Avatar updated successfully!');
+  }
+
+  void _resetToDefault() {
+    setState(() {
+      _selectedImageAsset = ProfilePictureHelper.getDefaultProfilePicture();
+      _selectedImageFile = null; // Clear captured image
+    });
+    ProfilePictureHelper.resetToDefault();
+    _showSuccessMessage('Reset to default avatar');
+  }
+
+  Future<void> _pickImageFromCamera() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 80,
+        maxWidth: 512,
+        maxHeight: 512,
+      );
+
+      if (pickedFile != null) {
+        final imageFile = File(pickedFile.path);
+        
+        // Save the image first
+        await _saveCapturedImage(imageFile);
+        
+        // Then update the UI
+        setState(() {
+          _selectedImageFile = imageFile;
+          _selectedImageAsset = null; // Clear asset selection
+        });
+        
+        _showSuccessMessage('Profile picture updated from camera!');
+      }
+    } catch (e) {
+      _showErrorMessage('Failed to capture image: ${e.toString()}');
+    }
+  }
+
+  Future<void> _pickImageFromGallery() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 512,
+        maxHeight: 512,
+      );
+
+      if (pickedFile != null) {
+        final imageFile = File(pickedFile.path);
+        
+        // Save the image first
+        await _saveCapturedImage(imageFile);
+        
+        // Then update the UI
+        setState(() {
+          _selectedImageFile = imageFile;
+          _selectedImageAsset = null; // Clear asset selection
+        });
+        
+        _showSuccessMessage('Profile picture updated from gallery!');
+      }
+    } catch (e) {
+      _showErrorMessage('Failed to select image: ${e.toString()}');
+    }
+  }
+
+  void _showSuccessMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '$feature coming soon!',
+          message,
           style: GoogleFonts.poppins(),
         ),
         backgroundColor: _buttonGreen,
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  void _showErrorMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.poppins(),
+        ),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Future<void> _saveCapturedImage(File imageFile) async {
+    try {
+      // Save the image file path using ProfilePictureHelper
+      await ProfilePictureHelper.saveCapturedImage(imageFile.path);
+      print('✅ Profile picture saved successfully: ${imageFile.path}');
+    } catch (e) {
+      print('❌ Error saving captured image: $e');
+      _showErrorMessage('Failed to save profile picture');
+      rethrow; // Re-throw so calling method can handle it
+    }
+  }
+
+  Widget _buildProfileImage() {
+    if (_selectedImageFile != null) {
+      return Image.file(
+        _selectedImageFile!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const Icon(
+          Icons.person,
+          size: 50,
+          color: Colors.grey,
+        ),
+      );
+    } else if (_selectedImageAsset != null) {
+      return Image.asset(
+        _selectedImageAsset!,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const Icon(
+          Icons.person,
+          size: 50,
+          color: Colors.grey,
+        ),
+      );
+    } else {
+      return Image.asset(
+        'assets/profile1.png',
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => const Icon(
+          Icons.person,
+          size: 50,
+          color: Colors.grey,
+        ),
+      );
+    }
   }
 }

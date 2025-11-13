@@ -121,7 +121,7 @@ class _GameEventTradeScreenState extends State<GameEventTradeScreen> {
                                 : _noRed,
                             value: _quantity,
                             min: 1,
-                            max: 10,
+                            max: 1000,
                             divisions: 9,
                             onChanged: (value) =>
                                 setState(() => _quantity = value),

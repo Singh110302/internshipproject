@@ -2,18 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../../../core/state/app_state.dart';
 import '../../cart/data/cart_service.dart';
 import '../../wallet/data/providers/wallet_service.dart';
 import '../../address/data/models/address_model.dart';
 import '../data/providers/order_service.dart';
+import '../data/models/order_model.dart' as OrderModel;
 import 'order_success_screen.dart';
 
 const Color _primaryGreen = Color(0xFF0B5B29);
 const Color _mutedText = Color(0xFF6B7280);
 
-class WalletPaymentScreen extends StatelessWidget {
+class WalletPaymentScreen extends StatefulWidget {
   const WalletPaymentScreen({
     super.key, 
     required this.amountToPay,
@@ -22,6 +24,76 @@ class WalletPaymentScreen extends StatelessWidget {
 
   final double amountToPay;
   final Address? selectedAddress;
+
+  @override
+  State<WalletPaymentScreen> createState() => _WalletPaymentScreenState();
+}
+
+class _WalletPaymentScreenState extends State<WalletPaymentScreen> {
+  late Razorpay _razorpay;
+  OrderModel.Order? _currentOrder;
+  bool _isProcessingOrder = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _razorpay = Razorpay();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+    _razorpay.clear();
+  }
+
+  void _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    print('Payment Success: ${response.paymentId}');
+    
+    // Clear cart after successful payment
+    final cartService = context.read<CartService>();
+    await cartService.clearCart();
+    
+    // Payment successful, navigate to success screen
+    if (mounted && _currentOrder != null) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => OrderSuccessScreen(order: _currentOrder!),
+        ),
+      );
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Payment successful! Order placed.',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    }
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    print('Payment Error: ${response.code} - ${response.message}');
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Payment failed: ${response.message}',
+            style: GoogleFonts.poppins(),
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    print('External Wallet: ${response.walletName}');
+  }
 
   String _formatAmount(double value) {
     if (value == value.roundToDouble()) {
@@ -32,11 +104,7 @@ class WalletPaymentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final balance = appState.walletBalance;
-    final coins = balance.round();
-    final canPay = balance >= amountToPay;
-    final bool hasDueAmount = amountToPay > 0;
+    final bool hasDueAmount = widget.amountToPay > 0;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -123,7 +191,7 @@ class WalletPaymentScreen extends StatelessWidget {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                _formatAmount(balance),
+                                _formatAmount(widget.amountToPay),
                                 style: GoogleFonts.poppins(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w600,
@@ -134,7 +202,7 @@ class WalletPaymentScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Current Coins',
+                            'Amount to Pay',
                             style: GoogleFonts.roboto(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
@@ -142,24 +210,13 @@ class WalletPaymentScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Image.asset(
-                                'assets/g_logo.png',
-                                height: 20,
-                                width: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '$coins',
-                                style: GoogleFonts.roboto(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  color: _primaryGreen,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'Payment via Razorpay',
+                            style: GoogleFonts.roboto(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: _mutedText,
+                            ),
                           ),
                         ],
                       ),
@@ -168,64 +225,62 @@ class WalletPaymentScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 32),
-              if (!canPay)
+              if (!hasDueAmount)
                 Text(
-                  balance <= 0
-                      ? 'Your wallet balance is zero. Please add funds.'
-                      : 'Insufficient wallet balance for this order.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.redAccent,
-                  ),
-                ),
-              if (canPay && !hasDueAmount)
-                Text(
-                  'No payment required. Tap pay to confirm your order.',
+                  'No payment required. Tap to confirm your order.',
                   style: GoogleFonts.poppins(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: _mutedText,
                   ),
                 ),
+              if (hasDueAmount)
+                Text(
+                  'Proceed with Razorpay payment to complete your order.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: _mutedText,
+                  ),
+                ),
+              const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: canPay
-                    ? () => _confirmPayment(context)
-                    : null,
+                onPressed: _isProcessingOrder 
+                    ? null 
+                    : () => _initiatePayment(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryGreen,
                   disabledBackgroundColor: _primaryGreen.withOpacity(0.4),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: const StadiumBorder(),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Pay ',
-                      style: GoogleFonts.roboto(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                child: _isProcessingOrder
+                    ? const CircularProgressIndicator(
                         color: Colors.white,
+                        strokeWidth: 2,
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'Pay ₹',
+                            style: GoogleFonts.roboto(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            _formatAmount(widget.amountToPay),
+                            style: GoogleFonts.roboto(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Image.asset(
-                      'assets/icons/prontow_coin.png',
-                      height: 25,
-                      width: 25,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _formatAmount(amountToPay),
-                      style: GoogleFonts.roboto(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -234,24 +289,9 @@ class WalletPaymentScreen extends StatelessWidget {
     );
   }
 
-  void _confirmPayment(BuildContext context) async {
-    final appState = context.read<AppState>();
+  void _initiatePayment(BuildContext context) async {
     final cartService = context.read<CartService>();
     final orderService = context.read<OrderService>();
-    final walletService = context.read<WalletService>();
-    final amount = amountToPay;
-
-    if (amount > appState.walletBalance) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Insufficient wallet balance.',
-            style: GoogleFonts.poppins(),
-          ),
-        ),
-      );
-      return;
-    }
 
     // Check if cart has items
     if (cartService.items.isEmpty) {
@@ -267,12 +307,11 @@ class WalletPaymentScreen extends StatelessWidget {
     }
 
     // Check if address is selected
-    print('[WalletPayment] Checking selected address...');
-    final addressToUse = selectedAddress ;
-    print('[WalletPayment] addressToUse: $addressToUse');
-    print('[WalletPayment] cartService.selectedAddress: ${cartService.selectedAddress}');
+    print('[RazorpayPayment] Checking selected address...');
+    final addressToUse = widget.selectedAddress;
+    print('[RazorpayPayment] addressToUse: $addressToUse');
     if (addressToUse == null) {
-      print('[WalletPayment] No address selected - showing error');
+      print('[RazorpayPayment] No address selected - showing error');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -283,7 +322,11 @@ class WalletPaymentScreen extends StatelessWidget {
       );
       return;
     }
-    print('[WalletPayment] Address selected: ${addressToUse.label}');
+    print('[RazorpayPayment] Address selected: ${addressToUse.label}');
+
+    setState(() {
+      _isProcessingOrder = true;
+    });
 
     try {
       // Get auth token
@@ -293,59 +336,62 @@ class WalletPaymentScreen extends StatelessWidget {
         token = prefs.getString('auth_token');
       } catch (_) {}
 
-      // Create order via OrderService
-      final createdOrder = await orderService.createOrder(
+      // Create order via OrderService (which now returns OrderCreationResponse)
+      final response = await orderService.createOrder(
         address: addressToUse,
         token: token,
       );
 
-      // Deduct money from wallet via API if amount > 0
-      if (amount > 0) {
-        final deductResult = await walletService.deductMoney(
-          amount: amount,
-          description: 'Payment for order #${createdOrder.id}',
-          token: token,
-        );
+      _currentOrder = response.order;
+      
+      // If there's Razorpay data, start Razorpay payment
+      if (response.razorpayData != null && widget.amountToPay > 0) {
+        final razorpayData = response.razorpayData!;
         
-        // Update app state with new balance from API response
-        appState.updateWalletBalance(deductResult['balance'] as double);
+        var options = {
+          'key': razorpayData.key,
+          'amount': razorpayData.amount, // Amount in paise
+          'name': 'Prontow',
+          'description': 'Payment for Order #${response.order.id}',
+          'order_id': razorpayData.razorpayOrderId,
+          'prefill': {
+            'contact': '', // You can add user phone
+            'email': ''    // You can add user email
+          }
+        };
         
-        print('Wallet deduction successful: ${deductResult['message']}');
-        print('Transaction reference: ${deductResult['txnRef']}');
-      }
-
-      // Clear cart after successful order and payment
-      await cartService.clearCart();
-
-      // Show success and navigate
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Order placed and payment processed successfully!',
-              style: GoogleFonts.poppins(),
+        print('[RazorpayPayment] Starting Razorpay with options: $options');
+        _razorpay.open(options);
+      } else {
+        // No payment needed or no Razorpay data, clear cart and go to success
+        await cartService.clearCart();
+        
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => OrderSuccessScreen(order: response.order),
             ),
-            backgroundColor: Colors.green,
-          ),
-        );
-
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => OrderSuccessScreen(order: createdOrder),
-          ),
-        );
+          );
+        }
       }
     } catch (e) {
-      if (context.mounted) {
+      print('[RazorpayPayment] Error creating order: $e');
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Error processing payment: ${e.toString()}',
+              'Error creating order: ${e.toString()}',
               style: GoogleFonts.poppins(),
             ),
             backgroundColor: Colors.red,
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessingOrder = false;
+        });
       }
     }
   }

@@ -1,14 +1,103 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../../../core/state/app_state.dart';
 
-int userTokens = 218;
-
-class SpinWinScreen extends StatelessWidget {
+class SpinWinScreen extends StatefulWidget {
   const SpinWinScreen({super.key});
 
   @override
+  State<SpinWinScreen> createState() => _SpinWinScreenState();
+}
+
+class _SpinWinScreenState extends State<SpinWinScreen> {
+  late TextEditingController tokensController;
+  String resultMessage = 'Enter tokens and spin to win!';
+  bool isSpinning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    tokensController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    tokensController.dispose();
+    super.dispose();
+  }
+
+  void _handleSpin() {
+    if (isSpinning) return;
+
+    final appState = context.read<AppState>();
+    final availableTokens = appState.availableSpinTokens;
+
+    final tokensText = tokensController.text.trim();
+    if (tokensText.isEmpty || int.tryParse(tokensText) == null) {
+      setState(() {
+        resultMessage = 'Please enter a valid number of tokens';
+      });
+      return;
+    }
+
+    final tokens = int.parse(tokensText);
+    if (tokens <= 0) {
+      setState(() {
+        resultMessage = 'Token amount must be greater than 0';
+      });
+      return;
+    }
+
+    if (tokens > availableTokens) {
+      setState(() {
+        resultMessage = 'Insufficient tokens. Available: ${availableTokens.toInt()}';
+      });
+      return;
+    }
+
+    // Simulate spin (this is a simplified version)
+    final success = appState.useTokensForSpin(tokens.toDouble());
+    if (!success) {
+      setState(() {
+        resultMessage = 'Failed to deduct tokens. Please try again.';
+      });
+      return;
+    }
+
+    setState(() {
+      isSpinning = true;
+      resultMessage = 'Spinning...';
+    });
+
+    // Simulate spin result after 2 seconds
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        // Simulate random win (85-100% cash winnings)
+        final winPercentages = [85, 90, 95, 100];
+        final randomPercentage = winPercentages[DateTime.now().millisecond % winPercentages.length];
+        final winAmount = (tokens * randomPercentage / 100);
+
+        appState.addSpinWinnings(
+          amount: winAmount,
+          type: 'Cash Winnings',
+          percentage: randomPercentage,
+        );
+
+        setState(() {
+          isSpinning = false;
+          resultMessage = '🎉 You won $randomPercentage% Cash Winnings!\n'
+                         'Tokens Used: $tokens\n'
+                         'Winnings Added: ${winAmount.toInt()} tokens!';
+        });
+
+        tokensController.clear();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final tokensController = TextEditingController();
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -38,20 +127,24 @@ class SpinWinScreen extends StatelessWidget {
           ),
           centerTitle: true,
           actions: [
-            Container(
-              color: Colors.white,
-              margin: const EdgeInsets.only(right: 15, top: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-              child: Row(
-                children: [
-                  Image.asset('assets/game/g_logo_new.png', width: 22, height: 22),
-                  const SizedBox(width: 3),
-                  Text(userTokens.toString(),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 17)),
-                ],
-              ),
+            Consumer<AppState>(
+              builder: (context, appState, _) {
+                return Container(
+                  color: Colors.white,
+                  margin: const EdgeInsets.only(right: 15, top: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  child: Row(
+                    children: [
+                      Image.asset('assets/game/g_logo_new.png', width: 22, height: 22),
+                      const SizedBox(width: 3),
+                      Text(appState.availableSpinTokens.toInt().toString(),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 17)),
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ),
@@ -109,14 +202,32 @@ class SpinWinScreen extends StatelessWidget {
                   ),
 
                   // Instructions text
-                  Text(
-                    'How Many Winning Tokens Would You Like\nTo Use For This Spin?',
-                    style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600
-                    ),
-                    textAlign: TextAlign.center,
+                  Consumer<AppState>(
+                    builder: (context, appState, _) {
+                      return Column(
+                        children: [
+                          Text(
+                            'How Many Winning Tokens Would You Like\nTo Use For This Spin?',
+                            style: GoogleFonts.poppins(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Available: ${appState.availableSpinTokens.toInt()} tokens',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white.withOpacity(0.9),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      );
+                    },
                   ),
 
                   // Token input field
@@ -142,13 +253,11 @@ class SpinWinScreen extends StatelessWidget {
                   // Spin button
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.transparent, // For transparent bg if the icon has colors
-                      elevation: 0, // Remove shadow if you want just the image
-                      shape: CircleBorder(), // Set to 0 for image-only with no button padding
+                      backgroundColor: Colors.transparent,
+                      elevation: 0,
+                      shape: const CircleBorder(),
                     ),
-                    onPressed: () {
-                      // Implement spin logic
-                    },
+                    onPressed: isSpinning ? null : _handleSpin,
                     child: Ink(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
@@ -187,14 +296,15 @@ class SpinWinScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Center(
+                      child: Center(
                         child: Text(
-                          '',
-                          style: TextStyle(
+                          resultMessage,
+                          style: const TextStyle(
                               color: Colors.black87,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w500
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600
                           ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ),

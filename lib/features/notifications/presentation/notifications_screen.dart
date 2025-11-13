@@ -44,7 +44,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Notification',
+          'Notifications',
           style: textStyle.copyWith(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -52,13 +52,46 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         ),
         centerTitle: true,
+        actions: notifications.isNotEmpty ? [
+          IconButton(
+            onPressed: () => _showClearAllDialog(context),
+            icon: Icon(
+              Icons.clear_all,
+              color: Colors.red.shade600,
+              size: 22,
+            ),
+            tooltip: 'Clear All Notifications',
+          ),
+        ] : null,
       ),
       body: notifications.isEmpty
           ? Center(
-        child: Text(
-          'You are all caught up!',
-          style: textStyle.copyWith(
-              fontSize: 16, color: Colors.grey.shade600),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.notifications_off_outlined,
+              size: 64,
+              color: Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Notifications',
+              style: textStyle.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'You are all caught up!',
+              style: textStyle.copyWith(
+                fontSize: 14,
+                color: Colors.grey.shade500,
+              ),
+            ),
+          ],
         ),
       )
           : SingleChildScrollView(
@@ -80,15 +113,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () {
-                      context.read<AppState>().clearAllNotifications();
-                    },
-                    child: Text(
-                      'Clear All',
-                      style: textStyle.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black87,
+                    onTap: () => _showClearAllDialog(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Text(
+                        'Clear All',
+                        style: textStyle.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.red.shade700,
+                        ),
                       ),
                     ),
                   ),
@@ -177,5 +216,75 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     if (diff.inDays == 1) return '1d ago';
     return '${diff.inDays}d ago';
+  }
+
+  void _showClearAllDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Clear All Notifications',
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to clear all notifications? This action cannot be undone.',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              color: Colors.grey.shade700,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Cancel',
+                style: GoogleFonts.poppins(
+                  color: Colors.grey.shade600,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                context.read<AppState>().clearAllNotifications();
+                _showSuccessMessage();
+              },
+              child: Text(
+                'Clear All',
+                style: GoogleFonts.poppins(
+                  color: Colors.red.shade600,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showSuccessMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'All notifications cleared successfully',
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: 14,
+          ),
+        ),
+        backgroundColor: Colors.green.shade600,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+    );
   }
 }

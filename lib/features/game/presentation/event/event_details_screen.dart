@@ -336,7 +336,7 @@ class _ActiveInvestmentCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.start ,
                       children: [
-                        Image.asset('assets/icons/yes.png',height: 30,width: 30,),
+                        Image.asset('assets/icons/yes_logo.png',height: 30,width: 30,),
                         SizedBox(width: 10),
                         Image.asset(
                           'assets/game/g_logo_new.png',

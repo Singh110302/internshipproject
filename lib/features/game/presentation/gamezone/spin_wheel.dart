@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../../../../core/state/app_state.dart';
 import '../widgets/custom_spin_wheel.dart';
-
-int userTokens = 218;
 
 class SpinWinScreen extends StatefulWidget {
   const SpinWinScreen({super.key});
@@ -107,21 +107,57 @@ class _SpinWinScreenState extends State<SpinWinScreen>
     super.dispose();
   }
 
+  void _clearAnimationListeners() {
+    _controller.clearListeners();
+    _controller.clearStatusListeners();
+  }
+
   void spinWheel() {
     if (isSpinning) return;
+
+    final appState = context.read<AppState>();
+    final availableTokens = appState.availableSpinTokens;
 
     final tokensText = tokensController.text.trim();
     if (tokensText.isEmpty || int.tryParse(tokensText) == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please enter a valid number of tokens')),
+        SnackBar(
+          content: Text('Please enter a valid number of tokens'),
+          backgroundColor: Colors.red.shade600,
+        ),
       );
       return;
     }
 
     final tokens = int.parse(tokensText);
-    if (tokens <= 0 || tokens > userTokens) {
+    if (tokens <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Invalid token amount')),
+        SnackBar(
+          content: Text('Token amount must be greater than 0'),
+          backgroundColor: Colors.red.shade600,
+        ),
+      );
+      return;
+    }
+
+    if (tokens > availableTokens) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Insufficient tokens. Available: ${availableTokens.toInt()}'),
+          backgroundColor: Colors.red.shade600,
+        ),
+      );
+      return;
+    }
+
+    // Deduct tokens before starting animation
+    final success = appState.useTokensForSpin(tokens.toDouble());
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to deduct tokens. Please try again.'),
+          backgroundColor: Colors.red.shade600,
+        ),
       );
       return;
     }
@@ -130,6 +166,9 @@ class _SpinWinScreenState extends State<SpinWinScreen>
       isSpinning = true;
       resultMessage = 'Spinning...';
     });
+
+    // Clear any existing listeners
+    _clearAnimationListeners();
 
     final random = Random();
     
@@ -156,40 +195,58 @@ class _SpinWinScreenState extends State<SpinWinScreen>
       curve: Curves.easeOutCubic,
     ));
 
-    _controller.forward(from: 0);
+    // Add animation listener
+    void animationListener() {
+      if (mounted) {
+        setState(() {
+          _angle = _animation.value;
+        });
+      }
+    }
+    _animation.addListener(animationListener);
 
-    _animation.addListener(() {
-      setState(() {
-        _angle = _animation.value;
-      });
-    });
-
-    // Listen for animation completion
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
+    // Add status listener for completion
+    void statusListener(AnimationStatus status) {
+      if (status == AnimationStatus.completed && mounted) {
         // Get the actual winning segment based on where the wheel stopped
         final actualWinningSegment = getCurrentWinningSegment();
+        
+        // Calculate winnings
+        final winAmount = (tokens * actualWinningSegment.value / 100);
+        
+        // Add winnings to appropriate balance
+        appState.addSpinWinnings(
+          amount: winAmount,
+          type: actualWinningSegment.subLabel,
+          percentage: actualWinningSegment.value.toInt(),
+        );
         
         setState(() {
           isSpinning = false;
           lastWinningSegment = actualWinningSegment;
           
           if (actualWinningSegment.subLabel.contains('Cash')) {
-            final winAmount = (tokens * actualWinningSegment.value / 100).round();
-            resultMessage = '🎉 You won ${actualWinningSegment.label} Cash Winnings!\nYou earned $winAmount coins!';
-            userTokens += winAmount;
+            resultMessage = '🎉 You won ${actualWinningSegment.label} Cash Winnings!\n'
+                           'Tokens Used: $tokens\n'
+                           'Winnings Added: ${winAmount.toInt()} tokens!';
           } else {
-            final tokenAmount = (tokens * actualWinningSegment.value / 100).round();
-            resultMessage = '⭐ You won ${actualWinningSegment.label} Game Tokens!\nYou earned $tokenAmount tokens!';
-            userTokens += tokenAmount;
+            resultMessage = '⭐ You won ${actualWinningSegment.label} Game Tokens!\n'
+                           'Tokens Used: $tokens\n'
+                           'Tokens Added: ${winAmount.toInt()} tokens!';
           }
         });
         
-        // Deduct the spin cost
-        userTokens -= tokens;
         tokensController.clear();
+        
+        // Remove listeners after completion
+        _animation.removeListener(animationListener);
+        _controller.removeStatusListener(statusListener);
       }
-    });
+    }
+    _controller.addStatusListener(statusListener);
+
+    // Start animation
+    _controller.forward(from: 0);
   }
 
   WheelSegment getCurrentWinningSegment() {
@@ -223,7 +280,7 @@ class _SpinWinScreenState extends State<SpinWinScreen>
               ),
               child: IconButton(
                 icon: const Icon(Icons.arrow_back_rounded, color: Colors.black),
-                onPressed: () => Navigator.of(context).maybePop(),
+                  onPressed: () => Navigator.of(context).pop()
               ),
             ),
           ),
@@ -234,35 +291,39 @@ class _SpinWinScreenState extends State<SpinWinScreen>
           ),
           centerTitle: true,
           actions: [
-            Container(
-              margin: const EdgeInsets.only(right: 15),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.grey.shade300, width: 1),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
+            Consumer<AppState>(
+              builder: (context, appState, _) {
+                return Container(
+                  margin: const EdgeInsets.only(right: 15),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: Colors.grey.shade300, width: 1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Image.asset('assets/g_logo2.png', width: 38, height: 38),
-                  Text(
-                    userTokens.toString(),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 17,
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Image.asset('assets/g_logo2.png', width: 38, height: 38),
+                      Text(
+                        appState.availableSpinTokens.toInt().toString(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 17,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                ],
-              ),
+                );
+              },
             )
           ],
         ),
@@ -348,14 +409,32 @@ class _SpinWinScreenState extends State<SpinWinScreen>
                   const SizedBox(height: 20),
 
                   // Instructions text
-                  Text(
-                    'How Many Winning Tokens Would You Like\nTo Use For This Spin?',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    textAlign: TextAlign.center,
+                  Consumer<AppState>(
+                    builder: (context, appState, _) {
+                      return Column(
+                        children: [
+                          Text(
+                            'How Many Winning Tokens Would You Like\nTo Use For This Spin?',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Available: ${appState.availableSpinTokens.toInt()} tokens',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white.withOpacity(0.9),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      );
+                    },
                   ),
 
                   // Token input field

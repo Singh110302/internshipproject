@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../features/cart/data/cart_service.dart';
 import '../features/cart/presentation/cart_screen.dart';
+import '../core/state/app_state.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({
@@ -24,6 +25,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _currentPage = 0;
   int _quantity = 1;
   bool _isFavourite = false;
+  bool _isBuyingNow = false;
 
   @override
   void initState() {
@@ -31,6 +33,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     _gallery = List<String>.from(
       widget.product['gallery'] ?? [widget.product['image']],
     );
+    
+    // Check if product is already in wishlist
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final appState = context.read<AppState>();
+      final productId = widget.product['_id']?.toString() ?? widget.product['id']?.toString();
+      if (productId != null) {
+        setState(() {
+          _isFavourite = appState.isInWishlist(productId);
+        });
+      }
+    });
   }
 
   @override
@@ -161,7 +174,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           right: 15,
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            onTap: () => setState(() => _isFavourite = !_isFavourite),
+            onTap: () {
+              final appState = context.read<AppState>();
+              final productId = widget.product['_id']?.toString() ?? widget.product['id']?.toString();
+              
+              if (productId != null) {
+                setState(() {
+                  _isFavourite = !_isFavourite;
+                });
+                
+                if (_isFavourite) {
+                  appState.addToWishlist(productId);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${widget.product['title'] ?? widget.product['productName'] ?? 'Product'} added to wishlist'),
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } else {
+                  appState.removeFromWishlist(productId);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${widget.product['title'] ?? widget.product['productName'] ?? 'Product'} removed from wishlist'),
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
+            },
             child: Container(
               height: 44,
               width: 44,
@@ -443,20 +485,41 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
         const SizedBox(height: 12),
         ElevatedButton(
-          onPressed: () {},
+          onPressed: _isBuyingNow ? null : () async {
+            await _handleBuyNow();
+          },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF3D5AFE),
+            backgroundColor: _isBuyingNow 
+                ? Colors.grey[400] 
+                : const Color(0xFF3D5AFE),
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 13),
+            padding: const EdgeInsets.symmetric(vertical: 15),
             shape: const StadiumBorder(),
+            elevation: _isBuyingNow ? 0 : 3,
+            shadowColor: const Color(0xFF3D5AFE).withOpacity(0.3),
           ),
-          child: Text(
-            'Buy Now',
-            style: textTheme.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          child: _isBuyingNow
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                )
+              : Text(
+                  'Buy Now',
+                  style: textTheme.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
         ),
       ],
     );
@@ -558,6 +621,98 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Handles Buy Now functionality: adds item to cart and navigates to cart screen
+  Future<void> _handleBuyNow() async {
+    // Set loading state
+    setState(() {
+      _isBuyingNow = true;
+    });
+
+    try {
+      // Get product ID
+      final productId = widget.product['_id']?.toString() ?? widget.product['id']?.toString();
+      print('[ProductDetail] Buy Now - Adding to cart: ${widget.product['title']}');
+      print('[ProductDetail] Buy Now - Product ID: $productId');
+      
+      if (productId == null || productId.isEmpty) {
+        throw Exception('Product ID not found');
+      }
+
+      // Add the item to cart using CartService with the selected quantity
+      final cartService = context.read<CartService>();
+      
+      // Add item with current quantity
+      for (int i = 0; i < _quantity; i++) {
+        await cartService.addToCart(productId);
+      }
+
+      // Check for errors
+      if (cartService.error != null) {
+        throw Exception('Cart service error: ${cartService.error}');
+      }
+
+      if (mounted) {
+        // Clear any existing snackbars
+        ScaffoldMessenger.of(context).clearSnackBars();
+        
+        // Show success message
+        final quantityText = _quantity > 1 ? ' (${_quantity} items)' : '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('${widget.product['title']}$quantityText added to cart!'),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 1),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Wait a moment for the snackbar to be visible
+        await Future.delayed(const Duration(milliseconds: 500));
+
+        // Navigate to cart screen
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => const CartScreen(),
+          ),
+        );
+      }
+    } catch (e) {
+      print('[ProductDetail] Buy Now - Error: $e');
+      if (mounted) {
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Failed to add to cart: ${e.toString()}'),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 3),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      // Clear loading state
+      if (mounted) {
+        setState(() {
+          _isBuyingNow = false;
+        });
+      }
+    }
   }
 }
 

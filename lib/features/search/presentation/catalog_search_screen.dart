@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../data/voice_search_service.dart';
 
 class CatalogSearchScreen extends StatefulWidget {
   const CatalogSearchScreen({super.key});
@@ -10,9 +12,9 @@ class CatalogSearchScreen extends StatefulWidget {
 
 class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
   static const List<String> _seedRecentSearches = <String>[
-    'Top 10 Books',
-    'Friction books',
-    'evil eye stones',
+    'A4 notebooks',
+    'Classmate notebooks',
+    'Ruled notebooks',
   ];
 
   final TextEditingController _controller = TextEditingController();
@@ -46,6 +48,59 @@ class _CatalogSearchScreenState extends State<CatalogSearchScreen> {
         _recentSearches = _recentSearches.sublist(0, 10);
       }
     });
+  }
+
+  /// Handle voice search functionality
+  static Future<void> _handleVoiceSearch(BuildContext context, VoiceSearchService voiceService) async {
+    // Unfocus any active text field
+    FocusScope.of(context).unfocus();
+    
+    if (voiceService.isListening) {
+      // Stop listening if already listening
+      await voiceService.stopVoiceSearch();
+    } else {
+      // Start voice search
+      await voiceService.startVoiceSearch(
+        onResult: (String recognizedWords) {
+          // Show success feedback
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.mic, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text('Voice search: "$recognizedWords"'),
+                  ),
+                ],
+              ),
+              duration: const Duration(seconds: 2),
+              backgroundColor: Colors.green,
+            ),
+          );
+        },
+      );
+      
+      // Show error if voice search failed
+      if (voiceService.error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(voiceService.error!),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 3),
+            backgroundColor: Colors.red,
+          ),
+        );
+        voiceService.clearError();
+      }
+    }
   }
 
   @override
@@ -144,7 +199,7 @@ class _SearchField extends StatelessWidget {
       onSubmitted: onSubmitted,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: 'Search "Books, Stones"',
+        hintText: 'Search "Notebooks, Books"',
         hintStyle: GoogleFonts.poppins(
           fontSize: 14,
           fontWeight: FontWeight.w400,
@@ -153,10 +208,19 @@ class _SearchField extends StatelessWidget {
         filled: true,
         fillColor: const Color(0xFFF3F4F6),
         prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF6B7280)),
-        suffixIcon: IconButton(
-          icon: const Icon(Icons.mic_none_rounded, color: Color(0xFF9CA3AF)),
-          onPressed: () {
-            FocusScope.of(context).unfocus();
+        suffixIcon: Consumer<VoiceSearchService>(
+          builder: (context, voiceService, child) {
+            return IconButton(
+              icon: Icon(
+                voiceService.isListening ? Icons.mic : Icons.mic_none_rounded,
+                color: voiceService.isListening 
+                    ? Colors.red 
+                    : (voiceService.isAvailable ? const Color(0xFF9CA3AF) : const Color(0xFFE5E5E5)),
+              ),
+              onPressed: voiceService.isAvailable
+                  ? () => _CatalogSearchScreenState._handleVoiceSearch(context, voiceService)
+                  : null,
+            );
           },
         ),
         contentPadding:

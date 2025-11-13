@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/profile_picture_widget.dart';
 
 class KycGeneralDetailsScreen extends StatefulWidget {
   final Function(Map<String, String>) onSubmit;
@@ -25,9 +26,9 @@ class _KycGeneralDetailsScreenState extends State<KycGeneralDetailsScreen> {
         child: Column(
           children: [
             const SizedBox(height: 24),
-            CircleAvatar(
-              radius: 44,
-              backgroundImage: AssetImage('assets/profile1.png'),
+            AutoRefreshProfilePicture(
+              width: 90,
+              height: 90,
             ),
             const SizedBox(height: 24),
             Form(

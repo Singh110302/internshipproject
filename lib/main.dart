@@ -19,6 +19,8 @@ import 'features/wallet/data/wallet_repository.dart';
 import 'features/wallet/data/providers/wallet_service.dart';
 import 'features/categories/data/category_repository.dart';
 import 'features/categories/data/providers/category_service.dart';
+import 'features/search/data/search_service.dart';
+import 'features/search/data/voice_search_service.dart';
 import 'features/common/services/location_service.dart';
 import 'features/auth/logic/auth_bloc.dart';
 import 'features/auth/logic/auth_event.dart';
@@ -28,8 +30,19 @@ import 'features/auth/presentation/otp_screen.dart';
 import 'features/dashboard/presentation/home_screen.dart';
 import 'features/dashboard/presentation/splash_screen.dart';
 import 'features/profile/presentation/profile_setup_screen.dart';
+import 'core/utils/profile_picture_helper.dart';
 
-void main() {
+void main() async {
+  // Ensure Flutter widgets binding is initialized
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await ProfilePictureHelper.cleanupInvalidData();
+    print('✅ Profile picture cleanup completed successfully');
+  } catch (e) {
+    print('⚠️ Error during profile picture cleanup: $e');
+  }
+  
   runApp(const MyApp());
 }
 
@@ -96,6 +109,12 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (ctx) => CategoryService(repository: ctx.read<CategoryRepository>()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SearchService(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => VoiceSearchService(),
         ),
         ChangeNotifierProvider(
           create: (_) => LocationService(),

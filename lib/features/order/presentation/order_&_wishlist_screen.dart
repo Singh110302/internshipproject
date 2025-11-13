@@ -6,6 +6,9 @@ import '../../../core/state/app_state.dart';
 import '../data/providers/order_service.dart';
 import '../data/models/order_model.dart' as OrderModels;
 import '../../cart/data/cart_service.dart';
+import '../../../screens/product_detail_screen.dart';
+import '../../product/data/providers/product_service.dart';
+import '../../product/data/models/product_models.dart';
 
 import '../../dashboard/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
@@ -192,26 +195,13 @@ class WishlistScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    final productService = context.watch<ProductService>();
 
-    // Demo data – replace with persisted wishlist entries when available.
-    final wishlistItems = const [
-      _WishlistItem(
-        id: 501,
-        title: 'Notebooks',
-        price: 216,
-        mrp: 270,
-        rating: 4.7,
-        reviews: 2500,
-      ),
-      _WishlistItem(
-        id: 502,
-        title: 'Notebooks',
-        price: 216,
-        mrp: 270,
-        rating: 4.7,
-        reviews: 2500,
-      ),
-    ];
+    // Get wishlist product IDs from AppState
+    final wishlistProductIds = appState.wishlistProductIds.toList();
+    
+    // Get actual product data from ProductService
+    final wishlistProducts = productService.getProductsByIds(wishlistProductIds);
 
     return Scaffold(
       appBar: AppBar(
@@ -223,59 +213,86 @@ class WishlistScreen extends StatelessWidget {
       ),
       body: Container(
         color: _lightBackground,
-        child: ListView.separated(
-          padding: const EdgeInsets.all(20),
-          itemBuilder: (context, index) {
-            final item = wishlistItems[index];
-            return _WishlistCard(
-              item: item,
-              onAddToCart: () async {
-                try {
-                  // Try to add to CartService using item ID
-                  await context.read<CartService>().addToCart(item.id.toString());
-                  
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${item.title} added to cart'),
-                        duration: const Duration(seconds: 1),
-                        backgroundColor: Colors.green,
+        child: wishlistProducts.isEmpty
+            ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.favorite_border,
+                      size: 80,
+                      color: Colors.grey[400],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Your wishlist is empty',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.grey[600],
                       ),
-                    );
-                  }
-                } catch (e) {
-                  // If CartService fails (likely because these are demo catalog items),
-                  // fall back to local cart for wishlist items only
-                  debugPrint('CartService failed for wishlist item, using local cart: $e');
-                  
-                  if (context.mounted) {
-                    appState.addItemToCart(
-                      CartItem(
-                        id: item.id,
-                        name: item.title,
-                        price: item.price,
-                        mrp: item.mrp,
-                        rating: item.rating,
-                        reviews: item.reviews,
-                        quantity: 1,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Add items you love to your wishlist',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: Colors.grey[500],
                       ),
-                    );
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${item.title} added to local cart'),
-                        duration: const Duration(seconds: 1),
-                        backgroundColor: Colors.orange,
-                      ),
-                    );
-                  }
-                }
-              },
-            );
-          },
-          separatorBuilder: (_, __) => const SizedBox(height: 16),
-          itemCount: wishlistItems.length,
-        ),
+                    ),
+                  ],
+                ),
+              )
+            : ListView.separated(
+                padding: const EdgeInsets.all(20),
+                itemBuilder: (context, index) {
+                  final product = wishlistProducts[index];
+                  return _ProductWishlistCard(
+                    product: product,
+                    onRemoveFromWishlist: () {
+                      appState.removeFromWishlist(product.id);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${product.productName} removed from wishlist'),
+                          duration: const Duration(seconds: 2),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    },
+                    onAddToCart: () async {
+                      try {
+                        // Try to add to CartService using product ID
+                        await context.read<CartService>().addToCart(product.id);
+                        
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${product.productName} added to cart'),
+                              duration: const Duration(seconds: 1),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        // If CartService fails, show error message
+                        debugPrint('CartService failed for product: $e');
+                        
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to add ${product.productName} to cart'),
+                              duration: const Duration(seconds: 2),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  );
+                },
+                separatorBuilder: (_, __) => const SizedBox(height: 16),
+                itemCount: wishlistProducts.length,
+              ),
       ),
     );
   }
@@ -519,25 +536,87 @@ class _OrderItemChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _navigateToProductDetails(context, item),
         borderRadius: BorderRadius.circular(14),
-        color: Colors.grey.shade100,
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Center(
-        child: Text(
-          item.productName.isNotEmpty ? item.productName[0].toUpperCase() : '-',
-          style: GoogleFonts.poppins(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: _primaryDark,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: Colors.grey.shade100,
+            border: Border.all(color: Colors.grey.shade300),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Center(
+            child: Text(
+              item.productName.isNotEmpty ? item.productName[0].toUpperCase() : '-',
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: _primaryDark,
+              ),
+            ),
           ),
         ),
       ),
     );
+  }
+
+  void _navigateToProductDetails(BuildContext context, OrderModels.OrderItem item) {
+    // Convert OrderItem to product format expected by ProductDetailScreen
+    final productData = _orderItemToProductData(item);
+    
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ProductDetailScreen(
+          product: productData,
+          relatedProducts: [], // Empty for now, could be enhanced later
+        ),
+      ),
+    );
+  }
+
+  Map<String, dynamic> _orderItemToProductData(OrderModels.OrderItem item) {
+    // Create a product data map from OrderItem
+    // This provides fallback data when full product details aren't available
+    return {
+      'id': item.productId,
+      '_id': item.productId,
+      'title': item.productName, // ProductDetailScreen expects 'title'
+      'productName': item.productName,
+      'brandName': 'Unknown Brand', // Fallback
+      'category': 'General', // Fallback
+      'company': 'Unknown Company', // Fallback
+      'price': item.price, // ProductDetailScreen expects 'price'
+      'mrp': item.price * 1.2, // Higher MRP for discount calculation
+      'costPrice': item.price * 0.8, // Estimated cost price
+      'stock': 10, // Fallback stock
+      'itemCode': item.productId,
+      'gst': 18, // Default GST
+      'hsnCode': '0000', // Fallback
+      'size': 'Standard', // Fallback
+      'discount': '15%', // Fallback
+      'packSize': '1 Unit', // Fallback
+      'description': 'Product details for ${item.productName}',
+      'image': 'assets/notebook.png', // Fallback image
+      'productStatus': 'active',
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+      // Required fields for ProductDetailScreen
+      'rating': 4.2, // Default rating as number
+      'reviews': 127, // Default review count
+      // Additional fields for gallery
+      'gallery': ['assets/notebook.png'],
+    };
   }
 }
 
@@ -777,6 +856,240 @@ class _WishlistCard extends StatelessWidget {
                   ),
 
                   // Positioned Add to Cart Button
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: ElevatedButton(
+                      onPressed: onAddToCart,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryDark,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      child: Text(
+                        'Add to cart',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductWishlistCard extends StatelessWidget {
+  const _ProductWishlistCard({
+    required this.product,
+    required this.onAddToCart,
+    required this.onRemoveFromWishlist,
+  });
+
+  final Product product;
+  final VoidCallback onAddToCart;
+  final VoidCallback onRemoveFromWishlist;
+
+  @override
+  Widget build(BuildContext context) {
+    // Calculate discounted price if discount exists
+    double discountPercent = 0;
+    if (product.discount.isNotEmpty) {
+      try {
+        discountPercent = double.parse(product.discount.replaceAll('%', ''));
+      } catch (e) {
+        discountPercent = 0;
+      }
+    }
+    
+    double discountedPrice = product.mrp;
+    if (discountPercent > 0) {
+      discountedPrice = product.mrp * (1 - discountPercent / 100);
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Product Image
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: 72,
+                height: 65,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                ),
+                child: product.image.isNotEmpty
+                    ? Image.network(
+                        product.image,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Image(
+                            image: AssetImage('assets/prontowlogo.png'),
+                            fit: BoxFit.contain,
+                          );
+                        },
+                      )
+                    : const Image(
+                        image: AssetImage('assets/prontowlogo.png'),
+                        fit: BoxFit.contain,
+                      ),
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            // Product Details
+            Expanded(
+              child: Stack(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Product name and remove from wishlist icon
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              product.productName,
+                              style: GoogleFonts.poppins(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: onRemoveFromWishlist,
+                            child: const Icon(
+                              Icons.favorite,
+                              color: _accentRed,
+                              size: 22,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // Brand name
+                      Text(
+                        product.brandName,
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // Price
+                      Row(
+                        children: [
+                          // Current/Discounted price
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Image.asset(
+                                'assets/icons/prontow_coin.png',
+                                height: 14,
+                                width: 14,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                discountedPrice.toStringAsFixed(0),
+                                style: GoogleFonts.poppins(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                          
+                          // Original price (if discounted)
+                          if (discountPercent > 0) ...[
+                            const SizedBox(width: 8),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/icons/prontow_coin.png',
+                                  height: 12,
+                                  width: 12,
+                                  color: Colors.grey,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  product.mrp.toStringAsFixed(0),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11,
+                                    color: Colors.grey,
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          
+                          // Discount badge
+                          if (discountPercent > 0) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.green,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                '${discountPercent.toStringAsFixed(0)}% OFF',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 9,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+
+                      const SizedBox(height: 30), // Space for button
+                    ],
+                  ),
+
+                  // Add to Cart Button
                   Align(
                     alignment: Alignment.bottomRight,
                     child: ElevatedButton(

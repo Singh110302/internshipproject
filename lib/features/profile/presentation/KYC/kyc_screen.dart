@@ -103,7 +103,8 @@ class KycStepperScreen extends StatelessWidget {
                               print("KYC Clicked");
                               Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) => KycGeneralDetailsScreen( onSubmit: (map) {
+                                  builder: (_) => KycGeneralDetailsScreen(
+                                    onSubmit: (map) {
                                     print(map);
                                   },),
                                 ),

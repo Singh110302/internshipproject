@@ -221,6 +221,20 @@ class ProductService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Get product by ID from cached products
+  Product? getProductById(String productId) {
+    try {
+      return _products.firstWhere((product) => product.id == productId);
+    } catch (e) {
+      return null; // Product not found
+    }
+  }
+
+  /// Get multiple products by IDs from cached products
+  List<Product> getProductsByIds(List<String> productIds) {
+    return _products.where((product) => productIds.contains(product.id)).toList();
+  }
+
   /// Clear all data (on logout)
   void clear() {
     _products = [];

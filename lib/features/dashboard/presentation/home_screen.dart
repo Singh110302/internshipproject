@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:prontow_flutter_app/features/game/presentation/gamezone/game_zone_screen.dart';
+import 'package:prontow_flutter_app/features/game/presentation/gamezone/spin_wheel.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/state/app_state.dart';
+import '../../../core/widgets/profile_picture_widget.dart';
 import '../../cart/data/cart_service.dart';
 import '../../cart/presentation/cart_screen.dart';
 import '../../../screens/product_detail_screen.dart';
@@ -13,6 +15,7 @@ import '../../profile/presentation/profile_screen.dart';
 import '../../wallet/presentation/wallet_screen.dart';
 import '../../catalog/presentation/category_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
+import '../../order/presentation/order_&_wishlist_screen.dart';
 import '../../common/widgets/primary_bottom_nav.dart';
 import '../../product/data/providers/product_service.dart';
 import '../../address/data/providers/address_service.dart';
@@ -20,6 +23,7 @@ import '../../profile/presentation/Address/address_form_screen.dart';
 import '../../profile/presentation/Address/address_list_screen.dart';
 import '../../wallet/data/providers/wallet_service.dart';
 import '../../search/presentation/search_results_screen.dart';
+import '../../search/data/voice_search_service.dart';
 
 // Colors
 const Color _primaryDark = Color(0xFF1A5A0A);
@@ -200,17 +204,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     }
                   },
-                  child: Container(
+                  child: AutoRefreshProfilePicture(
                     width: 30,
                     height: 30,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.grey[200],
-                      image: DecorationImage(
-                        image: AssetImage('assets/profile1.png'),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -332,6 +328,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 ),
+                const SizedBox(width: 10),
+                Consumer<AppState>(
+                  builder: (context, appState, _) {
+                    return _buildCircleIcon(
+                      icon: const Icon(
+                        Icons.favorite_border,
+                        color: Colors.grey,
+                        size: 20,
+                      ),
+                      badgeCount: appState.wishlistCount,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const WishlistScreen(),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -344,37 +361,63 @@ class _HomeScreenState extends State<HomeScreen> {
               horizontal: 20.0,
               vertical: 4.0,
             ),
-            child: GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const SearchResultsScreen(searchQuery: ''),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(30),
+              ),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const SearchResultsScreen(searchQuery: ''),
+                        ),
+                      );
+                    },
+                    child: Row(
+                      children: [
+                        Image.asset('assets/icons/search.png', height: 30, width: 30),
+                        const SizedBox(width: 12),
+                      ],
+                    ),
                   ),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: Row(
-                  children: [
-                   Image.asset('assets/icons/search.png',height: 30,
-                   width: 30,),
-                    const SizedBox(width: 12),
-                    Expanded(
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SearchResultsScreen(searchQuery: ''),
+                          ),
+                        );
+                      },
                       child: Text(
-                        'Search "Books, Stones"',
+                        'Search "Notebooks, Books"',
                         style: GoogleFonts.poppins(
                           color: Colors.grey.shade500,
                           fontSize: 15,
                         ),
                       ),
                     ),
-                    const Icon(Icons.mic, color: Colors.grey),
-                  ],
-                ),
+                  ),
+                  Consumer<VoiceSearchService>(
+                    builder: (context, voiceService, child) {
+                      return GestureDetector(
+                        onTap: voiceService.isAvailable
+                            ? () => _handleHomeVoiceSearch(voiceService)
+                            : null,
+                        child: Icon(
+                          voiceService.isListening ? Icons.mic : Icons.mic_none,
+                          color: voiceService.isListening 
+                              ? Colors.red 
+                              : (voiceService.isAvailable ? Colors.grey : Colors.grey[400]),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),
@@ -537,7 +580,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 5),
                     ElevatedButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const SpinWinScreen(),
+                          ),
+                        );
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _primaryDark,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -630,9 +680,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-
-  // Helper for Category Card (removed from _HomeScreenState)
-
   // Helper for Item Section
   Widget _buildItemSection(String title, List<Map<String, dynamic>> products) {
     return Column(
@@ -655,7 +702,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 24),
         SizedBox(
-          height: 170, // Height for horizontal list items
+          height: 170,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: products.length,
@@ -674,7 +721,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Helper for a single Product Card
   Widget _buildProductCard(BuildContext context, Map<String, dynamic> product, List<Map<String, dynamic>> allProducts) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -907,6 +953,90 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Handle voice search from home screen
+  Future<void> _handleHomeVoiceSearch(VoiceSearchService voiceService) async {
+    if (voiceService.isListening) {
+      await voiceService.stopVoiceSearch();
+    } else {
+      // Show demo mode indicator
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.mic, color: Colors.white),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('🎤 Demo Mode: Listening for notebooks... (3s)'),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 3),
+            backgroundColor: Colors.blue,
+          ),
+        );
+      }
+
+      // Start voice search
+      await voiceService.startVoiceSearch(
+        onResult: (String recognizedWords) {
+          // Navigate to search results with voice input
+          if (mounted) {
+            // Clear the demo indicator
+            ScaffoldMessenger.of(context).clearSnackBars();
+            
+            // Show success message briefly before navigation
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Row(
+                  children: [
+                    const Icon(Icons.check_circle, color: Colors.white),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('✨ Searching for: "$recognizedWords"'),
+                    ),
+                  ],
+                ),
+                duration: const Duration(seconds: 1),
+                backgroundColor: Colors.green,
+              ),
+            );
+
+            // Navigate after a short delay
+            Future.delayed(const Duration(milliseconds: 800), () {
+              if (mounted) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SearchResultsScreen(searchQuery: recognizedWords),
+                  ),
+                );
+              }
+            });
+          }
+        },
+      );
+      
+      // Show error if voice search failed
+      if (voiceService.error != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(voiceService.error!),
+                ),
+              ],
+            ),
+            duration: const Duration(seconds: 3),
+            backgroundColor: Colors.red,
+          ),
+        );
+        voiceService.clearError();
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

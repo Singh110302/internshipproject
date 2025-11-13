@@ -19,8 +19,8 @@ class OrderService extends ChangeNotifier {
   List<Order> get orders => _orders;
   Order? get currentOrder => _currentOrder;
 
-  /// Create a new order
-  Future<Order> createOrder({
+  /// Create a new order with Razorpay integration
+  Future<OrderCreationResponse> createOrder({
     required Address address,
     String? token,
   }) async {
@@ -29,17 +29,17 @@ class OrderService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final order = await repository.createOrder(
+      final response = await repository.createOrder(
         address: address,
         token: token,
       );
 
-      _currentOrder = order;
-      _orders.insert(0, order); // Add to the beginning of the list
+      _currentOrder = response.order;
+      _orders.insert(0, response.order); // Add to the beginning of the list
       _error = null;
       notifyListeners();
 
-      return order;
+      return response;
     } catch (e) {
       _error = e.toString();
       rethrow;
@@ -149,6 +149,66 @@ class OrderService extends ChangeNotifier {
 
   /// Get total orders count
   int get totalOrders => _orders.length;
+
+  /// Get order history with Razorpay payment details
+  Future<OrderHistoryResponse> getOrderHistory({
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+    int page = 1,
+    int limit = 10,
+    String? token,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final response = await repository.getOrderHistory(
+        razorpayOrderId: razorpayOrderId,
+        razorpayPaymentId: razorpayPaymentId,
+        razorpaySignature: razorpaySignature,
+        page: page,
+        limit: limit,
+        token: token,
+      );
+
+      _error = null;
+      return response;
+    } catch (e) {
+      _error = e.toString();
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Get order tracking details by order ID
+  Future<OrderTrackingResponse> getOrderTracking({
+    required String orderId,
+    String? token,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final response = await repository.getOrderTracking(
+        orderId: orderId,
+        token: token,
+      );
+
+      _error = null;
+      return response;
+    } catch (e) {
+      _error = e.toString();
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 
   /// Clear all data (on logout)
   void clear() {

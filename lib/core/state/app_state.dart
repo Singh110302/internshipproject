@@ -252,7 +252,7 @@ class AppState extends ChangeNotifier {
     'gender': 'Male',
     'dob': '01/01/2025',
     'phone': '+91 8596857485',
-    'email': 'rohitsingh@gmail.com',
+    'email': 'user@gmail.com',
   };
 
   final Map<String, String> _userProfile = {};
@@ -264,7 +264,7 @@ class AppState extends ChangeNotifier {
   final List<GameTransaction> _gameTransactions = [];
   double _gameBalance = 239327.30;
   double _gameWalletDepositBalance = 200850.43;
-  double _gameWalletWinningsBalance = 0;
+  double _gameWalletWinningsBalance = 218; // Initial tokens for spinning
   double _gameWalletPromotionalBalance = 16580;
 
   // WebSocket service for real-time orderbook updates
@@ -384,6 +384,7 @@ class AppState extends ChangeNotifier {
   final List<WalletTransaction> _walletTransactions = [];
   final List<Order> _orders = [];
   final List<AppNotification> _notifications = [];
+  final List<String> _wishlistProductIds = [];
 
   UnmodifiableListView<CartItem> get cartItems =>
       UnmodifiableListView(_cartItems);
@@ -541,9 +542,31 @@ class AppState extends ChangeNotifier {
   }
 
   void clearAllNotifications() {
-    notifications.clear();
+    _notifications.clear();
     notifyListeners();
   }
+
+  // Wishlist methods
+  UnmodifiableListView<String> get wishlistProductIds =>
+      UnmodifiableListView(_wishlistProductIds);
+
+  void addToWishlist(String productId) {
+    if (!_wishlistProductIds.contains(productId)) {
+      _wishlistProductIds.add(productId);
+      notifyListeners();
+    }
+  }
+
+  void removeFromWishlist(String productId) {
+    _wishlistProductIds.remove(productId);
+    notifyListeners();
+  }
+
+  bool isInWishlist(String productId) {
+    return _wishlistProductIds.contains(productId);
+  }
+
+  int get wishlistCount => _wishlistProductIds.length;
 
   void updateCartQuantity(int itemId, int quantity) {
     final index = _cartItems.indexWhere((element) => element.id == itemId);
@@ -967,8 +990,78 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Spin Wheel Token Management Methods
+  
+  /// Use tokens for spin wheel (deducts from winning tokens)
+  bool useTokensForSpin(double amount) {
+    if (amount <= 0 || _gameWalletWinningsBalance < amount) {
+      return false;
+    }
+    
+    _gameWalletWinningsBalance -= amount;
+    
+    // Record transaction
+    final transaction = GameTransaction(
+      id: _nextGameTransactionId(),
+      type: 'Spin Cost',
+      status: 'Success',
+      amount: amount,
+      createdAt: DateTime.now(),
+    );
+    _gameTransactions.insert(0, transaction);
+    
+    notifyListeners();
+    return true;
+  }
+  
+  /// Add winnings from spin wheel
+  void addSpinWinnings({
+    required double amount,
+    required String type, // 'Cash Winnings' or 'Game Tokens'
+    required int percentage,
+  }) {
+    if (amount <= 0) return;
+    
+    if (type.contains('Cash')) {
+      // Add to winnings balance
+      _gameWalletWinningsBalance += amount;
+      
+      // Record cash winnings transaction
+      final transaction = GameTransaction(
+        id: _nextGameTransactionId(),
+        type: 'Spin Win - Cash ($percentage%)',
+        status: 'Success',
+        amount: amount,
+        createdAt: DateTime.now(),
+      );
+      _gameTransactions.insert(0, transaction);
+    } else {
+      // Add to promotional balance for game tokens
+      _gameWalletPromotionalBalance += amount;
+      
+      // Record game token winnings transaction
+      final transaction = GameTransaction(
+        id: _nextGameTransactionId(),
+        type: 'Spin Win - Tokens ($percentage%)',
+        status: 'Success',
+        amount: amount,
+        createdAt: DateTime.now(),
+      );
+      _gameTransactions.insert(0, transaction);
+    }
+    
+    notifyListeners();
+  }
+  
+  /// Get available tokens for spinning (only winning tokens can be used)
+  double get availableSpinTokens => _gameWalletWinningsBalance;
+
   String _nextTransactionId() {
     return 'tx_${DateTime.now().millisecondsSinceEpoch}';
+  }
+  
+  String _nextGameTransactionId() {
+    return 'gtx_${DateTime.now().millisecondsSinceEpoch}';
   }
 
   String _nextAddressId() {
