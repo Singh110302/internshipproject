@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
 import '../../address/data/models/address_model.dart';
@@ -243,6 +244,54 @@ class OrderRepository {
       return OrderTrackingResponse.fromJson(json);
     } catch (e) {
       throw Exception('Error getting order tracking: $e');
+    }
+  }
+
+  /// Cancel an order by orderId
+  /// POST /api/orders/{orderId}/cancel with reason
+  Future<bool> cancelOrder({
+    required String orderId,
+    required String reason,
+    String? token,
+  }) async {
+    try {
+      // Get token from SharedPreferences if not provided
+      String? authToken = token;
+      if (authToken == null) {
+        final prefs = await SharedPreferences.getInstance();
+        authToken = prefs.getString('auth_token');
+      }
+
+      // Build headers
+      final headers = <String, String>{};
+      if (authToken != null && authToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $authToken';
+      }
+
+      // Prepare the request body
+      final requestBody = {
+        'reason': reason,
+      };
+
+      final response = await apiService.post(
+        '/api/orders/$orderId/cancel',
+        body: requestBody,
+        headers: headers,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return true; // Order cancelled successfully
+      } else {
+        final json = jsonDecode(response.body) as Map<String, dynamic>;
+        throw Exception(json['message']?.toString() ?? 'Cancel order failed');
+      }
+    } catch (e) {
+      // Check if it's already cancelled (409 error)
+      if (e.toString().contains('HTTP 409') || e.toString().toLowerCase().contains('already cancelled')) {
+        print('[OrderRepository] Order already cancelled, treating as success');
+        return true; // Treat "already cancelled" as success
+      }
+      throw Exception('Error cancelling order: $e');
     }
   }
 }

@@ -65,6 +65,129 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     }
   }
 
+  Future<void> _showCancelOrderDialog(BuildContext context) async {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'Cancel Order',
+            style: GoogleFonts.poppins(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to cancel this order? This action cannot be undone.',
+            style: GoogleFonts.poppins(fontSize: 14),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                'Keep Order',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await _cancelOrder();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(
+                'Cancel Order',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _cancelOrder() async {
+    // Store navigator for reliable dialog management
+    final navigator = Navigator.of(context);
+    
+    // Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 16),
+            Text(
+              'Cancelling order...',
+              style: GoogleFonts.poppins(),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      final orderService = Provider.of<OrderService>(context, listen: false);
+      await orderService.cancelOrder(
+        orderId: widget.orderId,
+        reason: 'Change of mind',
+      );
+      
+      // Always close loading dialog first
+      navigator.pop();
+      
+      // Refresh the order tracking data
+      if (mounted) {
+        await _loadTrackingData();
+      }
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Order cancelled successfully',
+              style: GoogleFonts.poppins(fontSize: 14),
+            ),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      // Always close loading dialog in case of error
+      try {
+        navigator.pop();
+      } catch (popError) {
+        print('[Cancel Order] Error closing dialog: $popError');
+      }
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to cancel order: ${e.toString()}',
+              style: GoogleFonts.poppins(fontSize: 14),
+            ),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -326,16 +449,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                 width: 96,
                 child: Builder(
                   builder: (context) => OutlinedButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Cancel flow coming soon.',
-                            style: GoogleFonts.poppins(),
-                          ),
-                        ),
-                      );
-                    },
+                    onPressed: _trackingData?.data.currentStatus == 'Delivered' || 
+                               _trackingData?.data.currentStatus == 'Cancelled'
+                        ? null // Disable if already delivered or cancelled
+                        : () => _showCancelOrderDialog(context),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _accentRed,
                       side: const BorderSide(color: _accentRed, width: 1.4),

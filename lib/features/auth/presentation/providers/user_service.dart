@@ -79,6 +79,74 @@ class UserService extends ChangeNotifier {
     }
   }
 
+  /// Update complete user profile with all fields
+  /// Throws [ArgumentError] if validation fails
+  Future<void> updateFullProfile({
+    required String role,
+    required String name,
+    required String email,
+    required String phoneNumber,
+    String? profilePic,
+  }) async {
+    // Validate input
+    if (name.trim().isEmpty) {
+      throw ArgumentError('Name cannot be empty');
+    }
+    if (email.trim().isEmpty) {
+      throw ArgumentError('Email cannot be empty');
+    }
+    if (phoneNumber.trim().isEmpty) {
+      throw ArgumentError('Phone number cannot be empty');
+    }
+    if (role.trim().isEmpty) {
+      throw ArgumentError('Role cannot be empty');
+    }
+
+    // Basic email validation
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!emailRegex.hasMatch(email.trim())) {
+      throw ArgumentError('Invalid email format');
+    }
+
+    // Basic phone validation (should be numeric and reasonable length)
+    final phoneRegex = RegExp(r'^\d{10}$');
+    if (!phoneRegex.hasMatch(phoneNumber.trim())) {
+      throw ArgumentError('Phone number must be 10 digits');
+    }
+
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('auth_token');
+      if (token == null) {
+        throw Exception('Not authenticated. Please log in.');
+      }
+
+      print('[UserService] Updating profile: name=$name, email=$email, phone=$phoneNumber');
+      
+      _user = await repository.updateFullProfile(
+        role: role.trim(),
+        name: name.trim(),
+        email: email.trim(),
+        phoneNumber: phoneNumber.trim(),
+        profilePic: profilePic?.trim(),
+        token: token,
+      );
+
+      print('[UserService] Profile updated successfully');
+    } catch (e) {
+      _error = e.toString();
+      print('[UserService] Profile update failed: $e');
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Reset the service state
   void reset() {
     _isLoading = false;

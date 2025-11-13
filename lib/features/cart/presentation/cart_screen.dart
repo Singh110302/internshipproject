@@ -6,11 +6,14 @@ import '../../address/data/providers/address_service.dart';
 import '../../profile/presentation/Address/address_list_screen.dart';
 import '../data/cart_service.dart';
 import '../data/models/cart_models.dart' as cart_models;
+import '../data/delivery_service.dart';
+import '../../address/data/models/address_model.dart' as address_models;
 import '../../dashboard/presentation/home_screen.dart';
 import '../../order/presentation/wallet_payment_screen.dart';
 
 const Color _primaryGreen = Color(0xFF1A5A0A);
 const Color _lightBackground = Color(0xFFF5F7FA);
+const Color _dangerRed = Color(0xFFE53E3E);
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -238,23 +241,7 @@ class _CartScreenState extends State<CartScreen> {
                       _SummaryCard(
                         cartService: cartService,
                         totalItems: totalItems,
-                        selectedAddress: cartService.selectedAddress != null 
-                            ? cart_models.Address(
-                                location: cartService.selectedAddress!.location?.toJson() ?? {},
-                                id: cartService.selectedAddress!.id ?? '',
-                                user: cartService.selectedAddress!.user,
-                                label: cartService.selectedAddress!.label,
-                                street: cartService.selectedAddress!.street,
-                                city: cartService.selectedAddress!.city,
-                                state: cartService.selectedAddress!.state,
-                                country: cartService.selectedAddress!.country,
-                                zip: cartService.selectedAddress!.zip,
-                                isDefault: cartService.selectedAddress!.isDefault,
-                                deletedAt: cartService.selectedAddress!.deletedAt,
-                                createdAt: cartService.selectedAddress!.createdAt ?? DateTime.now(),
-                                updatedAt: cartService.selectedAddress!.updatedAt ?? DateTime.now(),
-                              )
-                            : null,
+                        selectedAddress: cartService.selectedAddress,
                       ),
                       const SizedBox(height: 20),
                       // Place Order button
@@ -283,9 +270,11 @@ class _CartScreenState extends State<CartScreen> {
                             }
                             
                             final subtotal = _calculateTotal(cartItems);
-                            final platformFee = 10.0;
-                            final deliveryCharge = subtotal > 500 ? 0.0 : 40.0;
-                            final amountToPay = subtotal + platformFee + deliveryCharge;
+                            final deliveryInfo = DeliveryService.calculateDelivery(
+                              cartItems: cartItems,
+                              deliveryAddress: cartService.selectedAddress,
+                            );
+                            final amountToPay = subtotal + deliveryInfo.platformFee + deliveryInfo.charge;
                             Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => WalletPaymentScreen(
@@ -834,7 +823,7 @@ class _SummaryCard extends StatelessWidget {
 
   final CartService cartService;
   final int totalItems;
-  final cart_models.Address? selectedAddress;
+  final address_models.Address? selectedAddress;
 
   static const _primaryGreen = Color(0xFF1A5A0A);
   static const _dangerRed = Color(0xFFE53935);
@@ -846,11 +835,12 @@ class _SummaryCard extends StatelessWidget {
     final mrpTotal = items.fold(0.0, (sum, item) => sum + (item.product.mrp * item.quantity));
     final discountAmount = mrpTotal - subtotal;
     
-    // These would come from backend in real implementation
-    final platformFee = 10.0;
-    final deliveryCharge = subtotal > 500 ? 0.0 : 40.0;
-    final deliveryIsFree = deliveryCharge == 0;
-    final totalAmount = subtotal + platformFee + deliveryCharge;
+    // Calculate delivery info using the new delivery service
+    final deliveryInfo = DeliveryService.calculateDelivery(
+      cartItems: items,
+      deliveryAddress: selectedAddress,
+    );
+    final totalAmount = subtotal + deliveryInfo.platformFee + deliveryInfo.charge;
     final itemLabel = totalItems == 1 ? 'ITEM' : 'ITEMS';
 
     return Container(
@@ -926,7 +916,56 @@ class _SummaryCard extends StatelessWidget {
               ],
             ),
 
+          // Estimated Delivery Info
+          if (selectedAddress != null && deliveryInfo.estimatedDelivery.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: _primaryGreen.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.local_shipping, color: _primaryGreen, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Estimated Delivery',
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          deliveryInfo.estimatedDelivery,
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: _primaryGreen,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           const SizedBox(height: 16),
+          
+          // Free Delivery Progress (if not yet eligible)
+          if (!deliveryInfo.isFree) ...[
+            _FreeDeliveryProgressWidget(subtotal: subtotal),
+            const SizedBox(height: 12),
+          ],
+          
           const Divider(),
           const SizedBox(height: 12),
 
@@ -937,11 +976,12 @@ class _SummaryCard extends StatelessWidget {
             value: discountAmount,
             valueColor: _dangerRed,
           ),
-          _SummaryRowWithIcon(label: 'Platform Fee', value: platformFee),
+          _SummaryRowWithIcon(label: 'Platform Fee', value: deliveryInfo.platformFee),
           _SummaryRowWithIcon(
             label: 'Delivery charge',
-            value: deliveryIsFree ? null : deliveryCharge,
-            free: deliveryIsFree,
+            value: deliveryInfo.isFree ? null : deliveryInfo.charge,
+            free: deliveryInfo.isFree,
+            description: deliveryInfo.description,
           ),
 
           const SizedBox(height: 12),
@@ -1003,57 +1043,81 @@ class _SummaryRowWithIcon extends StatelessWidget {
     this.value,
     this.valueColor,
     this.free = false,
+    this.description,
   });
 
   final String label;
   final double? value;
   final Color? valueColor;
   final bool free;
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
         children: [
-          Text(
-            '$label:',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
-          ),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (free)
-                Text(
-                  'FREE',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.redAccent,
-                  ),
-                )
-              else ...[
-                Image.asset(
-                  'assets/icons/prontow_coin.png',
-                  width: 20,
-                  height: 20,
+              Text(
+                '$label:',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  value!.toStringAsFixed(0),
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: valueColor ?? Colors.black87,
-                  ),
-                ),
-              ],
+              ),
+              Row(
+                children: [
+                  if (free)
+                    Text(
+                      'FREE',
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.redAccent,
+                      ),
+                    )
+                  else ...[
+                    Image.asset(
+                      'assets/icons/prontow_coin.png',
+                      width: 20,
+                      height: 20,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      value!.toStringAsFixed(0),
+                      style: GoogleFonts.poppins(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: valueColor ?? Colors.black87,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
+          if (description != null && description!.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      description!,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -1096,6 +1160,7 @@ class _EmptyCartState extends StatelessWidget {
       ),
     );
   }
+
 }
 
 class _RoundIconButton extends StatelessWidget {
@@ -1118,6 +1183,62 @@ class _RoundIconButton extends StatelessWidget {
           height: 32,
           child: Icon(icon, color: Colors.black, size: 16),
         ),
+      ),
+    );
+  }
+}
+
+class _FreeDeliveryProgressWidget extends StatelessWidget {
+  const _FreeDeliveryProgressWidget({required this.subtotal});
+
+  final double subtotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = DeliveryService.getFreeDeliveryProgress(subtotal);
+    final remaining = progress['remaining'] as double;
+    final progressValue = progress['progress'] as double;
+    
+    if (remaining <= 0) return const SizedBox.shrink();
+    
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _primaryGreen.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _primaryGreen.withOpacity(0.2)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Add ₹${remaining.toInt()} more for FREE delivery',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryGreen,
+                ),
+              ),
+              Text(
+                '${(progressValue * 100).toInt()}%',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: _primaryGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            value: progressValue,
+            backgroundColor: _primaryGreen.withOpacity(0.2),
+            valueColor: AlwaysStoppedAnimation<Color>(_primaryGreen),
+            minHeight: 4,
+          ),
+        ],
       ),
     );
   }

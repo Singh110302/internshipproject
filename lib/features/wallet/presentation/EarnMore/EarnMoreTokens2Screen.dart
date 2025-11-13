@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 import 'package:prontow_flutter_app/features/wallet/presentation/AddMoney/add_money_screen.dart';
+import '../../data/referral_service.dart';
+import '../widgets/referral_dialog.dart';
 
 const Color _lightGreyBackground = Color(0xFFF0F0F0); // Background color of the whole screen
 
@@ -10,8 +13,62 @@ const Color _darkerGreyText = Color(0xFF424242); // Darker grey for main body te
 const Color _yellowishOrange = Color(0xFFFFCC80); // For "Top up Now" button
 const Color _deepOrangeText = Color(0xFFE65100); // For "Top up Now" text
 
-class EarnFreeTokens2Screen extends StatelessWidget {
+class EarnFreeTokens2Screen extends StatefulWidget {
   const EarnFreeTokens2Screen({super.key});
+
+  @override
+  State<EarnFreeTokens2Screen> createState() => _EarnFreeTokens2ScreenState();
+}
+
+class _EarnFreeTokens2ScreenState extends State<EarnFreeTokens2Screen> {
+  late ReferralService referralService;
+
+  @override
+  void initState() {
+    super.initState();
+    referralService = ReferralService();
+    _initializeReferralService();
+  }
+
+  Future<void> _initializeReferralService() async {
+    try {
+      await referralService.initialize();
+    } catch (e) {
+      debugPrint('Failed to initialize referral service: $e');
+    }
+  }
+
+  Future<void> _handleReferNow(BuildContext context) async {
+    try {
+      // Ensure referral service is initialized
+      if (referralService.userReferralCode == null) {
+        await referralService.initialize();
+      }
+
+      // Show referral dialog
+      if (context.mounted) {
+        await showDialog(
+          context: context,
+          builder: (context) => ChangeNotifierProvider.value(
+            value: referralService,
+            child: ReferralDialog(referralService: referralService),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to show referral options: ${e.toString()}',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,9 +228,7 @@ class EarnFreeTokens2Screen extends StatelessWidget {
                 label: 'Refer Now',
                 color: _darkGreenText, // Dark green button
                 textColor: Colors.white,
-                onPressed: () {
-                  // Handle Refer Now
-                },
+                onPressed: () => _handleReferNow(context),
               ),
             ),
             const SizedBox(height: 20),

@@ -216,6 +216,43 @@ class Order {
   int get totalItems => items.fold(0, (sum, item) => sum + item.quantity);
 
   double get finalPrice => totalPrice + tax - discount;
+
+  // CopyWith method for updating order properties
+  Order copyWith({
+    String? id,
+    String? userId,
+    OrderAddress? address,
+    List<OrderItem>? items,
+    double? totalPrice,
+    double? discount,
+    double? tax,
+    String? status,
+    String? paymentMethod,
+    String? paymentStatus,
+    String? razorpayOrderId,
+    String? razorpayPaymentId,
+    String? razorpaySignature,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return Order(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      address: address ?? this.address,
+      items: items ?? this.items,
+      totalPrice: totalPrice ?? this.totalPrice,
+      discount: discount ?? this.discount,
+      tax: tax ?? this.tax,
+      status: status ?? this.status,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      razorpayOrderId: razorpayOrderId ?? this.razorpayOrderId,
+      razorpayPaymentId: razorpayPaymentId ?? this.razorpayPaymentId,
+      razorpaySignature: razorpaySignature ?? this.razorpaySignature,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
 }
 
 // Order History Models

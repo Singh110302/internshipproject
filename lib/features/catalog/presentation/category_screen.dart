@@ -180,13 +180,20 @@ class CategoryListingScreen extends StatefulWidget {
 class _CategoryListingScreenState extends State<CategoryListingScreen> {
   static const List<String> _filters = _CategoryScreenState._filters;
   static final List<_ChipAction> _chipActions = <_ChipAction>[
-    const _ChipAction(label:'', icon: Icons.tune_rounded),
-    const _ChipAction(label: 'sorted', assetIconPath: 'assets/icons/sort.png'),
+    const _ChipAction(label:'Filter', icon: Icons.tune_rounded),
+    const _ChipAction(label: 'Sort', assetIconPath: 'assets/icons/sort.png'),
     const _ChipAction(label: 'Brands'),
     const _ChipAction(label: 'Price'),
   ];
 
   late String _selectedFilter;
+  
+  // Filter state variables
+  RangeValues _priceRange = const RangeValues(0, 1000);
+  String _sortBy = 'productName'; // Default sort
+  String _sortOrder = 'asc';
+  Set<String> _selectedBrands = <String>{};
+  bool _filtersApplied = false;
 
   @override
   void initState() {
@@ -267,7 +274,14 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
                           );
                         }
 
-                        final products = productService.products;
+                        // Apply filters to get filtered products
+                        final products = productService.applyFilters(
+                          minPrice: _priceRange.start,
+                          maxPrice: _priceRange.end,
+                          brands: _selectedBrands,
+                          sortBy: _sortBy,
+                          sortOrder: _sortOrder,
+                        );
 
                         // Show empty state
                         if (products.isEmpty) {
@@ -313,6 +327,270 @@ class _CategoryListingScreenState extends State<CategoryListingScreen> {
         ],
       ),
     );
+  }
+
+  // Filter panel methods
+  void _showPriceFilterPanel() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          padding: const EdgeInsets.all(20),
+          height: MediaQuery.of(context).size.height * 0.4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Price Range',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Price: ₹${_priceRange.start.round()} - ₹${_priceRange.end.round()}',
+                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 10),
+              RangeSlider(
+                values: _priceRange,
+                min: 0,
+                max: 2000,
+                divisions: 20,
+                labels: RangeLabels(
+                  '₹${_priceRange.start.round()}',
+                  '₹${_priceRange.end.round()}',
+                ),
+                onChanged: (values) {
+                  setModalState(() {
+                    _priceRange = values;
+                  });
+                },
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setModalState(() {
+                          _priceRange = const RangeValues(0, 2000);
+                        });
+                      },
+                      child: Text('Reset', style: GoogleFonts.poppins()),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _filtersApplied = true;
+                        });
+                        _applyFilters();
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1A5A0A),
+                      ),
+                      child: Text('Apply', style: GoogleFonts.poppins(color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSortPanel() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Sort By',
+                  style: GoogleFonts.poppins(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ...[
+              {'label': 'Name (A-Z)', 'sortBy': 'productName', 'sortOrder': 'asc'},
+              {'label': 'Name (Z-A)', 'sortBy': 'productName', 'sortOrder': 'desc'},
+              {'label': 'Price (Low to High)', 'sortBy': 'mrp', 'sortOrder': 'asc'},
+              {'label': 'Price (High to Low)', 'sortBy': 'mrp', 'sortOrder': 'desc'},
+              {'label': 'Brand (A-Z)', 'sortBy': 'brandName', 'sortOrder': 'asc'},
+            ].map((option) => ListTile(
+              title: Text(option['label']!, style: GoogleFonts.poppins()),
+              leading: Radio<String>(
+                value: '${option['sortBy']}_${option['sortOrder']}',
+                groupValue: '${_sortBy}_$_sortOrder',
+                onChanged: (value) {
+                  setState(() {
+                    _sortBy = option['sortBy']!;
+                    _sortOrder = option['sortOrder']!;
+                    _filtersApplied = true;
+                  });
+                  _applyFilters();
+                  Navigator.pop(context);
+                },
+              ),
+            )).toList(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showBrandsPanel() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          final productService = context.read<ProductService>();
+          final availableBrands = productService.products
+              .map((product) => product.brandName)
+              .toSet()
+              .toList()
+            ..sort();
+
+          return Container(
+            padding: const EdgeInsets.all(20),
+            height: MediaQuery.of(context).size.height * 0.6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Brands',
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: availableBrands.length,
+                    itemBuilder: (context, index) {
+                      final brand = availableBrands[index];
+                      return CheckboxListTile(
+                        title: Text(brand, style: GoogleFonts.poppins()),
+                        value: _selectedBrands.contains(brand),
+                        onChanged: (selected) {
+                          setModalState(() {
+                            if (selected == true) {
+                              _selectedBrands.add(brand);
+                            } else {
+                              _selectedBrands.remove(brand);
+                            }
+                          });
+                        },
+                      );
+                    },
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          setModalState(() {
+                            _selectedBrands.clear();
+                          });
+                        },
+                        child: Text('Clear All', style: GoogleFonts.poppins()),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _filtersApplied = true;
+                          });
+                          _applyFilters();
+                          Navigator.pop(context);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1A5A0A),
+                        ),
+                        child: Text('Apply', style: GoogleFonts.poppins(color: Colors.white)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _applyFilters() {
+    // Filtering is now handled in the build method using ProductService.applyFilters
+    // This method just triggers a rebuild
+    setState(() {
+      _filtersApplied = true;
+    });
+  }
+
+  void _clearAllFilters() {
+    setState(() {
+      _priceRange = const RangeValues(0, 2000);
+      _sortBy = 'productName';
+      _sortOrder = 'asc';
+      _selectedBrands.clear();
+      _filtersApplied = false;
+    });
+    _applyFilters();
   }
 }
 
@@ -891,29 +1169,80 @@ class _ActionChipPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 13),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF1A5A0A)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (action.icon != null) ...[
-            Icon(action.icon, size: 18, color: const Color(0xFF1A5A0A)),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            action.label,
-            style: GoogleFonts.poppins(
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF1A5A0A),
+    final categoryState = context.findAncestorStateOfType<_CategoryListingScreenState>();
+    
+    // Determine if this filter is active
+    bool isActive = false;
+    if (categoryState != null) {
+      switch (action.label) {
+        case 'Sort':
+          isActive = categoryState._sortBy != 'productName' || categoryState._sortOrder != 'asc';
+          break;
+        case 'Brands':
+          isActive = categoryState._selectedBrands.isNotEmpty;
+          break;
+        case 'Price':
+          isActive = categoryState._priceRange.start != 0 || categoryState._priceRange.end != 2000;
+          break;
+        case 'Filter':
+          isActive = categoryState._filtersApplied;
+          break;
+      }
+    }
+    
+    return GestureDetector(
+      onTap: () {
+        if (categoryState == null) return;
+        
+        switch (action.label) {
+          case 'Sort':
+            categoryState._showSortPanel();
+            break;
+          case 'Brands':
+            categoryState._showBrandsPanel();
+            break;
+          case 'Price':
+            categoryState._showPriceFilterPanel();
+            break;
+          case 'Filter': // Filter icon - clear all filters
+            categoryState._clearAllFilters();
+            break;
+        }
+      },
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFF1A5A0A)),
+          color: isActive ? const Color(0xFF1A5A0A) : Colors.transparent,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (action.icon != null) ...[
+              Icon(action.icon, size: 18, color: isActive ? Colors.white : const Color(0xFF1A5A0A)),
+              const SizedBox(width: 4),
+            ],
+            if (action.assetIconPath != null) ...[
+              ColorFiltered(
+                colorFilter: isActive 
+                    ? const ColorFilter.mode(Colors.white, BlendMode.srcIn)
+                    : const ColorFilter.mode(Color(0xFF1A5A0A), BlendMode.srcIn),
+                child: Image.asset(action.assetIconPath!, width: 16, height: 16),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              action.label,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: isActive ? Colors.white : const Color(0xFF1A5A0A),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

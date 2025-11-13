@@ -13,6 +13,7 @@ import '../../product/data/models/product_models.dart';
 import '../../dashboard/presentation/home_screen.dart';
 import '../../profile/presentation/profile_screen.dart';
 import 'order_tracking_screen.dart';
+import 'rating_screen.dart';
 
 const Color _primaryDark = Color(0xFF1A5A0A);
 const Color _accentRed = Color(0xFFDC3545);
@@ -57,10 +58,10 @@ class _OrderScreenState extends State<OrderScreen> {
       builder: (context, orderService, child) {
         final orders = orderService.orders;
         final ongoingOrders = orders
-            .where((order) => !order.isDelivered)
+            .where((order) => !order.isDelivered && !order.isCancelled)
             .toList();
         final historyOrders = orders
-            .where((order) => order.isDelivered)
+            .where((order) => order.isDelivered || order.isCancelled)
             .toList();
 
         return DefaultTabController(
@@ -441,12 +442,20 @@ class _OrderCard extends StatelessWidget {
                     color: isHistory ? Colors.black87 : _accentRed,
                     isLeft: true,
                     onTap: () {
-                      _showComingSoon(
-                        context,
-                        isHistory
-                            ? 'Rating flow coming soon.'
-                            : 'Cancellation support coming soon.',
-                      );
+                      if (isHistory) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => RatingScreen(order: order),
+                          ),
+                        );
+                      } else {
+                        // Check if order can be cancelled
+                        if (order.isDelivered || order.isCancelled) {
+                          _showComingSoon(context, 'This order cannot be cancelled.');
+                        } else {
+                          _showCancelOrderDialog(context, order);
+                        }
+                      }
                     },
                   ),
                 ),
@@ -517,6 +526,214 @@ class _OrderCard extends StatelessWidget {
     final weekday = weekdays[(date.weekday - 1) % weekdays.length];
     final month = monthNames[date.month - 1];
     return '$weekday ${date.day} $month ${date.year}';
+  }
+
+  static void _showCancelOrderDialog(BuildContext context, OrderModels.Order order) {
+    final List<String> cancellationReasons = [
+      'Change of mind',
+      'Found a better price elsewhere',
+      'Ordered by mistake',
+      'Product no longer needed',
+      'Delivery too slow',
+      'Payment issues',
+      'Other',
+    ];
+
+    String selectedReason = cancellationReasons.first;
+    String customReason = '';
+    final TextEditingController customReasonController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text(
+                'Cancel Order',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Please select a reason for cancelling this order:',
+                    style: GoogleFonts.poppins(fontSize: 14),
+                  ),
+                  const SizedBox(height: 16),
+                  ...cancellationReasons.map((reason) => RadioListTile<String>(
+                    title: Text(
+                      reason,
+                      style: GoogleFonts.poppins(fontSize: 13),
+                    ),
+                    value: reason,
+                    groupValue: selectedReason,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedReason = value!;
+                        if (selectedReason != 'Other') {
+                          customReason = '';
+                          customReasonController.clear();
+                        }
+                      });
+                    },
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                  )).toList(),
+                  if (selectedReason == 'Other') ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: customReasonController,
+                      decoration: InputDecoration(
+                        hintText: 'Please specify your reason',
+                        hintStyle: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                      style: GoogleFonts.poppins(fontSize: 13),
+                      maxLines: 2,
+                      onChanged: (value) {
+                        customReason = value;
+                      },
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Cancel',
+                    style: GoogleFonts.poppins(color: Colors.grey[600]),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final reason = selectedReason == 'Other' ? customReason : selectedReason;
+                    if (reason.isNotEmpty) {
+                      Navigator.of(context).pop();
+                      _cancelOrder(context, order.id, reason);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _accentRed,
+                  ),
+                  child: Text(
+                    'Confirm Cancel',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  static void _cancelOrder(BuildContext context, String orderId, String reason) async {
+    // Store the navigator for reliable dialog management
+    final navigator = Navigator.of(context);
+    
+    // Show loading dialog and get the context
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 16),
+            Text(
+              'Cancelling order...',
+              style: GoogleFonts.poppins(),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      final orderService = Provider.of<OrderService>(context, listen: false);
+      
+      print('[Cancel Order] Attempting to cancel order: $orderId with reason: $reason');
+      final success = await orderService.cancelOrder(
+        orderId: orderId,
+        reason: reason,
+      );
+      print('[Cancel Order] Result: $success');
+
+      // Always close loading dialog first
+      navigator.pop();
+      
+      if (success) {
+        // Refresh orders silently to ensure UI reflects the latest state
+        try {
+          await orderService.refreshOrdersSilently();
+          print('[Cancel Order] Orders refreshed silently after cancellation');
+        } catch (refreshError) {
+          print('[Cancel Order] Failed to refresh orders: $refreshError');
+        }
+        
+        // Show success message
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Order cancelled successfully',
+                style: GoogleFonts.poppins(),
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        // Show error message
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to cancel order. Please try again.',
+                style: GoogleFonts.poppins(),
+              ),
+              backgroundColor: _accentRed,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      // Always close loading dialog in case of error
+      try {
+        navigator.pop();
+      } catch (popError) {
+        print('[Cancel Order] Error closing dialog: $popError');
+      }
+      
+      // Show error message
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error: ${e.toString()}',
+              style: GoogleFonts.poppins(),
+            ),
+            backgroundColor: _accentRed,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    }
   }
 
   static void _showComingSoon(BuildContext context, String message) {

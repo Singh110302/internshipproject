@@ -72,6 +72,19 @@ class OrderService extends ChangeNotifier {
     await loadOrders(token: token);
   }
 
+  /// Refresh orders silently (without loading state for the UI)
+  Future<void> refreshOrdersSilently({String? token}) async {
+    try {
+      final newOrders = await repository.listOrders(token: token);
+      _orders = newOrders;
+      _error = null;
+      notifyListeners(); // Only notify for data changes
+    } catch (e) {
+      _error = e.toString();
+      print('[OrderService] Silent refresh failed: $e');
+    }
+  }
+
   /// Get order by ID
   Future<Order> getOrderById({
     required String orderId,
@@ -207,6 +220,57 @@ class OrderService extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Cancel an order
+  Future<bool> cancelOrder({
+    required String orderId,
+    required String reason,
+    String? token,
+  }) async {
+    // Don't set global loading state for cancel operations
+    // This prevents the main screen from showing loading indicator
+    print('[OrderService] Cancelling order: $orderId, current orders count: ${_orders.length}');
+    try {
+      final success = await repository.cancelOrder(
+        orderId: orderId,
+        reason: reason,
+        token: token,
+      );
+      print('[OrderService] Repository cancel result: $success');
+
+      if (success) {
+        // Update local order status if it exists in our cache
+        final orderIndex = _orders.indexWhere((order) => order.id == orderId);
+        print('[OrderService] Found order at index: $orderIndex');
+        if (orderIndex != -1) {
+          final oldStatus = _orders[orderIndex].status;
+          // Create updated order with cancelled status
+          final updatedOrder = _orders[orderIndex].copyWith(status: 'Cancelled');
+          _orders[orderIndex] = updatedOrder;
+          print('[OrderService] Updated order status from $oldStatus to ${updatedOrder.status}');
+        } else {
+          print('[OrderService] Order not found in local cache, this is expected for already cancelled orders');
+        }
+
+        // Update current order if it's the one being cancelled
+        if (_currentOrder?.id == orderId) {
+          _currentOrder = _currentOrder!.copyWith(status: 'Cancelled');
+          print('[OrderService] Updated current order status to Cancelled');
+        }
+
+        print('[OrderService] Calling notifyListeners()');
+        notifyListeners(); // Only notify for data changes, not loading state
+        return true;
+      }
+
+      print('[OrderService] Cancel operation returned false');
+      return false;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners(); // Only notify for error state
+      return false;
     }
   }
 

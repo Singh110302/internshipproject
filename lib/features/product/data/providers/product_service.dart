@@ -235,6 +235,70 @@ class ProductService extends ChangeNotifier {
     return _products.where((product) => productIds.contains(product.id)).toList();
   }
 
+  /// Filter products by price range
+  List<Product> filterByPriceRange(double minPrice, double maxPrice) {
+    return _products.where((product) => 
+      product.mrp >= minPrice && product.mrp <= maxPrice
+    ).toList();
+  }
+
+  /// Filter products by brands
+  List<Product> filterByBrands(Set<String> brands) {
+    if (brands.isEmpty) return _products;
+    return _products.where((product) => brands.contains(product.brandName)).toList();
+  }
+
+  /// Apply multiple filters and return filtered products
+  List<Product> applyFilters({
+    double? minPrice,
+    double? maxPrice,
+    Set<String>? brands,
+    String? sortBy,
+    String? sortOrder,
+  }) {
+    List<Product> filteredProducts = List.from(_products);
+
+    // Apply price filter
+    if (minPrice != null && maxPrice != null) {
+      filteredProducts = filteredProducts.where((product) =>
+        product.mrp >= minPrice && product.mrp <= maxPrice
+      ).toList();
+    }
+
+    // Apply brand filter
+    if (brands != null && brands.isNotEmpty) {
+      filteredProducts = filteredProducts.where((product) =>
+        brands.contains(product.brandName)
+      ).toList();
+    }
+
+    // Apply sorting
+    if (sortBy != null && sortOrder != null) {
+      final ascending = sortOrder.toLowerCase() == 'asc';
+      
+      filteredProducts.sort((a, b) {
+        switch (sortBy) {
+          case 'mrp':
+            return ascending ? a.mrp.compareTo(b.mrp) : b.mrp.compareTo(a.mrp);
+          case 'productName':
+            return ascending
+                ? a.productName.compareTo(b.productName)
+                : b.productName.compareTo(a.productName);
+          case 'stock':
+            return ascending ? a.stock.compareTo(b.stock) : b.stock.compareTo(a.stock);
+          case 'brandName':
+            return ascending
+                ? a.brandName.compareTo(b.brandName)
+                : b.brandName.compareTo(a.brandName);
+          default:
+            return 0;
+        }
+      });
+    }
+
+    return filteredProducts;
+  }
+
   /// Clear all data (on logout)
   void clear() {
     _products = [];

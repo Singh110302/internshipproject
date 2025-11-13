@@ -91,6 +91,44 @@ class AuthRepository {
     return User.fromJson(data);
   }
 
+  /// Update complete user profile with all fields
+  Future<User> updateFullProfile({
+    required String role,
+    required String name,
+    required String email,
+    required String phoneNumber,
+    String? profilePic,
+    String? token,
+  }) async {
+    final headers = <String, String>{};
+    if (token != null) headers['Authorization'] = 'Bearer $token';
+
+    final body = <String, dynamic>{
+      'role': role,
+      'name': name,
+      'email': email,
+      'phoneNumber': phoneNumber,
+    };
+
+    if (profilePic != null && profilePic.isNotEmpty) {
+      body['profilePic'] = profilePic;
+    }
+
+    print('[AuthRepository] Updating profile with payload: $body');
+
+    final json = await apiService.put('/api/profile', headers: headers, body: body);
+
+    if (json == null) throw Exception('Empty response from profile endpoint');
+    final bool status = json['status'] == true;
+    if (!status) throw Exception(json['message']?.toString() ?? 'Profile update failed');
+
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) throw Exception('Invalid response format: data is not a map');
+    
+    print('[AuthRepository] Profile updated successfully');
+    return User.fromJson(data);
+  }
+
  
   Future<Map<String, dynamic>> getProfile({String? token}) async {
     final headers = <String, String>{};
