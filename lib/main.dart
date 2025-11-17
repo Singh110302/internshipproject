@@ -15,6 +15,7 @@ import 'features/order/data/order_repository.dart';
 import 'features/order/data/providers/order_service.dart';
 import 'features/cart/data/cart_repository.dart';
 import 'features/cart/data/cart_service.dart';
+import 'features/cart/data/coupon_service.dart';
 import 'features/wallet/data/wallet_repository.dart';
 import 'features/wallet/data/providers/wallet_service.dart';
 import 'features/categories/data/category_repository.dart';
@@ -93,15 +94,19 @@ class MyApp extends StatelessWidget {
           create: (ctx) => CartRepository(apiService: ctx.read<ApiService>()),
         ),
         ChangeNotifierProvider(
+          create: (ctx) => CouponService(apiService: ctx.read<ApiService>()),
+        ),
+        ChangeNotifierProvider(
           create: (ctx) => CartService(
             repository: ctx.read<CartRepository>(),
             addressService: ctx.read<AddressService>(),
+            couponService: ctx.read<CouponService>(),
           ),
         ),
         Provider<WalletRepository>(
           create: (ctx) => WalletRepository(apiService: ctx.read<ApiService>()),
         ),
-        ChangeNotifierProvider(
+         ChangeNotifierProvider(
           create: (ctx) => WalletService(repository: ctx.read<WalletRepository>()),
         ),
         Provider<CategoryRepository>(

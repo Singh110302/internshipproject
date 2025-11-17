@@ -5,16 +5,22 @@ import 'cart_repository.dart';
 import 'models/cart_models.dart';
 import '../../address/data/models/address_model.dart' as AddressModel;
 import '../../address/data/providers/address_service.dart';
+import 'coupon_service.dart';
 
 class CartService extends ChangeNotifier {
   final CartRepository repository;
   final AddressService addressService;
+  final CouponService couponService;
   bool _isLoading = false;
   String? _error;
   Cart? _cart;
   AddressModel.Address? _localSelectedAddress; // Local address storage
 
-  CartService({required this.repository, required this.addressService});
+  CartService({
+    required this.repository, 
+    required this.addressService,
+    required this.couponService,
+  });
 
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -215,12 +221,80 @@ class CartService extends ChangeNotifier {
     }
   }
 
+  // Coupon-related methods
+  
+  /// Apply a coupon to the cart
+  Future<void> applyCoupon(String couponCode) async {
+    if (couponCode.trim().isEmpty) {
+      throw ArgumentError('Coupon code cannot be empty');
+    }
+
+    final subtotal = calculateSubtotal();
+    
+    try {
+      await couponService.applyCoupon(couponCode, cartSubtotal: subtotal);
+      notifyListeners(); // Notify UI to update with discount
+    } catch (e) {
+      rethrow; // Let the UI handle the error
+    }
+  }
+
+  /// Remove applied coupon
+  Future<void> removeCoupon() async {
+    try {
+      await couponService.removeCoupon();
+      notifyListeners(); // Notify UI to update without discount
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Get applied coupon
+  Coupon? get appliedCoupon => couponService.appliedCoupon;
+
+  /// Check if coupon is applied
+  bool get hasCouponApplied => couponService.hasCouponApplied;
+
+  /// Calculate cart subtotal (before discounts)
+  double calculateSubtotal() {
+    return items.fold(0.0, (sum, item) => sum + (item.product.costPrice * item.quantity));
+  }
+
+  /// Calculate coupon discount amount
+  double calculateCouponDiscount() {
+    final subtotal = calculateSubtotal();
+    return couponService.calculateDiscount(subtotal);
+  }
+
+  /// Calculate final total (after all discounts and fees)
+  double calculateTotal({
+    double platformFee = 0.0,
+    double deliveryFee = 0.0,
+  }) {
+    final subtotal = calculateSubtotal();
+    final couponDiscount = calculateCouponDiscount();
+    return subtotal - couponDiscount + platformFee + deliveryFee;
+  }
+
+  /// Get coupon validation message
+  String? getCouponValidationMessage() {
+    final subtotal = calculateSubtotal();
+    return couponService.getCouponValidationMessage(subtotal);
+  }
+
+  /// Check if current coupon is valid for the cart
+  bool isCouponValid() {
+    final subtotal = calculateSubtotal();
+    return couponService.isCouponValid(subtotal);
+  }
+
   /// Reset the service state
   void reset() {
     _cart = null;
     _error = null;
     _isLoading = false;
     _localSelectedAddress = null;
+    couponService.reset(); // Reset coupon state as well
     notifyListeners();
   }
 }

@@ -236,7 +236,7 @@ class _CartScreenState extends State<CartScreen> {
                           child: _CartItemTile(item: item, cartService: cartService),
                         ),
                       const SizedBox(height: 8),
-                      const _CouponCard(),
+                      _CouponCard(cartService: cartService),
                       const SizedBox(height: 16),
                       _SummaryCard(
                         cartService: cartService,
@@ -724,13 +724,87 @@ class _QuantityButton extends StatelessWidget {
   }
 }
 
-class _CouponCard extends StatelessWidget {
-  const _CouponCard();
+class _CouponCard extends StatefulWidget {
+  final CartService cartService;
+  
+  const _CouponCard({required this.cartService});
+
+  @override
+  State<_CouponCard> createState() => _CouponCardState();
+}
+
+class _CouponCardState extends State<_CouponCard> {
+  final TextEditingController _couponController = TextEditingController();
+  bool _isApplying = false;
+
+  @override
+  void dispose() {
+    _couponController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _applyCoupon() async {
+    final code = _couponController.text.trim();
+    if (code.isEmpty) {
+      _showMessage('Please enter a coupon code', isError: true);
+      return;
+    }
+
+    setState(() => _isApplying = true);
+
+    try {
+      await widget.cartService.applyCoupon(code);
+      _couponController.clear();
+      
+      final appliedCoupon = widget.cartService.appliedCoupon;
+      if (appliedCoupon != null) {
+        final discount = widget.cartService.calculateCouponDiscount();
+        _showMessage(
+          'Coupon "${appliedCoupon.code}" applied! You saved ₹${discount.toStringAsFixed(0)}',
+          isError: false,
+        );
+      }
+    } catch (e) {
+      String errorMessage = e.toString();
+      if (errorMessage.contains('Exception:')) {
+        errorMessage = errorMessage.replaceFirst('Exception: ', '');
+      }
+      _showMessage(errorMessage, isError: true);
+    } finally {
+      setState(() => _isApplying = false);
+    }
+  }
+
+  Future<void> _removeCoupon() async {
+    try {
+      await widget.cartService.removeCoupon();
+      _showMessage('Coupon removed successfully', isError: false);
+    } catch (e) {
+      _showMessage('Failed to remove coupon', isError: true);
+    }
+  }
+
+  void _showMessage(String message, {required bool isError}) {
+    if (!mounted) return;
+    
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.poppins(fontSize: 14),
+        ),
+        backgroundColor: isError ? Colors.red : Colors.green,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final hasCoupon = widget.cartService.hasCouponApplied;
+    final appliedCoupon = widget.cartService.appliedCoupon;
+    
     return Container(
-      height: 120,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -740,74 +814,189 @@ class _CouponCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Have Coupon?',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: 'Type your coupon code here....',
-                    hintStyle: GoogleFonts.poppins(
-                      fontSize: 14,
-                      color: Colors.grey,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(12),
-                        bottomLeft: Radius.circular(10),
-                        topRight: Radius.circular(0),
-                        bottomRight: Radius.circular(0),
-                      ),
-                      borderSide: BorderSide.none,
-                    ),
-                    filled: true,
-                    fillColor: Colors.grey[100],
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                  ),
+              Text(
+                hasCoupon ? 'Coupon Applied' : 'Have Coupon?',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  color: hasCoupon ? _primaryGreen : Colors.black,
                 ),
               ),
-
-              ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryGreen,
-                  minimumSize: const Size(0, 47),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
+              if (hasCoupon)
+                IconButton(
+                  onPressed: _removeCoupon,
+                  icon: const Icon(
+                    Icons.close,
+                    size: 20,
+                    color: Colors.red,
                   ),
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(0),
-                      bottomLeft: Radius.circular(0),
-                      // Rounded right corner
-                      topRight: Radius.circular(8),
-                      bottomRight: Radius.circular(8),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+            ],
+          ),
+          
+          if (hasCoupon && appliedCoupon != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: _primaryGreen.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _primaryGreen.withOpacity(0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.local_offer,
+                    color: _primaryGreen,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          appliedCoupon.code,
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: _primaryGreen,
+                          ),
+                        ),
+                        if (appliedCoupon.description.isNotEmpty)
+                          Text(
+                            appliedCoupon.description,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  'Apply',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 12,
+                  Text(
+                    '- ₹${widget.cartService.calculateCouponDiscount().toStringAsFixed(0)}',
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: _primaryGreen,
+                    ),
                   ),
+                ],
+              ),
+            ),
+            
+            // Show validation message if coupon is invalid
+            if (!widget.cartService.isCouponValid()) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.orange,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        widget.cartService.getCouponValidationMessage() ?? 'Coupon requirements not met',
+                        style: GoogleFonts.poppins(
+                          fontSize: 12,
+                          color: Colors.orange[800],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-          ),
+          ] else ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _couponController,
+                    enabled: !_isApplying,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      hintText: 'Type your coupon code here....',
+                      hintStyle: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(12),
+                          bottomLeft: Radius.circular(10),
+                          topRight: Radius.circular(0),
+                          bottomRight: Radius.circular(0),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: Colors.grey[100],
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 12,
+                      ),
+                    ),
+                    onSubmitted: (_) => _applyCoupon(),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: _isApplying ? null : _applyCoupon,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primaryGreen,
+                    disabledBackgroundColor: Colors.grey,
+                    minimumSize: const Size(0, 47),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(0),
+                        bottomLeft: Radius.circular(0),
+                        topRight: Radius.circular(8),
+                        bottomRight: Radius.circular(8),
+                      ),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: _isApplying
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Text(
+                          'Apply',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -831,16 +1020,20 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = cartService.items;
-    final subtotal = items.fold(0.0, (sum, item) => sum + (item.product.costPrice * item.quantity));
+    final subtotal = cartService.calculateSubtotal();
     final mrpTotal = items.fold(0.0, (sum, item) => sum + (item.product.mrp * item.quantity));
     final discountAmount = mrpTotal - subtotal;
+    final couponDiscount = cartService.calculateCouponDiscount();
     
     // Calculate delivery info using the new delivery service
     final deliveryInfo = DeliveryService.calculateDelivery(
       cartItems: items,
       deliveryAddress: selectedAddress,
     );
-    final totalAmount = subtotal + deliveryInfo.platformFee + deliveryInfo.charge;
+    final totalAmount = cartService.calculateTotal(
+      platformFee: deliveryInfo.platformFee,
+      deliveryFee: deliveryInfo.isFree ? 0.0 : deliveryInfo.charge,
+    );
     final itemLabel = totalItems == 1 ? 'ITEM' : 'ITEMS';
 
     return Container(
@@ -976,6 +1169,14 @@ class _SummaryCard extends StatelessWidget {
             value: discountAmount,
             valueColor: _dangerRed,
           ),
+          // Show coupon discount if applied
+          if (cartService.hasCouponApplied)
+            _SummaryRowWithIcon(
+              label: 'Coupon (${cartService.appliedCoupon?.code})',
+              value: couponDiscount,
+              valueColor: _dangerRed,
+              description: cartService.appliedCoupon?.description,
+            ),
           _SummaryRowWithIcon(label: 'Platform Fee', value: deliveryInfo.platformFee),
           _SummaryRowWithIcon(
             label: 'Delivery charge',

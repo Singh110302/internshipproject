@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/services/api_service.dart';
 import 'models/user_model.dart';
 
@@ -71,24 +72,63 @@ class AuthRepository {
   }
 
   /// Update user profile. Requires Authorization header (token).
-  /// Calls PUT /api/profile with body { firstName, dateofBirth }
-  Future<User> updateProfile(String firstName, String dateOfBirth, {String? token}) async {
-    final headers = <String, String>{};
-    if (token != null) headers['Authorization'] = 'Bearer $token';
+  /// Calls PUT /api/profile with body { firstName, dateofBirth, profilePic }
+  Future<User> updateProfile({
+    required String firstName,
+    required String dateOfBirth,
+    String? profilePic,
+    String? token,
+  }) async {
+    try {
+      // Get token from SharedPreferences if not provided
+      String? authToken = token;
+      if (authToken == null) {
+        final prefs = await SharedPreferences.getInstance();
+        authToken = prefs.getString('auth_token');
+      }
 
-    final json = await apiService.put('/api/profile', headers: headers, body: {
-      'firstName': firstName,
-      'dateofBirth': dateOfBirth,
-    });
+      // Build headers
+      final headers = <String, String>{};
+      if (authToken != null && authToken.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $authToken';
+      }
 
-    if (json == null) throw Exception('Empty response from profile endpoint');
-    final bool status = json['status'] == true;
-    if (!status) throw Exception(json['message']?.toString() ?? 'Profile update failed');
+      print('[AuthRepository] Updating profile with firstName: $firstName, dateOfBirth: $dateOfBirth');
 
-    final data = json['data'];
-    if (data is! Map<String, dynamic>) throw Exception('Invalid response format: data is not a map');
-    
-    return User.fromJson(data);
+      // Prepare the request body according to the new API specification
+      final requestBody = <String, dynamic>{
+        'firstName': firstName,
+        'dateofBirth': dateOfBirth,
+      };
+
+      // Add profilePic if provided
+      if (profilePic != null && profilePic.isNotEmpty) {
+        requestBody['profilePic'] = profilePic;
+      }
+
+      // API call using PUT method to /api/profile
+      final json = await apiService.put('/api/profile', headers: headers, body: requestBody);
+
+      if (json == null) {
+        throw Exception('Empty response from profile update endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
+        throw Exception(json['message']?.toString() ?? 'Profile update failed');
+      }
+
+      final data = json['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Invalid response format: data is not a map');
+      }
+
+      print('[AuthRepository] Profile updated successfully: ${json['message']}');
+      return User.fromJson(data);
+    } catch (e) {
+      print('[AuthRepository] Profile update error: $e');
+      throw Exception('Error updating profile: $e');
+    }
   }
 
   /// Update complete user profile with all fields

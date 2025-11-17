@@ -233,31 +233,33 @@ class OrderService extends ChangeNotifier {
     // This prevents the main screen from showing loading indicator
     print('[OrderService] Cancelling order: $orderId, current orders count: ${_orders.length}');
     try {
-      final success = await repository.cancelOrder(
+      final response = await repository.cancelOrder(
         orderId: orderId,
         reason: reason,
         token: token,
       );
-      print('[OrderService] Repository cancel result: $success');
+      print('[OrderService] Repository cancel response: ${response.message}');
 
-      if (success) {
-        // Update local order status if it exists in our cache
+      // Check if cancellation was successful
+      if (response.status) {
+        // Update local order status using the returned order data
+        final cancelledOrder = response.data.order;
         final orderIndex = _orders.indexWhere((order) => order.id == orderId);
+        
         print('[OrderService] Found order at index: $orderIndex');
         if (orderIndex != -1) {
           final oldStatus = _orders[orderIndex].status;
-          // Create updated order with cancelled status
-          final updatedOrder = _orders[orderIndex].copyWith(status: 'Cancelled');
-          _orders[orderIndex] = updatedOrder;
-          print('[OrderService] Updated order status from $oldStatus to ${updatedOrder.status}');
+          // Replace with the updated order from the API response
+          _orders[orderIndex] = cancelledOrder;
+          print('[OrderService] Updated order status from $oldStatus to ${cancelledOrder.status}');
         } else {
           print('[OrderService] Order not found in local cache, this is expected for already cancelled orders');
         }
 
         // Update current order if it's the one being cancelled
         if (_currentOrder?.id == orderId) {
-          _currentOrder = _currentOrder!.copyWith(status: 'Cancelled');
-          print('[OrderService] Updated current order status to Cancelled');
+          _currentOrder = cancelledOrder;
+          print('[OrderService] Updated current order status to ${cancelledOrder.status}');
         }
 
         print('[OrderService] Calling notifyListeners()');

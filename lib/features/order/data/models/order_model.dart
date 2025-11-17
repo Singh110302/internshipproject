@@ -656,3 +656,120 @@ class OrderTrackingResponse {
         'message': message,
       };
 }
+
+@immutable
+class OrderCancelTimeline {
+  final String status;
+  final String message;
+  final DateTime timestamp;
+  final String id;
+
+  const OrderCancelTimeline({
+    required this.status,
+    required this.message,
+    required this.timestamp,
+    required this.id,
+  });
+
+  factory OrderCancelTimeline.fromJson(Map<String, dynamic> json) {
+    return OrderCancelTimeline(
+      status: json['status'] as String,
+      message: json['message'] as String,
+      timestamp: DateTime.parse(json['timestamp'] as String),
+      id: json['_id'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'message': message,
+        'timestamp': timestamp.toIso8601String(),
+        '_id': id,
+      };
+}
+
+@immutable
+class OrderCancelTracking {
+  final List<OrderCancelTimeline> timeline;
+  final DateTime? estimatedDelivery;
+  final String? trackingNumber;
+  final String? carrier;
+
+  const OrderCancelTracking({
+    required this.timeline,
+    this.estimatedDelivery,
+    this.trackingNumber,
+    this.carrier,
+  });
+
+  factory OrderCancelTracking.fromJson(Map<String, dynamic> json) {
+    return OrderCancelTracking(
+      timeline: (json['timeline'] as List?)
+              ?.map((item) => OrderCancelTimeline.fromJson(item as Map<String, dynamic>))
+              .toList() ??
+          [],
+      estimatedDelivery: json['estimatedDelivery'] != null 
+          ? DateTime.parse(json['estimatedDelivery'] as String)
+          : null,
+      trackingNumber: json['trackingNumber'] as String?,
+      carrier: json['carrier'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'timeline': timeline.map((item) => item.toJson()).toList(),
+        'estimatedDelivery': estimatedDelivery?.toIso8601String(),
+        'trackingNumber': trackingNumber,
+        'carrier': carrier,
+      };
+}
+
+@immutable
+class OrderCancelData {
+  final Order order;
+  final String? refund;
+
+  const OrderCancelData({
+    required this.order,
+    this.refund,
+  });
+
+  factory OrderCancelData.fromJson(Map<String, dynamic> json) {
+    return OrderCancelData(
+      order: Order.fromJson(json['order'] as Map<String, dynamic>),
+      refund: json['refund'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'order': order.toJson(),
+        'refund': refund,
+      };
+}
+
+@immutable
+class OrderCancelResponse {
+  final bool status;
+  final OrderCancelData data;
+  final String message;
+
+  const OrderCancelResponse({
+    required this.status,
+    required this.data,
+    required this.message,
+  });
+
+  factory OrderCancelResponse.fromJson(Map<String, dynamic> json) {
+    return OrderCancelResponse(
+      status: json['status'] as bool,
+      data: OrderCancelData.fromJson(json['data'] as Map<String, dynamic>),
+      message: json['message'] as String,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'status': status,
+        'data': data.toJson(),
+        'message': message,
+      };
+}

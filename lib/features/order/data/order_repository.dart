@@ -249,7 +249,8 @@ class OrderRepository {
 
   /// Cancel an order by orderId
   /// POST /api/orders/{orderId}/cancel with reason
-  Future<bool> cancelOrder({
+  /// Returns the complete OrderCancelResponse with order and refund data
+  Future<OrderCancelResponse> cancelOrder({
     required String orderId,
     required String reason,
     String? token,
@@ -268,28 +269,71 @@ class OrderRepository {
         headers['Authorization'] = 'Bearer $authToken';
       }
 
+      print('[OrderRepository] Cancelling order $orderId with reason: $reason');
+
       // Prepare the request body
       final requestBody = {
         'reason': reason,
       };
 
-      final response = await apiService.post(
+      // ApiService.post returns parsed JSON directly
+      final json = await apiService.post(
         '/api/orders/$orderId/cancel',
         body: requestBody,
         headers: headers,
       );
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return true; // Order cancelled successfully
-      } else {
-        final json = jsonDecode(response.body) as Map<String, dynamic>;
+      if (json == null) {
+        throw Exception('Empty response from cancel order endpoint');
+      }
+
+      final bool status = json['status'] == true;
+      if (!status) {
         throw Exception(json['message']?.toString() ?? 'Cancel order failed');
       }
+
+      print('[OrderRepository] Order cancelled successfully: ${json['message']}');
+      
+      // Parse and return the structured response
+      return OrderCancelResponse.fromJson(json);
     } catch (e) {
-      // Check if it's already cancelled (409 error)
-      if (e.toString().contains('HTTP 409') || e.toString().toLowerCase().contains('already cancelled')) {
+      // Check if it's already cancelled (409 error or specific message)
+      if (e.toString().contains('HTTP 409') || 
+          e.toString().toLowerCase().contains('already cancelled') ||
+          e.toString().toLowerCase().contains('order is already cancelled')) {
         print('[OrderRepository] Order already cancelled, treating as success');
-        return true; // Treat "already cancelled" as success
+        
+        // Create a mock successful response for already cancelled orders
+        final mockCancelledOrder = Order(
+          id: orderId,
+          userId: '',
+          address: const OrderAddress(
+            addressId: '',
+            street: '',
+            city: '',
+            state: '',
+            zip: '',
+            country: '',
+          ),
+          items: const [],
+          totalPrice: 0.0,
+          discount: 0.0,
+          tax: 0.0,
+          status: 'Cancelled',
+          paymentMethod: 'razorpay',
+          paymentStatus: 'pending',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+
+        return OrderCancelResponse(
+          status: true,
+          message: 'Order was already cancelled',
+          data: OrderCancelData(
+            order: mockCancelledOrder,
+            refund: null,
+          ),
+        );
       }
       throw Exception('Error cancelling order: $e');
     }

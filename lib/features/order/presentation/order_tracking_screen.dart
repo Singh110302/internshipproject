@@ -66,57 +66,116 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   }
 
   Future<void> _showCancelOrderDialog(BuildContext context) async {
+    final List<String> cancellationReasons = [
+      'Change of mind',
+      'Found a better price elsewhere',
+      'Ordered by mistake',
+      'Product no longer needed',
+      'Delivery too slow',
+      'Payment issues',
+      'Other',
+    ];
+
+    String selectedReason = cancellationReasons.first;
+    String customReason = '';
+    final TextEditingController customReasonController = TextEditingController();
+
     return showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(
-            'Cancel Order',
-            style: GoogleFonts.poppins(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          content: Text(
-            'Are you sure you want to cancel this order? This action cannot be undone.',
-            style: GoogleFonts.poppins(fontSize: 14),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Keep Order',
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.of(context).pop();
-                await _cancelOrder();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-              ),
-              child: Text(
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text(
                 'Cancel Order',
                 style: GoogleFonts.poppins(
-                  fontSize: 14,
+                  fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Please select a reason for cancelling this order:',
+                    style: GoogleFonts.poppins(fontSize: 14),
+                  ),
+                  const SizedBox(height: 16),
+                  ...cancellationReasons.map((reason) => RadioListTile<String>(
+                    title: Text(
+                      reason,
+                      style: GoogleFonts.poppins(fontSize: 13),
+                    ),
+                    value: reason,
+                    groupValue: selectedReason,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedReason = value!;
+                      });
+                    },
+                    contentPadding: EdgeInsets.zero,
+                  )),
+                  if (selectedReason == 'Other') ...[
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: customReasonController,
+                      decoration: InputDecoration(
+                        hintText: 'Please specify your reason',
+                        hintStyle: GoogleFonts.poppins(fontSize: 12),
+                        border: const OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.all(12),
+                      ),
+                      style: GoogleFonts.poppins(fontSize: 13),
+                      onChanged: (value) {
+                        customReason = value;
+                      },
+                      maxLines: 2,
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(
+                    'Keep Order',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final reason = selectedReason == 'Other' ? customReason : selectedReason;
+                    if (reason.isNotEmpty) {
+                      Navigator.of(context).pop();
+                      await _cancelOrder(reason: reason);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    'Cancel Order',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
   }
 
-  Future<void> _cancelOrder() async {
+  Future<void> _cancelOrder({String reason = 'Change of mind'}) async {
     // Store navigator for reliable dialog management
     final navigator = Navigator.of(context);
     
@@ -140,30 +199,45 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
 
     try {
       final orderService = Provider.of<OrderService>(context, listen: false);
-      await orderService.cancelOrder(
+      final success = await orderService.cancelOrder(
         orderId: widget.orderId,
-        reason: 'Change of mind',
+        reason: reason,
       );
       
       // Always close loading dialog first
       navigator.pop();
       
-      // Refresh the order tracking data
-      if (mounted) {
-        await _loadTrackingData();
-      }
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Order cancelled successfully',
-              style: GoogleFonts.poppins(fontSize: 14),
+      if (success) {
+        // Refresh the order tracking data
+        if (mounted) {
+          await _loadTrackingData();
+        }
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Order cancelled successfully',
+                style: GoogleFonts.poppins(fontSize: 14),
+              ),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 2),
             ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to cancel order. Please try again.',
+                style: GoogleFonts.poppins(fontSize: 14),
+              ),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        }
       }
     } catch (e) {
       // Always close loading dialog in case of error

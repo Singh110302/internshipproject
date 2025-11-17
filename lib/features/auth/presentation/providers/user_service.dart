@@ -41,13 +41,14 @@ class UserService extends ChangeNotifier {
   Future<void> updateProfile({
     required String firstName,
     required String dateOfBirth,
+    String? profilePic,
   }) async {
     // Validate input
     if (firstName.trim().isEmpty) {
       throw ArgumentError('First name cannot be empty');
     }
 
-    // Validate date format
+    // Validate date format (should be YYYY-MM-DD)
     try {
       DateTime.parse(dateOfBirth);
     } catch (_) {
@@ -64,14 +65,20 @@ class UserService extends ChangeNotifier {
       if (token == null) {
         throw Exception('Not authenticated. Please log in.');
       }
+
+      print('[UserService] Updating profile: firstName=$firstName, dateOfBirth=$dateOfBirth');
       
       _user = await repository.updateProfile(
-        firstName.trim(),
-        dateOfBirth,
+        firstName: firstName.trim(),
+        dateOfBirth: dateOfBirth,
+        profilePic: profilePic?.trim(),
         token: token,
       );
+
+      print('[UserService] Profile updated successfully');
     } catch (e) {
       _error = e.toString();
+      print('[UserService] Profile update failed: $e');
       rethrow;
     } finally {
       _isLoading = false;
