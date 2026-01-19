@@ -166,30 +166,3 @@ class AppEntry extends StatelessWidget {
   }
 }
 
-/*
-class MainRouter extends StatefulWidget {
-  const MainRouter({super.key});
-
-  @override
-  State<MainRouter> createState() => _MainRouterState();
-}
-
-class _MainRouterState extends State<MainRouter> {
-  @override
-  void initState() {
-    super.initState();
-    // Navigate from splash to login after a delay
-    Future.delayed(const Duration(seconds: 3), () {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-      );
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const SplashScreen();
-  }
-}
-
- */
